@@ -3,14 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateStatusPermohonanRequest;
-use App\Http\Resources\LayananPtspResource;
-use App\Services\LayananPtspService;
+use App\Http\Resources\LayananDataBmkgResource;
+use App\Services\LayananDataBmkgService;
 use Illuminate\Http\JsonResponse;
 
-class AdminLayananPtspController extends Controller
+class AdminLayananDataBmkgController extends Controller
 {
     public function __construct(
-        private LayananPtspService $layananPtspService,
+        private LayananDataBmkgService $layananDataBmkgService,
     ) {}
 
     /**
@@ -18,9 +18,9 @@ class AdminLayananPtspController extends Controller
      */
     public function index(): JsonResponse
     {
-        $permohonan = $this->layananPtspService->getAll();
+        $permohonan = $this->layananDataBmkgService->getAll();
 
-        return LayananPtspResource::collection($permohonan)
+        return LayananDataBmkgResource::collection($permohonan)
             ->response()
             ->setStatusCode(200);
     }
@@ -30,7 +30,7 @@ class AdminLayananPtspController extends Controller
      */
     public function updateStatus(UpdateStatusPermohonanRequest $request, int $id): JsonResponse
     {
-        $permohonan = $this->layananPtspService->updateStatus(
+        $permohonan = $this->layananDataBmkgService->updateStatus(
             $id,
             $request->validated()['status_permohonan']
         );
@@ -42,7 +42,7 @@ class AdminLayananPtspController extends Controller
             ], 404);
         }
 
-        return (new LayananPtspResource($permohonan))
+        return (new LayananDataBmkgResource($permohonan))
             ->additional(['status' => 'success', 'message' => 'Status permohonan berhasil diupdate.'])
             ->response()
             ->setStatusCode(200);

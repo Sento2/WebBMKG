@@ -13,6 +13,32 @@ class BeritaController extends Controller
         private BeritaService $beritaService,
     ) {}
 
+    // --- ENDPOINTS PUBLIK ---
+
+    public function indexPublik()
+    {
+        $berita = Berita::where('status', 'published')
+            ->orderBy('published_at', 'desc')
+            ->get();
+            
+        return response()->json(['data' => $berita]);
+    }
+
+    public function showPublik($slug)
+    {
+        $berita = Berita::where('slug', $slug)
+            ->where('status', 'published')
+            ->first();
+
+        if (!$berita) {
+            return response()->json(['message' => 'Berita tidak ditemukan atau belum dipublikasikan'], 404);
+        }
+
+        return response()->json(['data' => $berita]);
+    }
+
+    // --- ENDPOINTS ADMIN ---
+
     /**
      * Menampilkan semua berita untuk tabel di Admin Panel.
      */

@@ -6,7 +6,7 @@ use App\Enums\StatusPermohonan;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class LayananPtsp extends Model
+class LayananDataBmkg extends Model
 {
     use HasFactory;
 

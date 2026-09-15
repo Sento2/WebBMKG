@@ -1,14 +1,14 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
-use App\Http\Controllers\AdminLayananPtspController;
+use App\Http\Controllers\AdminLayananDataBmkgController;
 use App\Http\Controllers\AdminProfilController;
 use App\Http\Controllers\AdminUploadController;
 use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\CitraSatelitController;
 use App\Http\Controllers\HalamanPublikController;
 use App\Http\Controllers\LayananKhususController;
-use App\Http\Controllers\LayananPtspController;
+use App\Http\Controllers\LayananDataBmkgController;
 use App\Http\Controllers\PeringatanDiniController;
 use App\Http\Controllers\PrakiraanCuacaController;
 use App\Http\Controllers\ProfilController;
@@ -17,11 +17,15 @@ use Illuminate\Support\Facades\Route;
 
 // --- API Publik ---
 Route::get('/beranda', [HalamanPublikController::class, 'beranda'])->name('api.beranda');
-Route::post('/layanan-ptsp/kirim', [LayananPtspController::class, 'store'])->middleware('throttle:ptsp-submit')->name('api.ptsp.store');
+Route::post('/layanan-data-bmkg/kirim', [LayananDataBmkgController::class, 'store'])->middleware('throttle:databmkg-submit')->name('api.ptsp.store');
 Route::get('/cuaca-penerbangan', [LayananKhususController::class, 'penerbangan'])->name('api.cuaca-penerbangan');
 Route::get('/cuaca-maritim', [LayananKhususController::class, 'maritim'])->name('api.cuaca-maritim');
 Route::get('/profil', [ProfilController::class, 'index'])->name('api.profil');
 Route::get('/citra-satelit', [CitraSatelitController::class, 'index'])->name('api.citra-satelit');
+
+// Berita Publik
+Route::get('/berita', [BeritaController::class, 'indexPublik'])->name('api.berita.index');
+Route::get('/berita/{slug}', [BeritaController::class, 'showPublik'])->name('api.berita.show');
 
 // --- API Admin (Hidden Route + Password Middleware) ---
 Route::prefix(config('admin.route_prefix'))
@@ -52,6 +56,6 @@ Route::prefix(config('admin.route_prefix'))
         Route::get('/cuaca', [PrakiraanCuacaController::class, 'index'])->name('cuaca.index');
 
         // Manajemen Layanan PTSP
-        Route::get('/layanan-ptsp', [AdminLayananPtspController::class, 'index'])->name('ptsp.index');
-        Route::patch('/layanan-ptsp/{id}/status', [AdminLayananPtspController::class, 'updateStatus'])->name('ptsp.update-status');
+        Route::get('/layanan-data-bmkg', [AdminLayananDataBmkgController::class, 'index'])->name('ptsp.index');
+        Route::patch('/layanan-data-bmkg/{id}/status', [AdminLayananDataBmkgController::class, 'updateStatus'])->name('ptsp.update-status');
     });

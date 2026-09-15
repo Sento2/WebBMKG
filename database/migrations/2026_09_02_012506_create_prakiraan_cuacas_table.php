@@ -15,11 +15,11 @@ return new class extends Migration
             $table->id();
             $table->string('wilayah');
             $table->dateTime('waktu_prakiraan');
-            $table->string('kondisi');
-            $table->string('ikon_cuaca');
+            $table->string('kondisi_cuaca');
             $table->integer('suhu');
             $table->integer('kelembapan');
-            $table->string('arah_kecepatan_angin');
+            $table->integer('kecepatan_angin');
+            $table->string('arah_angin');
             $table->timestamps();
         });
     }

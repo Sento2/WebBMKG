@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('layanan_ptsps', function (Blueprint $table) {
+        Schema::create('layanan_data_bmkgs', function (Blueprint $table) {
             $table->id();
             $table->string('kode_tiket')->unique();
             $table->string('nama_lengkap');
@@ -30,6 +30,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('layanan_ptsps');
+        Schema::dropIfExists('layanan_data_bmkgs');
     }
 };

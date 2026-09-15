@@ -2,22 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreLayananPtspRequest;
-use App\Services\LayananPtspService;
+use App\Http\Requests\StoreLayananDataBmkgRequest;
+use App\Services\LayananDataBmkgService;
 use Illuminate\Http\JsonResponse;
 
-class LayananPtspController extends Controller
+class LayananDataBmkgController extends Controller
 {
     public function __construct(
-        private LayananPtspService $layananPtspService,
+        private LayananDataBmkgService $layananDataBmkgService,
     ) {}
 
     /**
      * Memproses form pengajuan data PTSP dari masyarakat.
      */
-    public function store(StoreLayananPtspRequest $request): JsonResponse
+    public function store(StoreLayananDataBmkgRequest $request): JsonResponse
     {
-        $result = $this->layananPtspService->submitPermohonan(
+        $result = $this->layananDataBmkgService->submitPermohonan(
             $request->validated() + ['file_ktp_surat' => $request->file('file_ktp_surat')]
         );
 

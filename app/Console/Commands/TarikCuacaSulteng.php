@@ -11,71 +11,90 @@ use Illuminate\Support\Facades\Log;
 class TarikCuacaSulteng extends Command
 {
     protected $signature = 'app:tarik-cuaca-sulteng';
-
-    protected $description = 'Menarik data API cuaca desa/kelurahan di Sulawesi Tengah dari BMKG';
+    protected $description = 'Menarik data cuaca Sulawesi Tengah dari XML Open Data BMKG';
 
     public function handle()
     {
-        $this->info('Memulai sinkronisasi data cuaca BMKG...');
+        $this->info('Memulai tarik data XML Cuaca Sulteng...');
+        $url = 'https://data.bmkg.go.id/DataMKG/MEWS/DigitalForecast/DigitalForecast-SulawesiTengah.xml';
 
-        // CONTOH: Daftar Kode Wilayah (ADM4) untuk kelurahan/desa di Sulteng.
-        // Di sistem nyata, kamu butuh tabel khusus berisi ribuan kode wilayah ini.
-        // Untuk contoh ini, kita pakai beberapa kode desa/kecamatan di Palu.
-        $daftarKodeDesa = [
-            '7271011001', // Contoh kode fiktif/real adm4 untuk suatu kelurahan di Palu
-            '7271011002',
-            // ... (masukkan kode wilayah desa lainnya di sini)
-        ];
+        try {
+            $response = Http::timeout(30)->get($url);
 
-        foreach ($daftarKodeDesa as $kodeWilayah) {
-            try {
-                // Endpoint API JSON asli yang dipakai web BMKG modern
-                $url = "https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4={$kodeWilayah}";
+            if (!$response->successful()) {
+                $this->error('Gagal mendownload XML BMKG.');
+                return;
+            }
 
-                // Gunakan Http facade Laravel tanpa verifikasi SSL yang ketat untuk lokal
-                $response = Http::withoutVerifying()->get($url);
+            $xml = simplexml_load_string($response->body());
+            if (!$xml) {
+                $this->error('Format XML tidak valid.');
+                return;
+            }
 
-                if ($response->successful()) {
-                    $data = $response->json();
+            // Kode cuaca BMKG ke Teks
+            $weatherCodes = [
+                '0' => 'Cerah', '1' => 'Cerah Berawan', '2' => 'Cerah Berawan',
+                '3' => 'Berawan', '4' => 'Berawan Tebal', '5' => 'Udara Kabur',
+                '10' => 'Asap', '45' => 'Kabut', '60' => 'Hujan Ringan',
+                '61' => 'Hujan Sedang', '63' => 'Hujan Lebat', '80' => 'Hujan Lokal',
+                '95' => 'Hujan Petir', '97' => 'Hujan Petir'
+            ];
 
-                    // Ambil data prakiraan dari struktur JSON BMKG
-                    // (Struktur array ini harus disesuaikan jika BMKG mengubah format JSON mereka)
-                    $namaWilayah = $data['lokasi']['desa'] ?? 'Wilayah Tidak Diketahui';
-                    $prakiraanList = $data['data'][0]['cuaca'] ?? [];
+            foreach ($xml->forecast->area as $area) {
+                $wilayah = (string) $area['description'];
+                
+                // Cari parameter cuaca, suhu, kelembapan, angin
+                $weatherData = [];
+                $tempData = [];
+                $humidData = [];
+                $windDirData = [];
+                $windSpeedData = [];
 
-                    foreach ($prakiraanList as $cuaca) {
-                        $waktu = Carbon::parse($cuaca['datetime']);
-
-                        // Gunakan updateOrCreate agar data tidak duplikat jika command dijalankan ulang
-                        PrakiraanCuaca::updateOrCreate(
-                            [
-                                'wilayah' => $namaWilayah,
-                                'waktu_prakiraan' => $waktu->toDateTimeString(),
-                            ],
-                            [
-                                'kondisi' => $cuaca['weather_desc'],
-                                'ikon_cuaca' => $cuaca['image'],
-                                'suhu' => $cuaca['t'],
-                                'kelembapan' => $cuaca['hu'],
-                                'arah_kecepatan_angin' => $cuaca['wd'].', '.$cuaca['ws'].' km/jam',
-                            ]
-                        );
+                foreach ($area->parameter as $param) {
+                    $type = (string) $param['id'];
+                    foreach ($param->timerange as $time) {
+                        $datetime = (string) $time['datetime'];
+                        if ($type == 'weather') $weatherData[$datetime] = (string) $time->value;
+                        if ($type == 't') $tempData[$datetime] = (string) $time->value[0]; // C
+                        if ($type == 'hu') $humidData[$datetime] = (string) $time->value;
+                        if ($type == 'wd') $windDirData[$datetime] = (string) $time->value[1]; // CARD
+                        if ($type == 'ws') $windSpeedData[$datetime] = (string) $time->value[2]; // KPH
                     }
-                    $this->info("Berhasil menarik data untuk: {$namaWilayah}");
-                } else {
-                    $this->error("Gagal menarik data untuk kode: {$kodeWilayah}");
                 }
 
-                // JEDA SANGAT PENTING!
-                // Jangan bombardir server BMKG. Beri jeda 1-2 detik per desa.
-                sleep(1);
+                // Simpan/Update data ke database
+                foreach ($weatherData as $datetime => $code) {
+                    // Format datetime BMKG: YYYYMMDDHHMM (UTC)
+                    // Kita asumsikan format ini dan ubah ke WITA (+8)
+                    $waktu = Carbon::createFromFormat('YmdHi', $datetime, 'UTC')->setTimezone('Asia/Makassar');
+                    
+                    // Kita hanya ambil data untuk hari ini dan besok saja agar tidak penuh
+                    if ($waktu->diffInDays(now()) > 2) continue;
 
-            } catch (\Exception $e) {
-                Log::error("Error Tarik Cuaca {$kodeWilayah}: ".$e->getMessage());
-                $this->error("Sistem error pada kode {$kodeWilayah}. Lanjut ke wilayah berikutnya.");
+                    PrakiraanCuaca::updateOrCreate(
+                        [
+                            'wilayah' => $wilayah,
+                            'waktu_prakiraan' => $waktu->toDateTimeString(),
+                        ],
+                        [
+                            'kondisi' => $weatherCodes[$code] ?? 'Tidak Diketahui',
+                            'ikon_cuaca' => $code . '.png',
+                            'suhu' => $tempData[$datetime] ?? 0,
+                            'kelembapan' => $humidData[$datetime] ?? 0,
+                            'arah_kecepatan_angin' => ($windDirData[$datetime] ?? '') . ', ' . ($windSpeedData[$datetime] ?? 0) . ' km/jam',
+                        ]
+                    );
+                }
+                
+                $this->info("Berhasil memproses wilayah: $wilayah");
             }
-        }
+            
+            $this->info('Selesai!');
 
-        $this->info('Sinkronisasi data cuaca Sulteng selesai!');
+        } catch (\Exception $e) {
+            $this->error('Error: ' . $e->getMessage());
+            Log::error('Tarik XML Cuaca Sulteng error: ' . $e->getMessage());
+        }
     }
 }
