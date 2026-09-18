@@ -14,12 +14,10 @@ class AdminUploadController extends Controller
     public function storeImage(Request $request): JsonResponse
     {
         $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif,webp|max:5120', // Maks 5MB
+            'image' => ['required', 'image', 'mimes:jpeg,png,jpg,webp', 'extensions:jpeg,jpg,png,webp', 'max:5120'],
         ]);
 
-        $file = $request->file('image');
-        $namaFile = time().'_'.$file->getClientOriginalName();
-        $pathFile = $file->storeAs('berita_images', $namaFile, 'public');
+        $pathFile = $request->file('image')->store('berita_images', 'public');
 
         return response()->json([
             'status' => 'success',

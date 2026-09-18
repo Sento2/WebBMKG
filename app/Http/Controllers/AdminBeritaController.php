@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreBeritaRequest;
+use App\Http\Requests\UpdateBeritaRequest;
+use App\Http\Resources\BeritaResource;
+use App\Services\BeritaService;
+use Illuminate\Http\JsonResponse;
+
+class AdminBeritaController extends Controller
+{
+    public function __construct(
+        private BeritaService $beritaService,
+    ) {}
+
+    public function index(): JsonResponse
+    {
+        return BeritaResource::collection($this->beritaService->getAll())
+            ->response();
+    }
+
+    public function store(StoreBeritaRequest $request): JsonResponse
+    {
+        $berita = $this->beritaService->create($request->validated() + [
+            'thumbnail' => $request->file('thumbnail'),
+        ]);
+
+        return (new BeritaResource($berita))
+            ->additional(['status' => 'success', 'message' => 'Berita berhasil ditambahkan'])
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function update(UpdateBeritaRequest $request, int $id): JsonResponse
+    {
+        $berita = $this->beritaService->update($id, $request->validated() + [
+            'thumbnail' => $request->file('thumbnail'),
+        ]);
+
+        if (! $berita) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Berita tidak ditemukan',
+            ], 404);
+        }
+
+        return (new BeritaResource($berita))
+            ->additional(['status' => 'success', 'message' => 'Berita berhasil diperbarui'])
+            ->response();
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        if (! $this->beritaService->delete($id)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Berita tidak ditemukan',
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Berita berhasil dihapus',
+        ]);
+    }
+}

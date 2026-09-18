@@ -136,7 +136,9 @@ class BmkgPeringatanDiniScraperService
      */
     private function ambilDetailCap(string $capUrl): ?array
     {
-        if (empty($capUrl)) {
+        if (! $this->isAllowedCapUrl($capUrl)) {
+            Log::warning('URL CAP ditolak karena tidak berasal dari host BMKG yang diizinkan.', ['url' => $capUrl]);
+
             return null;
         }
 
@@ -160,6 +162,29 @@ class BmkgPeringatanDiniScraperService
 
             return null;
         }
+    }
+
+    private function isAllowedCapUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        $host = $parts['host'] ?? null;
+
+        if (($parts['scheme'] ?? null) !== 'https' || ! is_string($host)) {
+            return false;
+        }
+
+        $host = strtolower($host);
+        if ($host !== 'bmkg.go.id' && ! str_ends_with($host, '.bmkg.go.id')) {
+            return false;
+        }
+
+        $ip = gethostbyname($host);
+
+        return $ip !== $host && filter_var(
+            $ip,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+        ) !== false;
     }
 
     /**
