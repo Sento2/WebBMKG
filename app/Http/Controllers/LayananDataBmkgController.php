@@ -3,21 +3,34 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreLayananDataBmkgRequest;
-use App\Services\LayananDataBmkgService;
+use App\Http\Resources\LayananDataKategoriResource;
+use App\Services\LayananDataKategoriService;
+use App\Services\PermohonanDataService;
 use Illuminate\Http\JsonResponse;
 
 class LayananDataBmkgController extends Controller
 {
     public function __construct(
-        private LayananDataBmkgService $layananDataBmkgService,
+        private LayananDataKategoriService $kategoriService,
+        private PermohonanDataService $permohonanService,
     ) {}
 
     /**
-     * Memproses form pengajuan data PTSP dari masyarakat.
+     * Mengambil katalog kategori layanan data untuk halaman publik.
+     */
+    public function index(): JsonResponse
+    {
+        return LayananDataKategoriResource::collection($this->kategoriService->getAll())
+            ->additional(['status' => 'success'])
+            ->response();
+    }
+
+    /**
+     * Memproses formulir permohonan layanan data.
      */
     public function store(StoreLayananDataBmkgRequest $request): JsonResponse
     {
-        $result = $this->layananDataBmkgService->submitPermohonan(
+        $result = $this->permohonanService->create(
             $request->validated() + ['file_ktp_surat' => $request->file('file_ktp_surat')]
         );
 

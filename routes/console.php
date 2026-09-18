@@ -9,7 +9,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Jadwal pengecekan peringatan dini Sulteng setiap 10 menit
-Schedule::command('app:cek-peringatan-sulteng')->everyTenMinutes();
+Schedule::command('app:cek-peringatan-sulteng')->everyTenMinutes()->withoutOverlapping();
 
 // Jadwal penarikan data cuaca dari API BMKG setiap jam 1 pagi
-Schedule::command('app:tarik-cuaca-sulteng')->dailyAt('01:00');
+Schedule::command('app:tarik-cuaca-sulteng')->dailyAt('01:00')->withoutOverlapping();
+Schedule::command('app:backup-database')->dailyAt('02:00')->withoutOverlapping();
+Schedule::command('app:cleanup-unused-files')->weeklyOn(0, '03:00')->withoutOverlapping();

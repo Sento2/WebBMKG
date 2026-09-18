@@ -18,8 +18,8 @@ class StoreBeritaRequest extends FormRequest
     {
         return [
             'judul' => 'required|string|max:255',
-            'konten' => 'required',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'konten' => 'required|string|max:200000',
+            'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'extensions:jpeg,jpg,png', 'max:2048'],
             'status' => ['required', Rule::enum(StatusBerita::class)],
         ];
     }

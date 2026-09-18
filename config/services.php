@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    'spartan' => [
+        'area_name' => 'Sulawesi Tengah',
+        'area_code' => '29_sulteng',
+        'data_url' => env('SPARTAN_DATA_URL', 'https://dataweb.bmkg.go.id/cuaca/spartan'),
+        'source_url' => env('SPARTAN_SOURCE_URL', 'https://spartan.bmkg.go.id/StaticData#4.11/-0.4/113.85'),
+    ],
+
+    'backup' => [
+        'database_dump_binary' => env('DATABASE_DUMP_BINARY', 'mysqldump'),
+    ],
+
+    'bmkg' => [
+        'weather_forecast_url' => env('BMKG_WEATHER_FORECAST_URL', 'https://data.bmkg.go.id/DataMKG/MEWS/DigitalForecast/DigitalForecast-SulawesiTengah.xml'),
+    ],
+
 ];

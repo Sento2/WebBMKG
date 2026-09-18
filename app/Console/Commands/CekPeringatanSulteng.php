@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Services\BmkgPeringatanDiniScraperService;
+use App\Services\IntegrationStatusService;
 use Illuminate\Console\Command;
+use Throwable;
 
 class CekPeringatanSulteng extends Command
 {
@@ -19,6 +21,7 @@ class CekPeringatanSulteng extends Command
 
     public function __construct(
         private BmkgPeringatanDiniScraperService $scraperService,
+        private IntegrationStatusService $integrationStatusService,
     ) {
         parent::__construct();
     }
@@ -28,6 +31,7 @@ class CekPeringatanSulteng extends Command
      */
     public function handle(): int
     {
+        $this->integrationStatusService->started('bmkg', 'early_warning');
         $this->info('Memulai pengecekan peringatan dini BMKG...');
 
         try {
@@ -40,8 +44,11 @@ class CekPeringatanSulteng extends Command
                 $this->info('✅ '.$hasil['pesan']);
             }
 
+            $this->integrationStatusService->succeeded('bmkg', 'early_warning');
+
             return self::SUCCESS;
-        } catch (\Exception $e) {
+        } catch (Throwable $e) {
+            $this->integrationStatusService->failed('bmkg', 'early_warning', $e);
             $this->error('Terjadi kesalahan sistem: '.$e->getMessage());
 
             return self::FAILURE;

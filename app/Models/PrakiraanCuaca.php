@@ -12,10 +12,17 @@ class PrakiraanCuaca extends Model
     protected $fillable = [
         'wilayah',
         'waktu_prakiraan',
-        'kondisi',
-        'ikon_cuaca',
+        'kondisi_cuaca',
         'suhu',
         'kelembapan',
-        'arah_kecepatan_angin',
+        'kecepatan_angin',
+        'arah_angin',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'waktu_prakiraan' => 'datetime',
+        ];
+    }
 }

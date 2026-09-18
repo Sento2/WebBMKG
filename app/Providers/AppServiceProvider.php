@@ -17,7 +17,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(Client::class, function () {
             return new Client([
-                'verify' => false,
+                'connect_timeout' => 5,
                 'timeout' => 30,
             ]);
         });
@@ -29,8 +29,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('databmkg-submit', function (Request $request) {
-            // Batasi 3 permohonan per jam per IP Address
             return Limit::perHour(3)->by($request->ip());
+        });
+
+        RateLimiter::for('admin-login', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip().'|'.$request->input('email'));
+        });
+
+        RateLimiter::for('admin-upload', function (Request $request) {
+            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
     }
 }
