@@ -33,6 +33,7 @@ class ProfilResource extends JsonResource
             'foto_kantor' => $this->foto_kantor
                 ? asset('storage/'.$this->foto_kantor)
                 : null,
+            'struktur_organisasi' => $this->struktur_organisasi,
             'jam_operasional' => $this->jam_operasional,
             'sosial_media' => $this->sosial_media,
         ];

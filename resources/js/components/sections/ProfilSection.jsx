@@ -172,6 +172,126 @@ export default function ProfilSection() {
 
                 </div>
 
+                {/* Struktur Organisasi & Personalia */}
+                <div className="mt-16">
+                    <div className="text-center mb-10">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold mb-2.5">
+                            <Building className="w-3.5 h-3.5" />
+                            <span>Struktur Organisasi</span>
+                        </div>
+                        <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                            Susunan Personalia
+                        </h2>
+                        <p className="text-sm text-slate-600 mt-2 max-w-2xl mx-auto leading-relaxed">
+                            Daftar pegawai dan struktur organisasi yang bertugas di Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu.
+                        </p>
+                    </div>
+
+                    <div className="space-y-8">
+                        {/* Kepala Stasiun (Puncak Hierarki) */}
+                        <div className="flex justify-center mt-6">
+                            <div className="bg-white border-2 border-blue-600 rounded-2xl p-6 w-full max-w-sm text-center shadow-lg relative">
+                                <div className="absolute -top-10 left-1/2 -translate-x-1/2">
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1560250097-0b93528c311a?w=150&h=150&fit=crop&q=80" 
+                                        alt="Kepala Stasiun"
+                                        className="w-20 h-20 rounded-full border-4 border-white shadow-md object-cover"
+                                    />
+                                </div>
+                                <div className="mt-10">
+                                    <h4 className="text-lg font-bold text-slate-900">Nur Alim, S.Tr.Met</h4>
+                                    <p className="text-sm font-semibold text-blue-600 mt-1">Kepala Stasiun</p>
+                                    <p className="text-xs text-slate-500 mt-2">NIP. 19800101 200501 1 001</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Garis Hierarki (Desktop Only) */}
+                        <div className="hidden md:block relative h-8">
+                            <div className="absolute left-1/2 top-0 bottom-0 w-0.5 bg-slate-300 -translate-x-1/2"></div>
+                            <div className="absolute top-1/2 left-1/4 right-1/4 h-0.5 bg-slate-300"></div>
+                            <div className="absolute top-1/2 left-1/4 bottom-0 w-0.5 bg-slate-300 -translate-x-1/2"></div>
+                            <div className="absolute top-1/2 right-1/4 bottom-0 w-0.5 bg-slate-300 translate-x-1/2"></div>
+                        </div>
+
+                        {/* Level 2: Subbag TU & KJF */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-16 max-w-5xl mx-auto">
+                            
+                            {/* Tata Usaha */}
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm relative pt-10">
+                                <div className="absolute -top-6 left-1/2 -translate-x-1/2">
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100&h=100&fit=crop&q=80" 
+                                        alt="Kasubag TU"
+                                        className="w-12 h-12 rounded-full border-4 border-white shadow-sm object-cover"
+                                    />
+                                </div>
+                                <h4 className="text-md font-bold text-slate-900">Budi Santoso, S.Kom</h4>
+                                <p className="text-xs font-semibold text-slate-600 mt-1">Kasubbag Tata Usaha</p>
+                                <p className="text-xs text-slate-400 mt-2">NIP. 19820315 200804 1 002</p>
+
+                                {/* Anggota TU */}
+                                <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-3">
+                                    <div className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition">
+                                        <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=60&h=60&fit=crop&q=80" className="w-8 h-8 rounded-full object-cover" />
+                                        <div className="text-left">
+                                            <p className="text-xs font-bold text-slate-800">Siti Aminah, A.Md</p>
+                                            <p className="text-[10px] text-slate-500">Bendahara</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition">
+                                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=60&h=60&fit=crop&q=80" className="w-8 h-8 rounded-full object-cover" />
+                                        <div className="text-left">
+                                            <p className="text-xs font-bold text-slate-800">Ahmad Rifai</p>
+                                            <p className="text-[10px] text-slate-500">Staf Kepegawaian & Umum</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Kelompok Jabatan Fungsional */}
+                            <div className="bg-white border border-slate-200 rounded-2xl p-6 text-center shadow-sm relative pt-10">
+                                <div className="absolute -top-6 left-1/2 -translate-x-1/2">
+                                    <img 
+                                        src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&q=80" 
+                                        alt="Koordinator KJF"
+                                        className="w-12 h-12 rounded-full border-4 border-white shadow-sm object-cover"
+                                    />
+                                </div>
+                                <h4 className="text-md font-bold text-slate-900">Dr. Andi Wijaya, M.Si</h4>
+                                <p className="text-xs font-semibold text-emerald-600 mt-1">Koordinator Data & Informasi</p>
+                                <p className="text-xs text-slate-400 mt-2">NIP. 19850720 201012 1 003</p>
+
+                                {/* Anggota Fungsional */}
+                                <div className="mt-6 pt-4 border-t border-slate-100 flex flex-col gap-3">
+                                    <div className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition">
+                                        <img src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=60&h=60&fit=crop&q=80" className="w-8 h-8 rounded-full object-cover" />
+                                        <div className="text-left">
+                                            <p className="text-xs font-bold text-slate-800">Rina Marlina, S.Tr</p>
+                                            <p className="text-[10px] text-slate-500">Forecaster / Prakirawan</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition">
+                                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&q=80" className="w-8 h-8 rounded-full object-cover" />
+                                        <div className="text-left">
+                                            <p className="text-xs font-bold text-slate-800">Dedi Setiawan</p>
+                                            <p className="text-[10px] text-slate-500">Observer (Pengamat Cuaca)</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg transition">
+                                        <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=60&h=60&fit=crop&q=80" className="w-8 h-8 rounded-full object-cover" />
+                                        <div className="text-left">
+                                            <p className="text-xs font-bold text-slate-800">Fajar Nugroho, S.T</p>
+                                            <p className="text-[10px] text-slate-500">Teknisi Peralatan Meteorologi</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </section>
     );

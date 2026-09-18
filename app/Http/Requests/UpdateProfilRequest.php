@@ -30,6 +30,7 @@ class UpdateProfilRequest extends FormRequest
             'fungsi' => 'required|string',
             'sejarah_singkat' => 'nullable|string',
             'foto_kantor' => 'nullable|string', // Untuk sekarang string path dulu, bisa diubah jika perlu file upload
+            'struktur_organisasi' => 'nullable|string',
             'jam_operasional' => 'nullable|string|max:255',
             'sosial_media' => 'nullable|array',
             'sosial_media.facebook' => 'nullable|url',

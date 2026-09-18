@@ -24,6 +24,7 @@ class Profil extends Model
         'fungsi',
         'sejarah_singkat',
         'foto_kantor',
+        'struktur_organisasi',
         'jam_operasional',
         'sosial_media',
     ];

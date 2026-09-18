@@ -12,14 +12,17 @@ import {
     User, 
     Mail, 
     RefreshCw, 
-    ShieldCheck 
+    ShieldCheck,
+    Building
 } from 'lucide-react';
 import { 
     checkAdminAuth, 
     fetchAdminDashboard, 
     fetchAdminPtsp, 
     updateAdminPtspStatus, 
-    updateAdminPeringatan 
+    updateAdminPeringatan,
+    updateAdminProfil,
+    uploadAdminImage
 } from '../../services/api';
 
 export default function AdminPortalModal() {
@@ -42,6 +45,37 @@ export default function AdminPortalModal() {
         berlaku_sampai: '2026-09-07 17:00 WITA',
         tampilkan_di_web: true,
     });
+
+    const [profilForm, setProfilForm] = useState(berandaData?.profil || {});
+    const [uploadingImage, setUploadingImage] = useState(false);
+
+    const handleUploadStruktur = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setUploadingImage(true);
+        try {
+            const res = await uploadAdminImage(adminToken, file);
+            if (res.url) {
+                setProfilForm(prev => ({ ...prev, struktur_organisasi: res.url }));
+            }
+        } catch (err) {
+            alert('Gagal mengupload gambar: ' + err.message);
+        } finally {
+            setUploadingImage(false);
+        }
+    };
+
+    const handleSaveProfil = async (e) => {
+        e.preventDefault();
+        try {
+            await updateAdminProfil(adminToken, profilForm);
+            alert('Profil stasiun berhasil diperbarui!');
+            window.location.reload();
+        } catch (err) {
+            alert('Gagal menyimpan profil: ' + err.message);
+        }
+    };
 
     // Cek auth saat modal dibuka jika ada saved token
     useEffect(() => {
@@ -258,6 +292,15 @@ export default function AdminPortalModal() {
                                     <AlertTriangle className="w-4 h-4" />
                                     <span>Saklar Peringatan Dini</span>
                                 </button>
+                                <button
+                                    onClick={() => setActiveSubTab('profil')}
+                                    className={`pb-3 flex items-center gap-1.5 transition border-b-2 ${
+                                        activeSubTab === 'profil' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500 hover:text-slate-800'
+                                    }`}
+                                >
+                                    <Building className="w-4 h-4" />
+                                    <span>Profil Stasiun</span>
+                                </button>
                             </div>
 
                             {/* SUBTAB 1: PTSP LIST */}
@@ -402,6 +445,55 @@ export default function AdminPortalModal() {
                                         className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl transition"
                                     >
                                         Simpan Perubahan Peringatan Dini
+                                    </button>
+                                </form>
+                            )}
+
+                            {/* SUBTAB 3: PROFIL STASIUN */}
+                            {activeSubTab === 'profil' && (
+                                <form onSubmit={handleSaveProfil} className="space-y-4 text-xs">
+                                    <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                                        <h4 className="font-bold text-emerald-900 mb-1">Upload Struktur Organisasi</h4>
+                                        <p className="text-[11px] text-emerald-800 mb-3">
+                                            Upload gambar struktur organisasi dalam format JPG/PNG untuk ditampilkan di halaman profil.
+                                        </p>
+                                        
+                                        <div className="flex items-center gap-4">
+                                            {profilForm.struktur_organisasi && (
+                                                <div className="shrink-0 w-24 h-24 rounded-lg overflow-hidden border border-emerald-200">
+                                                    <img src={profilForm.struktur_organisasi} alt="Struktur" className="w-full h-full object-cover" />
+                                                </div>
+                                            )}
+                                            <div className="flex-1">
+                                                <input 
+                                                    type="file" 
+                                                    accept="image/*"
+                                                    onChange={handleUploadStruktur}
+                                                    disabled={uploadingImage}
+                                                    className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200"
+                                                />
+                                                {uploadingImage && <p className="text-emerald-600 mt-2 italic font-semibold">Mengunggah gambar...</p>}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-semibold text-slate-700 mb-1">Nama Stasiun</label>
+                                        <input 
+                                            type="text"
+                                            value={profilForm.nama_stasiun || ''}
+                                            onChange={(e) => setProfilForm(prev => ({ ...prev, nama_stasiun: e.target.value }))}
+                                            className="w-full p-2.5 rounded-xl border border-slate-300"
+                                            required
+                                        />
+                                    </div>
+                                    
+                                    <button 
+                                        type="submit"
+                                        disabled={uploadingImage}
+                                        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition disabled:opacity-50"
+                                    >
+                                        Simpan Perubahan Profil
                                     </button>
                                 </form>
                             )}

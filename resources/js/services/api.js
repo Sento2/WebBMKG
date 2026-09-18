@@ -423,3 +423,33 @@ export async function updateAdminPeringatan(token, payload) {
     if (!res.ok) throw new Error('Gagal mengupdate peringatan dini');
     return await res.json();
 }
+
+export async function updateAdminProfil(token, data) {
+    const res = await fetch(`${API_BASE}/admin/profil`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-Admin-Token': token
+        },
+        body: JSON.stringify(data)
+    });
+    if (!res.ok) throw new Error('Update profil gagal');
+    return await res.json();
+}
+
+export async function uploadAdminImage(token, file) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const res = await fetch(`${API_BASE}/admin/upload-image`, {
+        method: 'POST',
+        headers: {
+            'Accept': 'application/json',
+            'X-Admin-Token': token
+        },
+        body: formData
+    });
+    if (!res.ok) throw new Error('Upload gambar gagal');
+    return await res.json();
+}
