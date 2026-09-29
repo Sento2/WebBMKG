@@ -18,6 +18,7 @@ class StoreBeritaRequest extends FormRequest
     {
         return [
             'judul' => 'required|string|max:255',
+            'kategori' => ['required', Rule::in(['berita', 'kegiatan', 'edukasi'])],
             'konten' => 'required|string|max:200000',
             'thumbnail' => ['nullable', 'image', 'mimes:jpeg,png,jpg', 'extensions:jpeg,jpg,png', 'max:2048'],
             'status' => ['required', Rule::enum(StatusBerita::class)],

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { fetchBeranda, fetchProfil, fetchCuacaPenerbangan, fetchCuacaMaritim, fetchCitraSatelit } from '../services/api';
+import { fetchBeranda, fetchProfil, fetchCuacaPenerbangan, fetchCuacaMaritim, fetchCitraSatelit, fetchBeritaDetail } from '../services/api';
 
 const AppContext = createContext();
 
@@ -12,7 +12,7 @@ export function AppProvider({ children }) {
     const [citraSatelit, setCitraSatelit] = useState(null);
     const [loading, setLoading] = useState(true);
     const [adminToken, setAdminToken] = useState(() => localStorage.getItem('bmkg_admin_token') || '');
-    const [isAdminOpen, setIsAdminOpen] = useState(false);
+    const [isAdminOpen, setIsAdminOpen] = useState(() => window.location.pathname.replace(/\/+$/, '') === '/bmkg-portal-sulteng');
     const [selectedBerita, setSelectedBerita] = useState(null);
 
     // Initial fetch of core data
@@ -41,6 +41,13 @@ export function AppProvider({ children }) {
         }
 
         initData();
+    }, []);
+
+    useEffect(() => {
+        const match = window.location.pathname.match(/\/publikasi\/[^/]+\/(.+)$/);
+        if (!match) return;
+        setActiveTab('berita');
+        fetchBeritaDetail(match[1]).then(setSelectedBerita).catch(() => setSelectedBerita(null));
     }, []);
 
     const navigateTo = (tab) => {

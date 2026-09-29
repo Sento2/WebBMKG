@@ -22,7 +22,7 @@ class BeritaService
     /**
      * Simpan berita baru beserta thumbnail.
      *
-     * @param  array{judul: string, konten: string, status: string, thumbnail?: UploadedFile|null}  $data
+     * @param  array{judul: string, kategori: string, konten: string, status: string, thumbnail?: UploadedFile|null}  $data
      */
     public function create(array $data): Berita
     {
@@ -33,6 +33,7 @@ class BeritaService
 
         return Berita::create([
             'judul' => $data['judul'],
+            'kategori' => $data['kategori'],
             'slug' => Str::slug($data['judul']).'-'.time(),
             'thumbnail' => $pathThumbnail,
             'konten' => $this->sanitizeContent($data['konten']),
@@ -44,7 +45,7 @@ class BeritaService
     /**
      * Perbarui berita beserta thumbnail jika file baru dikirim.
      *
-     * @param  array{judul: string, konten: string, status: string, thumbnail?: UploadedFile|null}  $data
+     * @param  array{judul: string, kategori: string, konten: string, status: string, thumbnail?: UploadedFile|null}  $data
      */
     public function update(int $id, array $data): ?Berita
     {
@@ -63,6 +64,7 @@ class BeritaService
         }
 
         $berita->judul = $data['judul'];
+        $berita->kategori = $data['kategori'];
         $berita->slug = Str::slug($data['judul']).'-'.$berita->id;
         $berita->konten = $this->sanitizeContent($data['konten']);
         $berita->status = $data['status'];

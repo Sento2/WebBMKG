@@ -1,9 +1,9 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { MapPin, Phone, Mail, Clock, ExternalLink, ShieldCheck, Heart } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ExternalLink, Heart } from 'lucide-react';
 
 export default function Footer() {
-    const { profil, setActiveTab, setIsAdminOpen } = useApp();
+    const { profil, setActiveTab } = useApp();
 
     return (
         <footer className="bg-slate-900 text-slate-300 pt-12 pb-8 border-t border-slate-800">
@@ -173,20 +173,11 @@ export default function Footer() {
                                     <span>Pemerintah Provinsi Sulawesi Tengah</span>
                                 </a>
                             </li>
-                            <li className="pt-2">
-                                <button
-                                    onClick={() => setIsAdminOpen(true)}
-                                    className="text-slate-500 hover:text-slate-300 text-[11px] underline flex items-center gap-1"
-                                >
-                                    <ShieldCheck className="w-3 h-3" />
-                                    <span>Portal Masuk Staf BMKG</span>
-                                </button>
-                            </li>
                         </ul>
                     </div>
 
                     {/* Column 4: Kontak Kantor Operasional */}
-                    <div className="space-y-3">
+                    <div id="kontak" className="scroll-mt-24 space-y-3">
                         <h4 className="text-white font-semibold text-sm mb-4 border-l-2 border-blue-500 pl-2.5">
                             Kontak & Lokasi Kantor
                         </h4>

@@ -7,6 +7,8 @@ use App\Http\Resources\CuacaPenerbanganResource;
 use App\Services\CuacaMaritimService;
 use App\Services\CuacaPenerbanganService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use RuntimeException;
 
 class LayananKhususController extends Controller
 {
@@ -25,6 +27,30 @@ class LayananKhususController extends Controller
         return CuacaPenerbanganResource::collection($data)
             ->response()
             ->setStatusCode(200);
+    }
+
+    /**
+     * Proxy laporan aviation resmi BMKG berdasarkan kode ICAO.
+     */
+    public function aviationWeather(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'icao' => ['required', 'string', 'regex:/^[A-Z]{4}$/'],
+        ]);
+
+        try {
+            return response()->json([
+                'status' => 'success',
+                'data' => $this->cuacaPenerbanganService->getOfficialWeather($validated['icao']),
+            ]);
+        } catch (RuntimeException $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], 502);
+        }
     }
 
     /**

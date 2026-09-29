@@ -1,171 +1,47 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { ExternalLink, Radio } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Radio, Layers, Map, Info, RefreshCw, ZoomIn, Calendar } from 'lucide-react';
+
+const fallbackProducts = {
+    enhanced_ir: {
+        nama: 'Himawari-9 IR Enhanced',
+        deskripsi: 'Citra suhu puncak awan untuk mendeteksi pertumbuhan awan konvektif dan potensi cuaca buruk.',
+        wilayah: { sulteng: { nama: 'Sulawesi Tengah', url: 'https://inderaja.bmkg.go.id/IMAGE/HIMA/H08_EH_Sulteng.png' } },
+    },
+    rainfall_potential: {
+        nama: 'Himawari-9 Rainfall Potential',
+        deskripsi: 'Estimasi potensi curah hujan berdasarkan hubungan suhu puncak awan dengan curah hujan yang berpotensi dihasilkan.',
+        wilayah: { sulteng: { nama: 'Sulawesi Tengah', url: 'https://inderaja.bmkg.go.id/IMAGE/HIMA/H08_RP_Sulteng.png' } },
+    },
+};
+
+function SatelliteCard({ product }) {
+    const image = product?.wilayah?.sulteng || fallbackProducts[product?.key]?.wilayah?.sulteng;
+
+    return <article className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-100 px-4 py-4 text-center sm:px-5">
+            <h3 className="text-sm font-bold text-slate-900 sm:text-base">{product?.nama}</h3>
+            <p className="mt-1 text-xs text-slate-500">Citra satelit terbaru - {image?.nama || 'Sulawesi Tengah'}</p>
+        </div>
+        <div className="bg-slate-950 p-2 sm:p-3">
+            {image?.url ? <a href={image.url} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-lg bg-black">
+                <img src={image.url} alt={`${product.nama} wilayah ${image.nama}`} className="block h-auto w-full object-contain transition group-hover:opacity-90" />
+                <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-[10px] font-semibold text-white opacity-0 transition group-hover:opacity-100"><ExternalLink className="h-3 w-3" />Resolusi asli</span>
+            </a> : <div className="flex aspect-[4/3] items-center justify-center text-sm text-slate-400">Citra sedang dimuat...</div>}
+        </div>
+        <div className="min-h-[130px] bg-blue-50/70 px-4 py-4 text-xs leading-relaxed text-slate-600 sm:px-5"><span className="font-bold text-slate-800">{product?.nama}</span>{' '}{product?.deskripsi}</div>
+    </article>;
+}
 
 export default function CitraSatelitSection() {
     const { citraSatelit } = useApp();
-    const [activeProduct, setActiveProduct] = useState('enhanced_ir');
-    const [activeRegion, setActiveRegion] = useState('indonesia');
-    const [imageLoaded, setImageLoaded] = useState(false);
+    const products = citraSatelit?.produk || fallbackProducts;
+    const enhanced = { key: 'enhanced_ir', ...(products.enhanced_ir || fallbackProducts.enhanced_ir) };
+    const rainfall = { key: 'rainfall_potential', ...(products.rainfall_potential || fallbackProducts.rainfall_potential) };
 
-    const produkList = citraSatelit?.produk || {};
-    const currentProduct = produkList[activeProduct] || {
-        nama: 'Enhanced IR (Infrared)',
-        deskripsi: 'Citra suhu puncak awan untuk mendeteksi potensi awan badai (Cumulonimbus).',
-        wilayah: {
-            indonesia: {
-                nama: 'Indonesia',
-                url: 'https://inderaja.bmkg.go.id/IMAGE/HIMA/H09_EIR_Indonesia.png'
-            },
-            sulawesi: {
-                nama: 'Sulawesi & Selat Makassar',
-                url: 'https://inderaja.bmkg.go.id/IMAGE/HIMA/H09_EIR_Sulawesi.png'
-            }
-        }
-    };
-
-    const wilayahList = currentProduct.wilayah || {};
-    const currentRegionData = wilayahList[activeRegion] || Object.values(wilayahList)[0];
-
-    return (
-        <section className="py-12 bg-white border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                
-                {/* Header */}
-                <div className="max-w-3xl mb-8">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold mb-2.5 border border-purple-200">
-                        <Radio className="w-3.5 h-3.5" />
-                        <span>Penginderaan Jauh Satelit (Remote Sensing)</span>
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Citra Satelit Cuaca Himawari-9 Terkini
-                    </h2>
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                        Pantauan tutupan awan, pertumbuhan awan konvektif penghasil badai, dan estimasi potensi hujan di wilayah Indonesia dan Sulawesi Tengah secara visual.
-                    </p>
-                </div>
-
-                {/* Product & Region Filter Controls */}
-                <div className="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200 mb-8 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        {/* Product Buttons */}
-                        <div>
-                            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
-                                Produk Satelit:
-                            </span>
-                            <div className="flex flex-wrap gap-2">
-                                {Object.keys(produkList).length > 0 ? (
-                                    Object.entries(produkList).map(([key, prod]) => (
-                                        <button
-                                            key={key}
-                                            onClick={() => { setActiveProduct(key); setImageLoaded(false); }}
-                                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                                                activeProduct === key
-                                                    ? 'bg-purple-700 text-white shadow-sm'
-                                                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-purple-50 hover:text-purple-700'
-                                            }`}
-                                        >
-                                            <Layers className="w-3.5 h-3.5" />
-                                            <span>{prod.nama}</span>
-                                        </button>
-                                    ))
-                                ) : (
-                                    <>
-                                        <button
-                                            onClick={() => setActiveProduct('enhanced_ir')}
-                                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-purple-700 text-white shadow-sm"
-                                        >
-                                            Enhanced IR (Infrared)
-                                        </button>
-                                        <button
-                                            onClick={() => setActiveProduct('visible')}
-                                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200"
-                                        >
-                                            Visible (VIS)
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Region Selector */}
-                        <div>
-                            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-2">
-                                Cakupan Wilayah:
-                            </span>
-                            <div className="flex flex-wrap gap-1.5 bg-slate-200/80 p-1 rounded-xl">
-                                {Object.keys(wilayahList).map((regKey) => (
-                                    <button
-                                        key={regKey}
-                                        onClick={() => { setActiveRegion(regKey); setImageLoaded(false); }}
-                                        className={`px-3 py-1 rounded-lg text-xs font-semibold transition ${
-                                            activeRegion === regKey
-                                                ? 'bg-white text-purple-900 shadow-sm'
-                                                : 'text-slate-600 hover:text-slate-900'
-                                        }`}
-                                    >
-                                        {wilayahList[regKey]?.nama || regKey}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <p className="text-xs text-slate-600 border-t border-slate-200/80 pt-3 flex items-center gap-2">
-                        <Info className="w-4 h-4 text-purple-600 shrink-0" />
-                        <span><strong>Deskripsi Produk:</strong> {currentProduct.deskripsi}</span>
-                    </p>
-                </div>
-
-                {/* Satellite Image Display Canvas */}
-                <div className="bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl relative">
-                    <div className="p-3 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
-                        <div className="flex items-center gap-2 font-semibold">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span>{currentProduct.nama} - Wilayah {currentRegionData?.nama}</span>
-                        </div>
-                        <span className="text-slate-400">
-                            Sumber: BMKG / Himawari-9 (JMA)
-                        </span>
-                    </div>
-
-                    <div className="relative min-h-[380px] sm:min-h-[500px] flex items-center justify-center p-2 sm:p-4 bg-slate-950">
-                        {currentRegionData?.url ? (
-                            <img 
-                                src={currentRegionData.url} 
-                                alt={`Citra Satelit ${currentProduct.nama}`} 
-                                className="max-h-[600px] w-auto max-w-full object-contain rounded-lg transition-opacity duration-300 shadow-lg"
-                                onLoad={() => setImageLoaded(true)}
-                                onError={(e) => {
-                                    e.target.onerror = null;
-                                    // Fallback sample Himawari imagery
-                                    e.target.src = 'https://inderaja.bmkg.go.id/IMAGE/HIMA/H09_EIR_Indonesia.png';
-                                }}
-                            />
-                        ) : (
-                            <p className="text-slate-400 text-sm">Sedang memuat citra satelit...</p>
-                        )}
-                    </div>
-
-                    <div className="p-4 bg-slate-900/80 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-3">
-                        <p>
-                            Catatan: Citra satelit diperbarui setiap 10-30 menit secara otomatis dari penginderaan satelit cuaca.
-                        </p>
-                        {currentRegionData?.url && (
-                            <a
-                                href={currentRegionData.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 text-purple-300 hover:text-white font-semibold transition bg-purple-900/40 px-3 py-1.5 rounded-lg border border-purple-500/30"
-                            >
-                                <ZoomIn className="w-3.5 h-3.5" />
-                                <span>Buka Resolusi Asli</span>
-                            </a>
-                        )}
-                    </div>
-                </div>
-
-            </div>
-        </section>
-    );
+    return <section className="border-b border-slate-200 bg-slate-50 py-10 sm:py-14"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-7 text-center sm:mb-9"><div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm"><Radio className="h-3.5 w-3.5" />Satelit Himawari-9</div><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Citra Satelit Cuaca Sulawesi Tengah</h2><p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Pantauan citra Himawari-9 IR Enhanced dan estimasi potensi hujan terkini.</p></div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6"><SatelliteCard product={enhanced} /><SatelliteCard product={rainfall} /></div>
+        <p className="mt-5 text-center text-xs text-slate-500">Sumber citra: BMKG - Satelit Himawari-9.</p>
+    </div></section>;
 }

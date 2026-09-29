@@ -24,6 +24,7 @@ import {
     updateAdminProfil,
     uploadAdminImage
 } from '../../services/api';
+import AdminBeritaPanel from './AdminBeritaPanel';
 
 export default function AdminPortalModal() {
     const { isAdminOpen, setIsAdminOpen, adminToken, setAdminToken, berandaData, setBerandaData } = useApp();
@@ -274,8 +275,12 @@ export default function AdminPortalModal() {
                         <div className="space-y-6">
                             {/* Subtabs */}
                             <div className="flex border-b border-slate-200 gap-4 text-xs font-bold">
-                                <button
-                                    onClick={() => setActiveSubTab('ptsp')}
+                                    <button
+                                        onClick={() => setActiveSubTab('berita')}
+                                        className={`border-b-2 px-3 py-3 text-xs font-bold ${activeSubTab === 'berita' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500'}`}
+                                    >Publikasi</button>
+                                    <button
+                                        onClick={() => setActiveSubTab('ptsp')}
                                     className={`pb-3 flex items-center gap-1.5 transition border-b-2 ${
                                         activeSubTab === 'ptsp' ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'
                                     }`}
@@ -367,6 +372,7 @@ export default function AdminPortalModal() {
                                     )}
                                 </div>
                             )}
+                            {activeSubTab === 'berita' && <AdminBeritaPanel token={adminToken} />}
 
                             {/* SUBTAB 2: KONTROL PERINGATAN DINI */}
                             {activeSubTab === 'peringatan' && (
@@ -374,7 +380,7 @@ export default function AdminPortalModal() {
                                     <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between">
                                         <div>
                                             <span className="font-bold text-amber-950 block">Tampilkan Peringatan di Website Utama</span>
-                                            <p className="text-amber-800 text-[11px]">Jika aktif, running text peringatan dini akan tampil di navbar atas.</p>
+                                            <p className="text-amber-800 text-[11px]">Jika aktif, running text peringatan dini akan tampil di bawah navbar, pada hero pertama beranda.</p>
                                         </div>
                                         <input 
                                             type="checkbox"

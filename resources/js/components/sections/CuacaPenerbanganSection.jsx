@@ -1,177 +1,101 @@
-import React from 'react';
-import { useApp } from '../../context/AppContext';
-import { 
-    Plane, 
-    Wind, 
-    Eye, 
-    Gauge, 
-    Thermometer, 
-    Cloud, 
-    Clock, 
-    ShieldCheck, 
-    Info 
-} from 'lucide-react';
-import { FALLBACK_CUACA_PENERBANGAN } from '../../services/api';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Cloud, Eye, Gauge, Info, Plane, RefreshCw, Thermometer, Wind } from 'lucide-react';
+import { FALLBACK_CUACA_PENERBANGAN, fetchOfficialAviationWeather } from '../../services/api';
+
+const AIRPORTS = [
+    { icao: 'WAFF', code: 'PLW', name: 'Mutiara Sis Al-Jufri', city: 'Palu', latitude: -0.918133, longitude: 119.909978 },
+    { icao: 'WAMW', code: 'LUW', name: 'Syukuran Aminuddin Amir', city: 'Luwuk', latitude: -1.0389, longitude: 122.7717 },
+    { icao: 'WAMP', code: 'PSJ', name: 'Kasiguncu', city: 'Poso', latitude: -1.4167, longitude: 120.7333 },
+];
+
+function parseMetar(payload) {
+    const report = payload?.metar?.[0];
+    const text = report?.data_text || '';
+    const wind = text.match(/(\d{3})(\d{2})(?:G(\d{2}))?KT/);
+    const visibility = text.match(/\s(\d{4})\s/);
+    const temperature = text.match(/\s(M?\d{2})\/(M?\d{2})\s/);
+    const qnh = text.match(/\sQ(\d{4})\b/);
+    const temperatureValue = (value) => value ? Number(value.replace('M', '-')) : null;
+
+    return {
+        official: Boolean(report),
+        observed_time: report?.observed_time,
+        metar: text,
+        kondisi_cuaca: text.includes('RA') ? 'Hujan' : text.includes('FEW') ? 'Cerah Berawan' : 'Observasi METAR',
+        suhu: temperatureValue(temperature?.[1]),
+        titik_embun: temperatureValue(temperature?.[2]),
+        tekanan_udara: qnh ? Number(qnh[1]) : null,
+        jarak_pandang: visibility ? (visibility[1] === '9999' ? '>= 10 km' : `${Number(visibility[1]) / 1000} km`) : null,
+        arah_kecepatan_angin: wind ? `${wind[1]}° / ${wind[2]} kt` : null,
+        taf: payload?.taf?.[0]?.data_text || null,
+    };
+}
+
+function airportIcon(active) {
+    return window.L.divIcon({
+        className: 'bmkg-airport-marker',
+        html: `<div class="bmkg-airport-marker__pin ${active ? 'is-active' : ''}"><span>✈</span></div>`,
+        iconSize: [42, 48],
+        iconAnchor: [21, 44],
+    });
+}
+
+function Metric({ icon: Icon, label, value, color }) {
+    return <div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2"><Icon className={`h-4 w-4 ${color}`} /><div className="min-w-0"><p className="text-[10px] text-slate-500">{label}</p><p className="truncate text-xs font-bold text-slate-800">{value || '--'}</p></div></div>;
+}
 
 export default function CuacaPenerbanganSection() {
-    const { cuacaPenerbangan } = useApp();
+    const mapElementRef = useRef(null);
+    const mapRef = useRef(null);
+    const markersRef = useRef([]);
+    const [selectedIcao, setSelectedIcao] = useState('WAFF');
+    const [officialData, setOfficialData] = useState({});
+    const [loading, setLoading] = useState(false);
+    const fallback = FALLBACK_CUACA_PENERBANGAN;
 
-    const dataList = cuacaPenerbangan?.length > 0 
-        ? cuacaPenerbangan 
-        : FALLBACK_CUACA_PENERBANGAN;
+    const airports = useMemo(() => AIRPORTS.map((airport, index) => ({ ...airport, ...(fallback[index] || {}) })), [fallback]);
+    const selectedAirport = airports.find((airport) => airport.icao === selectedIcao) || airports[0];
+    const selectedReport = officialData[selectedAirport.icao] || selectedAirport;
 
-    return (
-        <section className="py-12 bg-white border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                
-                {/* Section Header */}
-                <div className="max-w-3xl mb-10">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2.5 border border-indigo-100">
-                        <Plane className="w-3.5 h-3.5" />
-                        <span>Meteorologi Penerbangan Sipil (Aviation Weather)</span>
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Pengamatan Cuaca Bandara Mutiara Sis Al-Jufri Palu
-                    </h2>
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                        Data observasi meteorologi permukaan real-time (METAR/SPECI) yang digunakan oleh maskapai penerbangan, penerbang, dan AirNav Indonesia untuk keselamatan lepas landas (*take-off*) dan pendaratan (*landing*).
-                    </p>
-                </div>
+    const loadOfficialData = async () => {
+        setLoading(true);
+        const entries = await Promise.all(AIRPORTS.map(async (airport) => [airport.icao, parseMetar(await fetchOfficialAviationWeather(airport.icao))]));
+        setOfficialData(Object.fromEntries(entries));
+        setLoading(false);
+    };
 
-                {/* Airport Aviation Cards */}
-                <div className="space-y-6">
-                    {dataList.map((item, idx) => (
-                        <div 
-                            key={item.id || idx}
-                            className={`rounded-2xl p-6 border transition-all duration-200 ${
-                                idx === 0 
-                                    ? 'bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white border-indigo-500/40 shadow-xl ring-1 ring-indigo-500/20' 
-                                    : 'bg-slate-50 text-slate-800 border-slate-200 hover:border-slate-300'
-                            }`}
-                        >
-                            {/* Card Header */}
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4 mb-5 border-slate-200/20">
-                                <div className="flex items-center gap-3">
-                                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                        idx === 0 ? 'bg-indigo-500 text-white' : 'bg-indigo-100 text-indigo-700'
-                                    }`}>
-                                        <Plane className="w-5 h-5" />
-                                    </div>
-                                    <div>
-                                        <h3 className={`font-bold text-base sm:text-lg leading-tight ${
-                                            idx === 0 ? 'text-white' : 'text-slate-900'
-                                        }`}>
-                                            {item.nama_bandara}
-                                        </h3>
-                                        <p className={`text-xs mt-0.5 flex items-center gap-1.5 ${
-                                            idx === 0 ? 'text-indigo-200' : 'text-slate-500'
-                                        }`}>
-                                            <Clock className="w-3 h-3" />
-                                            <span>Waktu Pengamatan: {item.waktu_pengamatan}</span>
-                                        </p>
-                                    </div>
-                                </div>
+    useEffect(() => { loadOfficialData(); }, []);
 
-                                <div className="flex items-center gap-2">
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span>Kondisi Operasional Normal (VFR)</span>
-                                    </span>
-                                </div>
-                            </div>
+    useEffect(() => {
+        if (!mapElementRef.current || !window.L || mapRef.current) return undefined;
+        const map = window.L.map(mapElementRef.current, { zoomControl: false }).setView([-1.05, 121.25], 7);
+        window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+        window.L.control.zoom({ position: 'topleft' }).addTo(map);
+        mapRef.current = map;
+        const resize = () => map.invalidateSize({ pan: false, animate: false });
+        requestAnimationFrame(resize);
+        window.setTimeout(resize, 150);
+        return () => { map.remove(); mapRef.current = null; };
+    }, []);
 
-                            {/* Parameter Metrics Grid */}
-                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                                
-                                {/* 1. Angin Runway */}
-                                <div className={`p-3.5 rounded-xl border ${
-                                    idx === 0 ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200'
-                                }`}>
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-                                        <Wind className="w-3.5 h-3.5 text-indigo-400" />
-                                        <span>Arah & Kecepatan</span>
-                                    </div>
-                                    <p className={`font-bold text-sm truncate ${idx === 0 ? 'text-white' : 'text-slate-900'}`}>
-                                        {item.arah_kecepatan_angin}
-                                    </p>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Permukaan Runway</span>
-                                </div>
+    useEffect(() => {
+        const map = mapRef.current;
+        if (!map) return;
+        markersRef.current.forEach((marker) => marker.remove());
+        markersRef.current = airports.map((airport) => {
+            const marker = window.L.marker([airport.latitude, airport.longitude], { icon: airportIcon(airport.icao === selectedAirport.icao) }).addTo(map);
+            marker.bindTooltip(`${airport.city} (${airport.icao})`, { direction: 'top', offset: [0, -38] });
+            marker.on('click', () => setSelectedIcao(airport.icao));
+            return marker;
+        });
+        map.setView([selectedAirport.latitude, selectedAirport.longitude], selectedAirport.icao === 'WAFF' ? 8 : 7, { animate: false });
+        requestAnimationFrame(() => map.invalidateSize({ pan: false, animate: false }));
+    }, [airports, selectedAirport]);
 
-                                {/* 2. Jarak Pandang (Visibility) */}
-                                <div className={`p-3.5 rounded-xl border ${
-                                    idx === 0 ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200'
-                                }`}>
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-                                        <Eye className="w-3.5 h-3.5 text-cyan-400" />
-                                        <span>Jarak Pandang</span>
-                                    </div>
-                                    <p className={`font-bold text-sm ${idx === 0 ? 'text-white' : 'text-slate-900'}`}>
-                                        {item.jarak_pandang}
-                                    </p>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Visibilitas Mendatar</span>
-                                </div>
-
-                                {/* 3. Cuaca & Perawanan */}
-                                <div className={`p-3.5 rounded-xl border ${
-                                    idx === 0 ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200'
-                                }`}>
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-                                        <Cloud className="w-3.5 h-3.5 text-sky-400" />
-                                        <span>Kondisi Cuaca</span>
-                                    </div>
-                                    <p className={`font-bold text-sm truncate ${idx === 0 ? 'text-white' : 'text-slate-900'}`} title={item.kondisi_cuaca}>
-                                        {item.kondisi_cuaca}
-                                    </p>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Tutupan Awan</span>
-                                </div>
-
-                                {/* 4. Suhu / Titik Embun */}
-                                <div className={`p-3.5 rounded-xl border ${
-                                    idx === 0 ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200'
-                                }`}>
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-                                        <Thermometer className="w-3.5 h-3.5 text-amber-400" />
-                                        <span>Suhu / Titik Embun</span>
-                                    </div>
-                                    <p className={`font-bold text-sm ${idx === 0 ? 'text-white' : 'text-slate-900'}`}>
-                                        {item.suhu}°C / {item.titik_embun}°C
-                                    </p>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Dry Bulb / Dew Point</span>
-                                </div>
-
-                                {/* 5. Tekanan Udara QNH */}
-                                <div className={`p-3.5 rounded-xl border ${
-                                    idx === 0 ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200'
-                                }`}>
-                                    <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1">
-                                        <Gauge className="w-3.5 h-3.5 text-purple-400" />
-                                        <span>Altimeter QNH</span>
-                                    </div>
-                                    <p className={`font-bold text-sm ${idx === 0 ? 'text-white' : 'text-slate-900'}`}>
-                                        {item.tekanan_udara} hPa
-                                    </p>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Tekanan Permukaan Laut</span>
-                                </div>
-
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Educational Box on Aviation Weather */}
-                <div className="mt-8 bg-slate-50 rounded-2xl p-5 border border-slate-200 text-xs text-slate-600 flex items-start gap-3">
-                    <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                        <p className="font-semibold text-slate-900">
-                            Pemberitahuan Operasional Meteorologi Penerbangan Mutiara Sis Al-Jufri:
-                        </p>
-                        <p>
-                            Pengamatan cuaca bandara dilakukan setiap 30 menit atau setiap kali terjadi perubahan signifikan unsur cuaca (SPECI) oleh observer BMKG bersertifikasi ICAO di Stasiun Meteorologi Mutiara Sis Al-Jufri Palu. Data dikirimkan secara internasional ke jaringan telekomunikasi aeronautika (AFTN).
-                        </p>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-    );
+    return <section className="border-b border-slate-200 bg-slate-50 py-8 sm:py-12"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800"><Plane className="h-3.5 w-3.5" />Cuaca Penerbangan BMKG</div><h2 className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Peta Cuaca Bandara Sulawesi Tengah</h2><p className="mt-1 text-sm text-slate-600">Data METAR, SPECI, dan TAF dari Aviation API resmi BMKG.</p></div><button type="button" onClick={loadOfficialData} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm"><RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />Perbarui data</button></div>
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg"><div ref={mapElementRef} className="h-[440px] w-full rounded-xl sm:h-[570px]" /><div className="pointer-events-none absolute left-5 top-5 rounded-xl bg-white/95 px-3 py-2 shadow-md"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Wilayah pemantauan</p><p className="text-sm font-bold text-slate-800">Sulawesi Tengah</p></div><div className="absolute bottom-5 right-5 max-w-[calc(100%-2.5rem)] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl sm:w-[350px]"><p className="text-[10px] font-bold tracking-wider text-indigo-600">{selectedAirport.icao} / {selectedAirport.code}</p><h3 className="mt-1 text-base font-black text-slate-900">{selectedAirport.name} - {selectedAirport.city}</h3><p className="mt-2 text-[11px] text-slate-500">{selectedReport.observed_time || selectedReport.waktu_pengamatan || 'Data observasi terbaru'}</p><div className="mt-3 grid grid-cols-2 gap-2"><Metric icon={Cloud} label="Kondisi" value={selectedReport.kondisi_cuaca} color="text-sky-500" /><Metric icon={Thermometer} label="Suhu" value={selectedReport.suhu ? `${selectedReport.suhu}°C` : '--'} color="text-amber-500" /><Metric icon={Wind} label="Angin" value={selectedReport.arah_kecepatan_angin} color="text-emerald-500" /><Metric icon={Eye} label="Visibility" value={selectedReport.jarak_pandang} color="text-blue-500" /><Metric icon={Gauge} label="QNH" value={selectedReport.tekanan_udara ? `${selectedReport.tekanan_udara} hPa` : '--'} color="text-violet-500" /><Metric icon={Thermometer} label="Dew point" value={selectedReport.titik_embun ? `${selectedReport.titik_embun}°C` : '--'} color="text-cyan-500" /></div>{selectedReport.official && <p className="mt-2 truncate text-[10px] text-emerald-700" title={selectedReport.metar}>Live METAR BMKG: {selectedReport.metar}</p>}</div></div>
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-1">{airports.map((airport) => <button key={airport.icao} type="button" onClick={() => setSelectedIcao(airport.icao)} className={`min-w-[190px] rounded-xl border px-4 py-3 text-left ${airport.icao === selectedAirport.icao ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 bg-white'}`}><p className="text-[10px] font-bold text-indigo-600">{airport.icao} / {airport.code}</p><p className="mt-1 text-sm font-bold text-slate-800">{airport.name}</p><p className="text-xs text-slate-500">{airport.city}</p></button>)}</div>
+        <div className="mt-6 flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs leading-relaxed text-indigo-900"><Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" /><p>Data diambil dari Aviation API resmi BMKG. Jika suatu ICAO mengembalikan data kosong, detail marker menampilkan data lokal project sebagai cadangan.</p></div>
+    </div></section>;
 }

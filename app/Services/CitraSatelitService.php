@@ -9,7 +9,7 @@ class CitraSatelitService
     /**
      * Base URL produk satelit BMKG (Himawari-9).
      */
-    private const BASE_URL = 'https://inderaja.bmkg.go.id/IMAGE/HIMA/H09';
+    private const BASE_URL = 'https://inderaja.bmkg.go.id/IMAGE/HIMA';
 
     /**
      * Daftar produk satelit yang tersedia.
@@ -18,24 +18,14 @@ class CitraSatelitService
      */
     private const PRODUK = [
         'enhanced_ir' => [
-            'nama' => 'Enhanced IR (Infrared)',
+            'nama' => 'Himawari-9 IR Enhanced',
             'deskripsi' => 'Citra suhu puncak awan untuk mendeteksi awan Cumulonimbus (Cb) dan potensi cuaca buruk.',
-            'path' => 'EIR',
-        ],
-        'visible' => [
-            'nama' => 'Visible (VIS)',
-            'deskripsi' => 'Citra tutupan awan pada siang hari, memperlihatkan distribusi awan secara visual.',
-            'path' => 'VIS',
-        ],
-        'cloud_top_height' => [
-            'nama' => 'Cloud Top Height (CTH)',
-            'deskripsi' => 'Estimasi ketinggian puncak awan untuk analisis potensi cuaca ekstrem.',
-            'path' => 'CTH',
+            'path' => 'H08_EH_Sulteng.png',
         ],
         'rainfall_potential' => [
-            'nama' => 'Potential Rainfall',
+            'nama' => 'Himawari-9 Rainfall Potential',
             'deskripsi' => 'Estimasi potensi curah hujan berdasarkan analisis suhu puncak awan.',
-            'path' => 'CCLD',
+            'path' => 'H08_RP_Sulteng.png',
         ],
     ];
 
@@ -45,17 +35,9 @@ class CitraSatelitService
      * @var array<string, array{nama: string, kode: string}>
      */
     private const WILAYAH = [
-        'sulawesi' => [
-            'nama' => 'Sulawesi',
-            'kode' => 'SU',
-        ],
-        'indonesia' => [
-            'nama' => 'Indonesia',
-            'kode' => 'ID',
-        ],
-        'asia_tenggara' => [
-            'nama' => 'Asia Tenggara',
-            'kode' => 'SE',
+        'sulteng' => [
+            'nama' => 'Sulawesi Tengah',
+            'kode' => 'Sulteng',
         ],
     ];
 
@@ -76,7 +58,7 @@ class CitraSatelitService
             foreach (self::WILAYAH as $wKey => $wilayah) {
                 $wilayahList[$wKey] = [
                     'nama' => $wilayah['nama'],
-                    'url' => $this->buildImageUrl($produk['path'], $wilayah['kode'], $now),
+                    'url' => $this->buildImageUrl($produk['path']),
                 ];
             }
 
@@ -100,17 +82,8 @@ class CitraSatelitService
      * Format URL BMKG: {BASE}/{PRODUK}/{WILAYAH}_{PRODUK}_{YYYYMMDD}.png
      * Contoh: https://inderaja.bmkg.go.id/IMAGE/HIMA/H09/EIR/SU_EIR_20260907.png
      */
-    private function buildImageUrl(string $produkPath, string $wilayahKode, Carbon $waktu): string
+    private function buildImageUrl(string $produkPath): string
     {
-        $tanggal = $waktu->format('Ymd');
-
-        return sprintf(
-            '%s/%s/%s_%s_%s.png',
-            self::BASE_URL,
-            $produkPath,
-            $wilayahKode,
-            $produkPath,
-            $tanggal,
-        );
+        return self::BASE_URL.'/'.$produkPath;
     }
 }

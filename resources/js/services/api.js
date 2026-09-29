@@ -247,6 +247,44 @@ export async function fetchBeranda() {
     }
 }
 
+export async function fetchBerita(params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`${API_BASE}/berita${query ? `?${query}` : ''}`);
+    if (!res.ok) throw new Error('Gagal memuat publikasi');
+    const json = await res.json();
+    return json.data || [];
+}
+
+export async function fetchBeritaDetail(slug) {
+    const res = await fetch(`${API_BASE}/berita/${encodeURIComponent(slug)}`);
+    if (!res.ok) throw new Error('Artikel tidak ditemukan');
+    const json = await res.json();
+    return json.data;
+}
+
+export async function fetchAdminBerita(token) {
+    const res = await fetch(`${API_BASE}/admin/berita`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    if (!res.ok) throw new Error('Gagal memuat publikasi admin');
+    const json = await res.json();
+    return json.data || [];
+}
+
+export async function saveAdminBerita(token, payload, id = null) {
+    const res = await fetch(`${API_BASE}/admin/berita${id ? `/${id}` : ''}`, {
+        method: id ? 'PUT' : 'POST',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        body: payload,
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Gagal menyimpan publikasi');
+    return json.data;
+}
+
+export async function deleteAdminBerita(token, id) {
+    const res = await fetch(`${API_BASE}/admin/berita/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    if (!res.ok) throw new Error('Gagal menghapus publikasi');
+}
+
 export async function fetchProfil() {
     try {
         const res = await fetch(`${API_BASE}/profil`);
@@ -270,6 +308,47 @@ export async function fetchCuacaPenerbangan() {
         console.warn('API Penerbangan offline / error, menggunakan data fallback:', err.message);
         return FALLBACK_CUACA_PENERBANGAN;
     }
+}
+
+export async function fetchOfficialAviationWeather(icao) {
+    try {
+        const response = await fetch(`${API_BASE}/cuaca-penerbangan/official?icao=${encodeURIComponent(icao)}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const json = await response.json();
+        return json.data || null;
+    } catch (error) {
+        console.warn(`API Aviation BMKG ${icao} tidak tersedia:`, error.message);
+        return null;
+    }
+}
+
+export const OFFICIAL_MARINE_URL = 'https://maritim.bmkg.go.id/public_api/perairan/M.08_Perairan%20barat%20Sulawesi%20Tengah.json';
+
+export async function fetchOfficialMarineWeather(signal) {
+    const response = await fetch(OFFICIAL_MARINE_URL, { signal });
+    if (!response.ok) {
+        throw new Error('Prakiraan maritim BMKG tidak dapat dimuat.');
+    }
+
+    const forecast = await response.json();
+    if (forecast?.code !== 'M.08' || !Array.isArray(forecast.data) || forecast.data.length === 0) {
+        throw new Error('Prakiraan Perairan Barat Sulawesi Tengah belum tersedia.');
+    }
+
+    const periods = forecast.data.filter((period) => period
+        && typeof period.valid_from === 'string' && typeof period.valid_to === 'string'
+        && Number.isFinite(marineForecastTimestamp(period.valid_from))
+        && marineForecastTimestamp(period.valid_to) > marineForecastTimestamp(period.valid_from));
+    if (periods.length === 0) {
+        throw new Error('Periode prakiraan maritim BMKG tidak valid.');
+    }
+
+    return { ...forecast, data: periods };
+}
+
+export function marineForecastTimestamp(value) {
+    if (typeof value !== 'string') return NaN;
+    return Date.parse(value.replace(' UTC', 'Z').replace(' ', 'T'));
 }
 
 export async function fetchCuacaMaritim() {
@@ -363,6 +442,13 @@ export async function submitPtspForm(formData) {
 }
 
 // --- FUNGSI API ADMIN (DILINDUNGI TOKEN) ---
+
+export async function loginAdmin(email, password) {
+    const res = await fetch(`${API_BASE}/admin/login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ email, password }) });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Login admin gagal');
+    return json;
+}
 
 export async function checkAdminAuth(token) {
     const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/auth-check`, {

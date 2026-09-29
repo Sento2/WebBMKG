@@ -17,10 +17,11 @@ class BeritaResource extends JsonResource
         return [
             'id' => $this->id,
             'judul' => $this->judul,
+            'kategori' => $this->kategori,
             'slug' => $this->slug,
             'thumbnail' => $this->thumbnail,
             'thumbnail_url' => $this->thumbnail
-                ? asset('storage/' . $this->thumbnail)
+                ? asset('storage/'.$this->thumbnail)
                 : null,
             'konten' => $this->konten,
             'status' => $this->status,

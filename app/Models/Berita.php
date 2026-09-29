@@ -12,6 +12,7 @@ class Berita extends Model
 
     protected $fillable = [
         'judul',
+        'kategori',
         'slug',
         'thumbnail',
         'konten',

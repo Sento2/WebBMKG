@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Resources\BeritaResource;
 use App\Models\Berita;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class PublicBeritaController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $berita = Berita::query()
             ->where('status', 'published')
+            ->when($request->filled('kategori') && $request->kategori !== 'semua', fn ($query) => $query->where('kategori', $request->kategori))
+            ->when($request->filled('q'), fn ($query) => $query->where('judul', 'like', '%'.$request->q.'%'))
             ->latest('published_at')
             ->paginate(12);
 

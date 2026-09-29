@@ -14,6 +14,7 @@ import {
     MapPin, 
     Calendar 
 } from 'lucide-react';
+import { WeatherIcon } from './weatherIcons';
 
 export default function HeroWeather() {
     const { setActiveTab, berandaData, cuacaPenerbangan } = useApp();
@@ -81,7 +82,7 @@ export default function HeroWeather() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center pt-4">
                                 <div className="flex items-center gap-4">
                                     <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400/20 to-sky-400/20 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
-                                        <CloudSun className="w-10 h-10 text-amber-300" />
+                                        <WeatherIcon condition={cuacaHariIni.kondisi} size={42} className="w-11 h-11" />
                                     </div>
                                     <div>
                                         <div className="flex items-start">

@@ -8,20 +8,24 @@ import PrakiraanCuacaSection from './components/sections/PrakiraanCuacaSection';
 import CuacaPenerbanganSection from './components/sections/CuacaPenerbanganSection';
 import CuacaMaritimSection from './components/sections/CuacaMaritimSection';
 import CitraSatelitSection from './components/sections/CitraSatelitSection';
-import PeringatanDiniSection from './components/sections/PeringatanDiniSection';
+import PeringatanKarhutlaSection from './components/sections/PeringatanKarhutlaSection';
 import LayananPtspSection from './components/sections/LayananPtspSection';
 import BeritaSection from './components/sections/BeritaSection';
 import ProfilSection from './components/sections/ProfilSection';
 import AdminPortalModal from './components/sections/AdminPortalModal';
+import BeritaDetail from './components/sections/BeritaDetail';
+import AdminPage from './components/admin/AdminPage';
 
 function MainContent() {
-    const { activeTab, setActiveTab } = useApp();
+    const { activeTab, setActiveTab, selectedBerita } = useApp();
 
     return (
         <main className="min-h-screen">
             {activeTab === 'beranda' && (
                 <>
-                    <HeroWeather />
+                    <div className="mx-auto max-w-[1920px] px-4 pt-3 sm:px-6 lg:px-8">
+                        <HeroWeather />
+                    </div>
                     <PrakiraanCuacaSection />
                     
                     {/* Secondary Highlight Preview on Beranda */}
@@ -108,9 +112,9 @@ function MainContent() {
             {activeTab === 'penerbangan' && <CuacaPenerbanganSection />}
             {activeTab === 'maritim' && <CuacaMaritimSection />}
             {activeTab === 'satelit' && <CitraSatelitSection />}
-            {activeTab === 'peringatan' && <PeringatanDiniSection />}
+            {activeTab === 'karhutla' && <PeringatanKarhutlaSection />}
             {activeTab === 'ptsp' && <LayananPtspSection />}
-            {activeTab === 'berita' && <BeritaSection />}
+            {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : <BeritaSection />)}
             {activeTab === 'profil' && <ProfilSection />}
         </main>
     );
@@ -119,6 +123,7 @@ function MainContent() {
 export default function App() {
     return (
         <AppProvider>
+            {window.location.pathname.startsWith('/admin') ? <AdminPage /> : (
             <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
                 <Navbar />
                 <div className="flex-1">
@@ -127,6 +132,7 @@ export default function App() {
                 <Footer />
                 <AdminPortalModal />
             </div>
+            )}
         </AppProvider>
     );
 }
