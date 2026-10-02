@@ -104,7 +104,7 @@ export default function Navbar() {
             <TimeBar />
             <div className="mx-auto flex min-h-15 max-w-[1920px] items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
                 <button type="button" onClick={() => navigateTo('beranda')} className="flex min-w-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600" aria-label={`${stationName} — Beranda`}>
-                    <img src="/images/logo-bmkg.png" alt="Logo BMKG" className="h-10 w-8 shrink-0 object-contain" />
+                    <img src="/images/logo-bmkg-optimized.png" alt="Logo BMKG" width="32" height="40" fetchPriority="high" decoding="async" className="h-10 w-8 shrink-0 object-contain" />
                     <span className="min-w-0 text-xs leading-snug xl:text-[13px]">
                         <span className="block font-bold text-slate-700">{stationParts?.[1] || stationName}</span>
                         {stationParts && <span className="mt-0.5 block font-medium text-slate-500">{stationParts[2]}</span>}

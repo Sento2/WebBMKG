@@ -13,7 +13,7 @@ export default function Footer() {
                     <div className="space-y-4">
                         <div className="flex items-center gap-3">
                             <img 
-                                src="/images/logo-bmkg.png" 
+                                src="/images/logo-bmkg-optimized.png" 
                                 alt="Logo BMKG" 
                                 className="w-10 h-10 object-contain drop-shadow"
                             />

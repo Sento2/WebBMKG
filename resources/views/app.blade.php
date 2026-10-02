@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BMKG Palu - Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu</title>
     <meta name="description" content="Portal Resmi Informasi Cuaca, Iklim, Kualitas Udara, Cuaca Penerbangan, Cuaca Maritim, dan Layanan PTSP Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu, Sulawesi Tengah - BMKG.">
-    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/b/ba/Logo_BMKG_%28Badan_Meteorologi%2C_Klimatologi%2C_dan_Geofisika%29.png">
+    <link rel="icon" type="image/png" href="/images/logo-bmkg-optimized.png">
     
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
