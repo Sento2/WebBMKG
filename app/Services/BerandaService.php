@@ -20,6 +20,8 @@ class BerandaService
         $peringatan = PeringatanDini::where('tampilkan_di_web', true)->first();
 
         $beritaTerbaru = Berita::where('status', StatusBerita::Published)
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
             ->orderBy('published_at', 'desc')
             ->take(3)
             ->get();

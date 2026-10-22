@@ -2,13 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Models\PrakiraanCuaca;
+use App\Models\Berita;
 use App\Models\CuacaMaritim;
 use App\Models\CuacaPenerbangan;
-use App\Models\Berita;
+use App\Models\PrakiraanCuaca;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
-use Carbon\Carbon;
 
 class DummyDataSeeder extends Seeder
 {
@@ -17,7 +17,7 @@ class DummyDataSeeder extends Seeder
         // 1. Prakiraan Cuaca
         $wilayahs = ['Palu', 'Donggala', 'Parigi', 'Poso', 'Toli-Toli'];
         $kondisis = ['Cerah', 'Berawan', 'Hujan Ringan', 'Cerah Berawan', 'Hujan Petir'];
-        
+
         foreach ($wilayahs as $index => $w) {
             PrakiraanCuaca::create([
                 'wilayah' => $w,
@@ -44,7 +44,7 @@ class DummyDataSeeder extends Seeder
         foreach ($perairanSulteng as $index => $laut) {
             $gelMin = rand(5, 15) / 10; // 0.5 - 1.5
             $gelMax = $gelMin + (rand(5, 15) / 10);
-            
+
             CuacaMaritim::create([
                 'wilayah_perairan' => $laut['nama'],
                 'waktu_berlaku_mulai' => Carbon::now(),
@@ -60,7 +60,7 @@ class DummyDataSeeder extends Seeder
 
         // 3. Cuaca Penerbangan
         CuacaPenerbangan::create([
-            'nama_bandara' => 'Bandara Mutiara Sis Al Jufri (Palu)',
+            'nama_bandara' => 'Bandara Mutiara Sis Al-Jufri (Palu)',
             'waktu_pengamatan' => Carbon::now(),
             'jarak_pandang' => 8000,
             'kondisi_cuaca' => 'Cerah Berawan',
@@ -81,26 +81,27 @@ class DummyDataSeeder extends Seeder
         ]);
 
         // 4. Berita Dummy
-        Berita::create([
-            'judul' => 'BMKG Palu Gelar Sosialisasi Mitigasi Bencana',
-            'slug' => Str::slug('BMKG Palu Gelar Sosialisasi Mitigasi Bencana'),
-            'konten' => '<p>Kegiatan sosialisasi ini bertujuan untuk meningkatkan pemahaman masyarakat terhadap potensi bencana alam.</p>',
-            'status' => 'published',
-            'published_at' => Carbon::now()->subDays(2),
-        ]);
-        Berita::create([
-            'judul' => 'Peringatan Hari Meteorologi Dunia ke-74',
-            'slug' => Str::slug('Peringatan Hari Meteorologi Dunia ke-74'),
-            'konten' => '<p>Peringatan ini menjadi momentum penting dalam menjaga keseimbangan iklim dan bumi.</p>',
-            'status' => 'published',
-            'published_at' => Carbon::now()->subDays(5),
-        ]);
-        Berita::create([
-            'judul' => 'Kunjungan Kerja KUPT BMKG se-Sulawesi Tengah',
-            'slug' => Str::slug('Kunjungan Kerja KUPT BMKG se-Sulawesi Tengah'),
-            'konten' => '<p>Membahas strategis peningkatan pelayanan informasi BMKG untuk wilayah Sulawesi Tengah.</p>',
-            'status' => 'published',
-            'published_at' => Carbon::now()->subDays(10),
-        ]);
+        $contohBerita = [
+            ['judul' => 'BMKG Palu Gelar Sosialisasi Mitigasi Bencana', 'isi' => '<p>Kegiatan sosialisasi ini bertujuan untuk meningkatkan pemahaman masyarakat terhadap potensi bencana alam.</p>', 'hari' => 2],
+            ['judul' => 'Peringatan Hari Meteorologi Dunia ke-74', 'isi' => '<p>Peringatan ini menjadi momentum penting dalam menjaga keseimbangan iklim dan bumi.</p>', 'hari' => 5],
+            ['judul' => 'Kunjungan Kerja KUPT BMKG se-Sulawesi Tengah', 'isi' => '<p>Membahas strategis peningkatan pelayanan informasi BMKG untuk wilayah Sulawesi Tengah.</p>', 'hari' => 10],
+        ];
+
+        foreach ($contohBerita as $contoh) {
+            $slug = Str::slug($contoh['judul']);
+            Berita::firstOrCreate(
+                ['slug' => $slug],
+                [
+                    'judul' => $contoh['judul'],
+                    'kategori' => 'berita',
+                    'ringkasan' => strip_tags($contoh['isi']),
+                    'konten' => $contoh['isi'],
+                    'isi' => $contoh['isi'],
+                    'status' => 'published',
+                    'published_at' => Carbon::now()->subDays($contoh['hari']),
+                    'penulis' => 'Admin BMKG',
+                ],
+            );
+        }
     }
 }

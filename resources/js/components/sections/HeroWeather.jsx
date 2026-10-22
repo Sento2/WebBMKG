@@ -1,4 +1,5 @@
 import React from 'react';
+import Container from '../layout/Container';
 import { useApp } from '../../context/AppContext';
 import { 
     CloudSun, 
@@ -28,7 +29,17 @@ export default function HeroWeather() {
         waktu_prakiraan: 'Hari Ini'
     };
 
-    const metarTerbaru = cuacaPenerbangan?.[0];
+    const metarTerbaru = cuacaPenerbangan?.find((observation) => /mutiara|palu/i.test(observation.nama_bandara || '')) || cuacaPenerbangan?.[0];
+    const aviationObservation = metarTerbaru?.sumber ? {
+        ...cuacaHariIni,
+        suhu: metarTerbaru.suhu ?? cuacaHariIni.suhu,
+        kondisi: metarTerbaru.kondisi_cuaca || cuacaHariIni.kondisi,
+        kelembapan: metarTerbaru.kelembapan_relatif ?? cuacaHariIni.kelembapan,
+        arah_kecepatan_angin: metarTerbaru.arah_angin ? `${metarTerbaru.arah_angin}, ${metarTerbaru.kecepatan_angin_kmh ?? 0} km/jam` : `${metarTerbaru.kecepatan_angin_kmh ?? 0} km/jam`,
+    } : cuacaHariIni;
+    const observationDate = metarTerbaru?.waktu_pengamatan ? new Date(metarTerbaru.waktu_pengamatan) : null;
+    const observationTime = observationDate && !Number.isNaN(observationDate.getTime()) ? observationDate.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) : null;
+    const observationIsStale = observationDate && Date.now() - observationDate.getTime() > 2 * 60 * 60 * 1000;
 
     return (
         <section className="relative overflow-hidden bg-gradient-to-br from-blue-900 via-sky-900 to-slate-900 text-white py-12 lg:py-16 shadow-lg">
@@ -38,7 +49,7 @@ export default function HeroWeather() {
                 <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-blue-500 blur-3xl"></div>
             </div>
 
-            <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <Container className="relative">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     
                     {/* Left Column: Hero Greeting & Real-time Weather Card */}
@@ -75,65 +86,69 @@ export default function HeroWeather() {
                                 </div>
                                 <div className="inline-flex items-center gap-1.5 bg-blue-500/25 px-3 py-1 rounded-full text-xs font-medium text-sky-200 border border-blue-400/20">
                                     <span>Status Cuaca:</span>
-                                    <strong className="text-white">{cuacaHariIni.kondisi}</strong>
+                                    <strong className="text-white">{aviationObservation.kondisi}</strong>
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center pt-4">
                                 <div className="flex items-center gap-4">
                                     <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400/20 to-sky-400/20 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
-                                        <WeatherIcon condition={cuacaHariIni.kondisi} size={42} className="w-11 h-11" />
+                                        <WeatherIcon condition={aviationObservation.kondisi} size={42} className="w-11 h-11" />
                                     </div>
                                     <div>
                                         <div className="flex items-start">
                                             <span className="text-4xl sm:text-5xl font-extrabold tracking-tighter text-white">
-                                                {cuacaHariIni.suhu}
+                                                {aviationObservation.suhu}
                                             </span>
                                             <span className="text-xl font-bold text-sky-300 ml-1">°C</span>
                                         </div>
                                         <p className="text-xs text-sky-200/90 font-medium capitalize">
-                                            {cuacaHariIni.kondisi}
+                                            {aviationObservation.kondisi}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3 text-xs">
-                                    <div className="bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
+                                <div className="hero-weather-metrics grid grid-cols-2 gap-3 text-xs">
+                                    <div className="min-w-0 bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
                                         <Droplets className="w-4 h-4 text-cyan-300 shrink-0" />
-                                        <div>
+                                        <div className="min-w-0">
                                             <span className="text-slate-400 block text-[10px]">Kelembapan</span>
-                                            <span className="font-semibold text-white">{cuacaHariIni.kelembapan}%</span>
+                                            <span className="font-semibold text-white">{aviationObservation.kelembapan}% {metarTerbaru?.kelembapan_perkiraan ? '(perkiraan)' : ''}</span>
                                         </div>
                                     </div>
-                                    <div className="bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
+                                    <div className="min-w-0 bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
                                         <Wind className="w-4 h-4 text-emerald-300 shrink-0" />
-                                        <div>
+                                        <div className="min-w-0">
                                             <span className="text-slate-400 block text-[10px]">Angin</span>
-                                            <span className="font-semibold text-white truncate max-w-[90px]" title={cuacaHariIni.arah_kecepatan_angin}>
-                                                {cuacaHariIni.arah_kecepatan_angin}
+                                            <span className="block break-words font-semibold text-white" title={aviationObservation.arah_kecepatan_angin}>
+                                                {aviationObservation.arah_kecepatan_angin}
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
+                                    <div className="min-w-0 bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
                                         <Gauge className="w-4 h-4 text-purple-300 shrink-0" />
-                                        <div>
+                                        <div className="min-w-0">
                                             <span className="text-slate-400 block text-[10px]">Tekanan Udara</span>
                                             <span className="font-semibold text-white">
-                                                {metarTerbaru ? `${metarTerbaru.tekanan_udara} hPa` : '1011 hPa'}
+                                                {metarTerbaru?.tekanan_udara ? `${metarTerbaru.tekanan_udara} hPa` : '1011 hPa'}
                                             </span>
                                         </div>
                                     </div>
-                                    <div className="bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
+                                    <div className="min-w-0 bg-black/20 rounded-xl p-2.5 border border-white/10 flex items-center gap-2.5">
                                         <Eye className="w-4 h-4 text-amber-300 shrink-0" />
-                                        <div>
+                                        <div className="min-w-0">
                                             <span className="text-slate-400 block text-[10px]">Jarak Pandang</span>
                                             <span className="font-semibold text-white">
-                                                {metarTerbaru ? metarTerbaru.jarak_pandang : '9.000 m'}
+                                                {metarTerbaru?.jarak_pandang ? `${Number(metarTerbaru.jarak_pandang).toLocaleString('id-ID')} m` : '9.000 m'}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
+                            <p className="mt-4 border-t border-white/10 pt-3 text-[10px] text-sky-200/80">
+                                {metarTerbaru?.sumber ? `Sumber: ${metarTerbaru.sumber} - diamati ${observationTime || '--:--'} WITA` : 'Data contoh: belum ada observasi BMKG Aviation tersimpan'}
+                                {observationIsStale && <span className="ml-2 font-bold text-amber-300">Data tidak terbaru</span>}
+                            </p>
                         </div>
 
                         {/* Quick Action Buttons */}
@@ -227,7 +242,7 @@ export default function HeroWeather() {
                     </div>
 
                 </div>
-            </div>
+            </Container>
         </section>
     );
 }

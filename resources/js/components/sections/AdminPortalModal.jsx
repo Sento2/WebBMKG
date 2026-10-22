@@ -89,15 +89,6 @@ export default function AdminPortalModal() {
         setAuthLoading(true);
         setErrorMsg('');
         try {
-            // Default password dari config/admin.php jika offline: admin-bmkg-2026
-            if (token === 'admin-bmkg-2026') {
-                setIsAuthenticated(true);
-                setAdminToken(token);
-                localStorage.setItem('bmkg_admin_token', token);
-                loadDashboardData(token);
-                return;
-            }
-
             const ok = await checkAdminAuth(token);
             if (ok) {
                 setIsAuthenticated(true);
@@ -108,15 +99,7 @@ export default function AdminPortalModal() {
                 setErrorMsg('Token salah atau tidak memiliki otorisasi.');
             }
         } catch (err) {
-            // Fallback checking
-            if (token === 'admin-bmkg-2026') {
-                setIsAuthenticated(true);
-                setAdminToken(token);
-                localStorage.setItem('bmkg_admin_token', token);
-                loadDashboardData(token);
-            } else {
-                setErrorMsg('Token admin tidak valid.');
-            }
+            setErrorMsg('Sesi admin tidak valid atau sudah kedaluwarsa. Silakan login melalui halaman admin.');
         } finally {
             setAuthLoading(false);
         }
@@ -206,7 +189,7 @@ export default function AdminPortalModal() {
                         <ShieldCheck className="w-5 h-5 text-blue-400" />
                         <div>
                             <h3 className="font-bold text-base leading-tight">Portal Manajemen Petugas BMKG</h3>
-                            <p className="text-xs text-slate-400">Stasiun Meteorologi Mutiara Sis Al-Jufri Palu</p>
+                            <p className="text-xs text-slate-400">Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
@@ -237,9 +220,9 @@ export default function AdminPortalModal() {
                                 <Lock className="w-7 h-7" />
                             </div>
                             <div>
-                                <h4 className="text-lg font-bold text-slate-900">Masukkan Token / Password Petugas</h4>
+                                <h4 className="text-lg font-bold text-slate-900">Masukkan Token Sesi Admin</h4>
                                 <p className="text-xs text-slate-500 mt-1">
-                                    Portal ini dilindungi header keamanan X-Admin-Token untuk staf UPT BMKG.
+                                    Portal ini memakai token sesi Laravel Sanctum untuk staf UPT BMKG.
                                 </p>
                             </div>
 
@@ -254,7 +237,7 @@ export default function AdminPortalModal() {
                                     type="password"
                                     value={tokenInput}
                                     onChange={(e) => setTokenInput(e.target.value)}
-                                    placeholder="Contoh default: admin-bmkg-2026"
+                                    placeholder="Tempel token sesi Sanctum"
                                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-center font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     required
                                 />
@@ -267,7 +250,7 @@ export default function AdminPortalModal() {
                                 </button>
                             </form>
                             <p className="text-[11px] text-slate-400">
-                                Password dikonfigurasi di file <code>.env</code> (ADMIN_PASSWORD).
+                                Login email dan password admin dilakukan melalui halaman login admin.
                             </p>
                         </div>
                     ) : (

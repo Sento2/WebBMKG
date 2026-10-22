@@ -78,7 +78,7 @@ export default function PeringatanDiniSection() {
                                     <span><strong>Masa Berlaku:</strong> {peringatan.berlaku_mulai} s/d {peringatan.berlaku_sampai}</span>
                                 </div>
                                 <span className="text-slate-500">
-                                    Dikeluarkan oleh: Forecaster Stamet Kelas II Mutiara Sis Al-Jufri Palu
+                                    Dikeluarkan oleh: Forecaster Stamet Kelas I Mutiara Sis Al-Jufri Palu
                                 </span>
                             </div>
                         </div>

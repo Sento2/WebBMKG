@@ -1,13 +1,149 @@
-import React, { useState } from 'react';
-import { FileText, LayoutDashboard, LogOut, Menu, ShieldCheck, TriangleAlert, UserRound, X, ClipboardList } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowUpRight, CheckCircle2, ClipboardList, CloudSun, FileSpreadsheet, FileText, LayoutDashboard, LogOut, Menu, MessageSquareText, TriangleAlert, UserRound, X } from 'lucide-react';
 import AdminBeritaPanel from '../sections/AdminBeritaPanel';
-import { loginAdmin } from '../../services/api';
+import AdminFeedbackPanel from './AdminFeedbackPanel';
+import AdminGoogleFormPanel from './AdminGoogleFormPanel';
+import AdminPtspPanel from './AdminPtspPanel';
+import AdminErrorBoundary from './AdminErrorBoundary';
+import { checkAdminAuth, clearAdminSession, fetchAdminDashboard, fetchAdminGformInbox, loginAdmin } from '../../services/api';
+import { isGformMode } from '../../config/ptsp';
+import { AdminSessionSkeleton, Skeleton } from '../layout/LoadingSkeleton';
 
-const nav = [{ key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard }, { key: 'publikasi', label: 'Publikasi', icon: FileText }, { key: 'ptsp', label: 'Permohonan PTSP', icon: ClipboardList }, { key: 'peringatan', label: 'Peringatan Dini', icon: TriangleAlert }, { key: 'profil', label: 'Profil Stasiun', icon: UserRound }];
+const nav = [
+    { key: 'dashboard', label: 'Ringkasan', icon: LayoutDashboard },
+    { key: 'publikasi', label: 'Publikasi', icon: FileText },
+    { key: 'ptsp', label: isGformMode ? 'Permohonan PTSP (arsip)' : 'Permohonan PTSP', icon: ClipboardList },
+    { key: 'ptsp-gform', label: 'Kotak Masuk Permohonan', icon: FileSpreadsheet },
+    { key: 'masukan', label: 'Kritik & Masukan', icon: MessageSquareText },
+    { key: 'peringatan', label: 'Peringatan Dini', icon: TriangleAlert },
+    { key: 'profil', label: 'Profil Stasiun', icon: UserRound },
+];
+
+// Sembunyikan sementara modul yang masih dalam tahap pengembangan dari sidebar.
+// Modul dan route tetap dipertahankan agar bisa diaktifkan kembali nanti.
+const visibleNav = nav.filter((item) => !['peringatan', 'profil'].includes(item.key) && !(isGformMode && item.key === 'ptsp'));
+
+const statCards = [
+    { key: 'total_berita', label: 'Total publikasi', caption: 'Seluruh artikel', icon: FileText, color: 'blue' },
+    { key: 'berita_published', label: 'Terbit online', caption: 'Publikasi aktif', icon: CheckCircle2, color: 'emerald' },
+    { key: 'data_menunggu', label: 'PTSP menunggu', caption: 'Perlu ditinjau', icon: ClipboardList, color: 'amber' },
+    { key: 'masukan_baru', label: 'Kritik & Masukan', caption: 'Masukan pengguna', icon: MessageSquareText, color: 'violet' },
+];
+
+const quickAccessCards = [
+    ['publikasi', 'Publikasi', FileText],
+    [isGformMode ? 'ptsp-gform' : 'ptsp', isGformMode ? 'Kotak Masuk Permohonan' : 'Permohonan PTSP', isGformMode ? FileSpreadsheet : ClipboardList],
+    ['masukan', 'Kritik & Masukan', MessageSquareText],
+];
+
+const colorClasses = { blue: 'bg-blue-50 text-blue-700 ring-blue-100', emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-100', amber: 'bg-amber-50 text-amber-700 ring-amber-100', violet: 'bg-violet-50 text-violet-700 ring-violet-100' };
+
+function LoginPage({ login, email, password, setEmail, setPassword, error }) {
+    return (
+        <main className="relative flex min-h-screen items-center justify-center overflow-hidden border-t-8 border-slate-700 bg-slate-50 px-4 py-12">
+            <form onSubmit={login} className="relative w-full max-w-[468px] rounded-2xl border border-slate-200/80 bg-white px-8 py-10 shadow-xl shadow-slate-900/10 sm:px-9">
+                <div className="mb-7 flex justify-center">
+                    <img src="/images/logo-bmkg-optimized.png" alt="Logo BMKG" className="h-20 w-20 object-contain" />
+                </div>
+                <div className="text-center">
+                    <h1 className="text-[26px] font-extrabold tracking-tight text-slate-900">Admin Login</h1>
+                    <p className="mt-1.5 text-sm text-slate-500">Stasiun Meteorologi Mutiara Sis Al-Jufri</p>
+                </div>
+                {error && <div className="mt-6 rounded-xl border border-red-100 bg-red-50 p-3 text-sm font-medium text-red-700">{error}</div>}
+                <div className="mt-7 grid gap-5">
+                    <label className="grid gap-2 text-sm font-bold text-slate-700">
+                        <span>Email Resmi</span>
+                        <input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@bmkg.go.id" className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
+                    </label>
+                    <label className="grid gap-2 text-sm font-bold text-slate-700">
+                        <span>Password</span>
+                        <input required type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base font-normal tracking-widest text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100" />
+                    </label>
+                </div>
+                <button className="mt-5 flex w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-base font-bold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200">
+                    Masuk Dashboard
+                </button>
+                <p className="mt-6 text-center text-xs text-slate-400">Hanya personel berwenang yang diizinkan.</p>
+            </form>
+        </main>
+    );
+}
+
+function DashboardStatCard({ card, dashboardLoading, metrics, onOpenPtsp, onOpenFeedback }) {
+    const { key, label, caption, icon: Icon, color } = card;
+    const isGformPtspCard = isGformMode && key === 'data_menunggu';
+    const isGformFeedbackCard = isGformMode && key === 'masukan_baru';
+    const archiveCount = Number(metrics[key] || 0);
+
+    return <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+        <div className="flex items-start justify-between"><div className={'flex size-11 items-center justify-center rounded-xl ring-4 ' + colorClasses[color]}><Icon className="size-5" /></div><ArrowUpRight className="size-4 text-slate-300" /></div>
+        {isGformPtspCard ? <div className="mt-5 min-h-[92px]"><p className="text-sm font-bold leading-5 text-slate-800">Data permohonan ada di Google Sheet</p><button type="button" onClick={onOpenPtsp} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100">Buka Permohonan</button>{!dashboardLoading && archiveCount > 0 && <p className="mt-2 text-xs text-slate-500">Arsip (database lama): <span className="font-bold text-slate-700">{archiveCount}</span></p>}</div> : isGformFeedbackCard ? <div className="mt-5 min-h-[92px]"><p className="text-sm font-bold leading-5 text-slate-800">Data masukan ada di Google Sheet</p><button type="button" onClick={onOpenFeedback} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-blue-50 px-3 text-xs font-bold text-blue-700 hover:bg-blue-100">Buka Kritik & Masukan</button></div> : <p className="mt-5 text-2xl font-black tracking-tight text-slate-900">{dashboardLoading ? <Skeleton className="h-8 w-24" /> : metrics[key] ?? '—'}</p>}
+        <p className="mt-1 text-sm font-bold text-slate-700">{label}</p>
+        <p className="mt-1 text-xs text-slate-400">{caption}</p>
+    </div>;
+}
+
 export default function AdminPage() {
-    const [token, setToken] = useState(() => localStorage.getItem('bmkg_admin_token') || ''); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const [active, setActive] = useState('dashboard'); const [menu, setMenu] = useState(false);
-    const login = async (e) => { e.preventDefault(); setError(''); try { const result = await loginAdmin(email, password); localStorage.setItem('bmkg_admin_token', result.token); setToken(result.token); window.history.replaceState({}, '', '/admin'); } catch (err) { setError(err.message); } }; const logout = () => { localStorage.removeItem('bmkg_admin_token'); setToken(''); setEmail(''); setPassword(''); window.history.replaceState({}, '', '/admin/login'); };
-    if (!token) return <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4"><form onSubmit={login} className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl"><div className="mb-6 flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-700"><ShieldCheck /></div><h1 className="text-2xl font-black text-slate-950">Portal Admin BMKG</h1><p className="mt-2 text-sm text-slate-500">Masuk menggunakan akun administrator untuk mengelola publikasi dan layanan stasiun.</p>{error && <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</div>}<input required type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email admin" className="mt-6 w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-blue-500" /><input required type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" className="mt-3 w-full rounded-xl border border-slate-200 p-3 outline-none focus:border-blue-500" /><button className="mt-4 w-full rounded-xl bg-blue-600 p-3 font-bold text-white hover:bg-blue-700">Masuk ke Dashboard</button></form></main>;
-    const current = nav.find(item => item.key === active);
-    return <main className="min-h-screen bg-slate-50 text-slate-900"><aside className={`fixed inset-y-0 left-0 z-40 w-72 border-r border-slate-800 bg-slate-950 text-white transition-transform lg:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}><div className="flex h-20 items-center justify-between border-b border-slate-800 px-6"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-xl bg-blue-600"><ShieldCheck className="size-5" /></div><div><p className="font-black">BMKG Admin</p><p className="text-xs text-slate-400">Portal Manajemen</p></div></div><button onClick={() => setMenu(false)} className="lg:hidden"><X /></button></div><nav className="space-y-1 p-4">{nav.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => { setActive(key); setMenu(false); }} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${active === key ? 'bg-blue-600 text-white shadow-lg shadow-blue-950/40' : 'text-slate-400 hover:bg-slate-900 hover:text-white'}`}><Icon className="size-5" />{label}</button>)}</nav><div className="absolute bottom-0 w-full border-t border-slate-800 p-4"><button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-slate-400 hover:bg-red-950 hover:text-red-300"><LogOut className="size-5" />Keluar</button></div></aside><div className="lg:pl-72"><header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur sm:px-8"><button onClick={() => setMenu(true)} className="rounded-lg p-2 hover:bg-slate-100 lg:hidden"><Menu /></button><div><p className="text-xs font-bold uppercase tracking-wider text-blue-600">Dashboard Admin</p><h1 className="text-xl font-black text-slate-950">{current.label}</h1></div><div className="hidden items-center gap-3 sm:flex"><div className="text-right"><p className="text-sm font-bold">Petugas BMKG</p><p className="text-xs text-slate-400">Administrator</p></div><div className="flex size-10 items-center justify-center rounded-full bg-blue-50 font-black text-blue-700">A</div></div></header><div className="mx-auto max-w-7xl p-5 sm:p-8">{active === 'publikasi' && <AdminBeritaPanel token={token} />}{active === 'dashboard' && <><div className="mb-8"><h2 className="text-3xl font-black">Selamat datang kembali 👋</h2><p className="mt-2 text-slate-500">Kelola konten dan layanan publikasi Stasiun Meteorologi.</p></div><div className="grid gap-5 md:grid-cols-3">{[['Publikasi', 'Kelola berita, kegiatan, dan edukasi', 'publikasi', FileText], ['Permohonan PTSP', 'Tinjau permohonan data masyarakat', 'ptsp', ClipboardList], ['Peringatan Dini', 'Perbarui informasi peringatan cuaca', 'peringatan', TriangleAlert]].map(([title, desc, key, Icon]) => <button key={key} onClick={() => setActive(key)} className="rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-lg"><Icon className="mb-5 size-7 text-blue-600" /><h3 className="font-black">{title}</h3><p className="mt-2 text-sm text-slate-500">{desc}</p><span className="mt-5 block text-sm font-bold text-blue-700">Buka modul →</span></button>)}</div></>}{active !== 'publikasi' && active !== 'dashboard' && <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"><h2 className="text-2xl font-black">{current.label}</h2><p className="mt-2 max-w-xl text-slate-500">Modul ini siap digunakan untuk mengelola data {current.label.toLowerCase()} dari satu dashboard admin.</p><div className="mt-6 rounded-xl bg-blue-50 p-5 text-sm text-blue-800">Fitur pengelolaan {current.label.toLowerCase()} terhubung dengan API admin dan dapat dikembangkan pada panel ini.</div></div>}</div></div></main>;
+    const [token, setToken] = useState(() => localStorage.getItem('bmkg_admin_token') || '');
+    const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(() => new URLSearchParams(window.location.search).get('session') === 'expired' ? 'Sesi Anda berakhir, silakan login kembali' : ''); const [active, setActive] = useState('dashboard'); const [menu, setMenu] = useState(false); const [dashboard, setDashboard] = useState(null); const [dashboardLoading, setDashboardLoading] = useState(false); const [dashboardError, setDashboardError] = useState(''); const [authChecking, setAuthChecking] = useState(Boolean(token)); const [newGformCount, setNewGformCount] = useState(0);
+
+    useEffect(() => {
+        const handleStorage = (event) => {
+            if (event.key === 'bmkg_admin_token' && event.newValue === null) {
+                setToken('');
+                setDashboard(null);
+                window.location.assign('/admin/login?session=expired');
+            }
+        };
+
+        window.addEventListener('storage', handleStorage);
+
+        return () => window.removeEventListener('storage', handleStorage);
+    }, []);
+
+    useEffect(() => {
+        if (!token) { setAuthChecking(false); return; }
+
+        let cancelled = false;
+        let sessionValidated = false;
+        setAuthChecking(true);
+        setDashboardLoading(true);
+        setDashboardError('');
+        checkAdminAuth(token)
+            .then(() => { sessionValidated = true; return fetchAdminDashboard(token); })
+            .then((result) => { if (!cancelled) setDashboard(result.data || result); })
+            .catch((exception) => { if (!cancelled) { setDashboard(null); setDashboardError(exception.message || 'Gagal memuat ringkasan admin'); if (!sessionValidated && [401, 403].includes(exception.status)) clearAdminSession(exception.message || 'Sesi Anda berakhir, silakan login kembali'); } })
+            .finally(() => { if (!cancelled) { setAuthChecking(false); setDashboardLoading(false); } });
+
+        return () => { cancelled = true; };
+    }, [token]);
+
+    useEffect(() => {
+        if (!token || !isGformMode) return;
+        fetchAdminGformInbox(token, { status: 'Baru' }).then((result) => setNewGformCount(result.meta?.total || 0)).catch(() => setNewGformCount(0));
+    }, [token, active]);
+
+    const login = async (event) => { event.preventDefault(); setError(''); try { const result = await loginAdmin(email, password); localStorage.setItem('bmkg_admin_token', result.token); localStorage.setItem('bmkg_admin_user', JSON.stringify(result.user || {})); setToken(result.token); window.history.replaceState({}, '', '/admin'); } catch (err) { setError(err.message); } };
+    const logout = () => { localStorage.removeItem('bmkg_admin_token'); localStorage.removeItem('bmkg_admin_user'); sessionStorage.removeItem('bmkg_admin_token'); sessionStorage.removeItem('bmkg_admin_user'); setToken(''); setEmail(''); setPassword(''); window.history.replaceState({}, '', '/admin/login'); };
+    if (!token || authChecking) return token ? <AdminSessionSkeleton /> : <LoginPage {...{ login, email, password, setEmail, setPassword, error }} />;
+
+    const current = visibleNav.find((item) => item.key === active) || visibleNav[0]; const CurrentIcon = current.icon; const metrics = dashboard || {};
+    return (
+        <main className="admin-shell min-h-screen bg-[#f5f7fb] text-slate-900">
+            <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-[#0b1730] text-white shadow-2xl transition-transform lg:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
+                <div className="flex h-24 items-center gap-3 border-b border-white/10 px-6"><div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-400 to-blue-700 shadow-lg shadow-blue-950/40"><CloudSun className="size-6" /></div><div><p className="font-black tracking-tight">BMKG Admin</p><p className="text-xs text-blue-200/60">Portal Manajemen</p></div><button onClick={() => setMenu(false)} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-white/10 lg:hidden"><X className="size-5" /></button></div>
+                <div className="px-6 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Menu utama</div><nav className="space-y-1 px-3">{visibleNav.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => { setActive(key); setMenu(false); }} className={`group flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold transition ${active === key ? 'bg-blue-600 text-white shadow-lg shadow-blue-950/30' : 'text-slate-400 hover:bg-white/5 hover:text-white'}`}><Icon className={`size-[18px] ${active === key ? 'text-blue-100' : 'text-slate-500 group-hover:text-blue-300'}`} /><span className="min-w-0 flex-1">{label}</span>{key === 'ptsp-gform' && isGformMode && newGformCount > 0 && <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${active === key ? 'bg-white text-blue-700' : 'bg-blue-500 text-white'}`}>{newGformCount}</span>}</button>)}</nav>
+                <div className="mt-auto border-t border-white/10 p-4"><div className="mb-3 flex items-center gap-3 rounded-xl bg-white/5 p-3"><div className="flex size-9 items-center justify-center rounded-full bg-blue-500/20 text-sm font-black text-blue-200">A</div><div className="min-w-0"><p className="truncate text-xs font-bold">Petugas BMKG</p><p className="text-[10px] text-slate-500">Administrator</p></div></div><button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 transition hover:bg-red-500/10 hover:text-red-300"><LogOut className="size-[18px]" />Keluar</button></div>
+            </aside>
+            <div className="lg:pl-72"><header className="sticky top-0 z-30 flex h-24 items-center justify-between border-b border-slate-200/80 bg-white/85 px-5 backdrop-blur-xl sm:px-8"><div className="flex items-center gap-4"><button onClick={() => setMenu(true)} className="rounded-xl p-2.5 hover:bg-slate-100 lg:hidden"><Menu className="size-5" /></button><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600">Dashboard admin</p><h1 className="mt-1 text-xl font-black tracking-tight text-slate-950">{current.label}</h1></div></div><div className="hidden items-center gap-3 sm:flex"><div className="text-right"><p className="text-sm font-bold text-slate-800">Petugas BMKG</p><p className="text-xs text-slate-400">Administrator</p></div><div className="flex size-11 items-center justify-center rounded-full border-4 border-blue-50 bg-blue-600 font-black text-white">A</div></div></header>
+                <div className="mx-auto max-w-7xl p-5 sm:p-8">
+                    <AdminErrorBoundary key={active}>{active === 'dashboard' && <><section className="relative mb-7 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#123b88] via-[#1658bd] to-[#1685c5] p-7 text-white shadow-xl shadow-blue-900/10 sm:p-9"><div className="relative z-10 max-w-xl"><p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-blue-100">Ringkasan aktivitas</p><h2 className="text-3xl font-black tracking-tight sm:text-4xl">Selamat datang kembali 👋</h2><p className="mt-3 text-sm leading-6 text-blue-100">Pantau operasional publikasi dan layanan Stasiun Meteorologi Mutiara Sis Al-Jufri Palu dari satu tempat.</p></div><div className="absolute -right-10 -top-24 size-80 rounded-full border-[28px] border-white/10" /><div className="absolute -bottom-32 right-24 size-72 rounded-full border-[22px] border-cyan-300/10" /></section>{dashboardError && <div className="mb-5 rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{dashboardError}</div>}<div className="mb-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{statCards.map((card) => <DashboardStatCard key={card.key} card={card} dashboardLoading={dashboardLoading} metrics={metrics} onOpenPtsp={() => setActive('ptsp-gform')} onOpenFeedback={() => setActive('masukan')} />)}</div><div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]"><div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"><div className="flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Akses cepat</p><h3 className="mt-1 text-lg font-black">Kelola modul utama</h3></div><LayoutDashboard className="size-5 text-blue-500" /></div><div className="mt-5 grid gap-3 sm:grid-cols-3">{quickAccessCards.map(([key, label, Icon]) => <button key={key} onClick={() => setActive(key)} className="group rounded-xl border border-slate-200 p-4 text-left transition hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50/50"><Icon className="size-5 text-blue-600" /><p className="mt-4 text-sm font-bold text-slate-800">{label}</p><p className="mt-1 text-xs text-slate-400">Buka modul <span className="text-blue-600 transition group-hover:ml-1">→</span></p></button>)}</div></div><div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm"><p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Status sistem</p><div className="mt-5 flex items-center gap-3"><span className="flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="size-5" /></span><div><p className="text-sm font-bold">Sistem admin aktif</p><p className="text-xs text-slate-400">API admin terhubung</p></div></div></div></div></>}
+                    {active === 'publikasi' && <AdminBeritaPanel token={token} />}
+                    {active === 'ptsp' && <AdminPtspPanel token={token} />}
+                    {active === 'masukan' && <AdminFeedbackPanel token={token} />}
+                    {active === 'ptsp-gform' && <AdminGoogleFormPanel token={token} />}
+                    {active !== 'publikasi' && active !== 'dashboard' && active !== 'ptsp' && active !== 'masukan' && active !== 'ptsp-gform' && <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm"><div className="flex size-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><CurrentIcon className="size-6" /></div><h2 className="mt-6 text-2xl font-black">{current.label}</h2><p className="mt-2 max-w-xl text-slate-500">Modul ini terhubung dengan API admin dan siap digunakan untuk mengelola data {current.label.toLowerCase()}.</p><div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-5 text-sm text-blue-800">Fitur pengelolaan {current.label.toLowerCase()} dapat dikembangkan lebih lanjut pada panel ini.</div></div>}</AdminErrorBoundary>
+                </div></div>
+        </main>
+    );
 }

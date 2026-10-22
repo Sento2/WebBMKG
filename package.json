@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test:ptsp": "node --test tests/Unit/PtspLinkPriorityTest.mjs"
     },
     "dependencies": {
         "lucide-react": "^1.16.0",

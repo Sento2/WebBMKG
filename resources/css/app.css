@@ -9,6 +9,31 @@
     --font-sans: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+html {
+    overflow-anchor: none;
+}
+
+/* Shared admin surfaces keep every management module visually consistent. */
+.admin-card {
+    border: 1px solid rgb(226 232 240 / 0.85);
+    border-radius: 1.25rem;
+    background: white;
+    padding: 1.5rem;
+    box-shadow: 0 8px 30px -20px rgb(15 23 42 / 0.24);
+}
+
+.admin-eyebrow {
+    color: #2563eb;
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.admin-title { color: #0f172a; font-size: 1.25rem; font-weight: 900; letter-spacing: -0.025em; }
+.admin-muted { color: #64748b; font-size: 0.8125rem; line-height: 1.5; }
+.admin-empty { border: 1px dashed #cbd5e1; border-radius: 0.875rem; color: #94a3b8; padding: 2rem; text-align: center; font-size: 0.875rem; }
+
 @keyframes marquee {
     0% { transform: translateX(0%); }
     100% { transform: translateX(-50%); }
@@ -22,6 +47,39 @@
 
 .animate-marquee:hover {
     animation-play-state: paused;
+}
+
+/* Aviation station marker */
+.bmkg-airport-marker {
+    background: transparent;
+    border: 0;
+}
+
+.bmkg-airport-marker__pin {
+    display: flex;
+    width: 38px;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid white;
+    border-radius: 9999px 9999px 9999px 4px;
+    background: #0f766e;
+    color: white;
+    box-shadow: 0 5px 14px rgb(15 23 42 / 0.3);
+    transform: rotate(-45deg);
+    transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.bmkg-airport-marker__pin span {
+    font-size: 17px;
+    line-height: 1;
+    transform: rotate(45deg);
+}
+
+.bmkg-airport-marker__pin.is-active {
+    background: #2563eb;
+    box-shadow: 0 0 0 5px rgb(37 99 235 / 0.2), 0 7px 18px rgb(15 23 42 / 0.35);
+    transform: rotate(-45deg) scale(1.12);
 }
 
 .profile-page .profile-panel {
@@ -56,6 +114,35 @@
 .leaflet-container { position: relative; z-index: 0 !important; font-family: inherit !important; }
 
 .bmkg-weather-marker { background: transparent; border: 0; }
+
+.bmkg-weather-cluster-icon {
+    background: transparent;
+    border: 0;
+}
+
+.bmkg-weather-cluster {
+    display: flex;
+    width: 58px;
+    height: 58px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid white;
+    border-radius: 9999px;
+    background: #2563eb;
+    color: white;
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 6px 18px rgb(15 23 42 / 0.3), 0 0 0 5px rgb(37 99 235 / 0.18);
+}
+
+.bmkg-weather-cluster span {
+    margin-top: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    opacity: 0.9;
+}
 
 /* 1. Mode Cuaca: Elegant Weather Card Marker */
 .bmkg-weather-card-marker {
@@ -113,6 +200,63 @@
     border-left: 1px solid #e2e8f0;
     padding-left: 6px;
     margin-left: 2px;
+}
+
+@media (max-width: 1023px) {
+    .bmkg-weather-card-marker {
+        width: 58px;
+        max-width: 58px;
+        gap: 3px;
+        padding: 3px 6px 3px 4px;
+    }
+
+    .bmkg-weather-card-marker .marker-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .bmkg-weather-card-marker .marker-temp {
+        font-size: 12px;
+    }
+
+    .bmkg-weather-card-marker .marker-city {
+        display: none;
+    }
+
+    .bmkg-weather-card-marker.ring-2 .marker-city {
+        display: block;
+    }
+}
+
+.bmkg-marine-port-marker {
+    background: transparent;
+    border: 0;
+}
+
+.bmkg-marine-port-marker__pin {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--marine-marker-color, #0ea5e9);
+    background: color-mix(in srgb, var(--marine-marker-color, #0ea5e9) 90%, white);
+    border: 3px solid white;
+    border-radius: 9999px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bmkg-marine-port-marker__pin svg {
+    width: 28px;
+    height: 28px;
+}
+
+.bmkg-marine-port-marker__pin.is-active {
+    width: 48px;
+    height: 48px;
+    transform: translate(-3px, -3px) scale(1.08);
+    box-shadow: 0 0 0 5px rgb(14 165 233 / 0.2), 0 6px 18px rgba(15, 23, 42, 0.3);
 }
 
 .bmkg-district-marker {
@@ -209,6 +353,346 @@
 }
 .leaflet-popup-tip {
     background: white !important;
+}
+
+/* Header cuaca penerbangan menggunakan layout terpusat seperti prakiraan cuaca. */
+.cuaca-penerbangan-section .mb-5.flex.flex-col.gap-4 {
+    display: none;
+}
+
+.prakiraan-map-toolbar {
+    display: none !important;
+}
+
+.aviation-sidebar-closed .cuaca-penerbangan-section aside {
+    display: none;
+}
+
+.aviation-detail-closed .cuaca-penerbangan-section .aviation-map-shell > .relative.min-h-\[650px\] > .absolute.bottom-4.left-4.right-4 {
+    display: none !important;
+}
+
+.map-sidebar,
+.cuaca-maritim-section aside,
+.cuaca-penerbangan-section aside {
+    background: rgba(255, 255, 255, 0.96) !important;
+    box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.45);
+}
+
+.map-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    width: 36px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    color: #475569;
+    box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.55);
+    transition: color 150ms ease, box-shadow 150ms ease;
+}
+
+.map-sidebar-toggle:hover {
+    color: #2563eb;
+    box-shadow: 0 10px 20px -10px rgba(37, 99, 235, 0.5);
+}
+
+.cuaca-maritim-section .map-sidebar,
+.cuaca-penerbangan-section aside {
+    position: absolute;
+    inset: 12px auto 12px 12px;
+    z-index: 30;
+    width: min(320px, calc(100% - 24px));
+    height: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    margin: 0;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.45);
+}
+
+@media (max-width: 1023px) {
+    html,
+    body {
+        max-width: 100%;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+
+    table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    iframe,
+    embed {
+        max-width: 100%;
+        width: 100%;
+    }
+
+    .weather-map-shell,
+    .marine-map-shell,
+    .aviation-map-shell {
+        min-height: 0 !important;
+        overflow: visible !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .weather-map-element,
+    .marine-map-element,
+    .aviation-map-element {
+        height: 60dvh !important;
+        min-height: 360px !important;
+        max-height: 680px;
+    }
+
+    .marine-map-canvas,
+    .aviation-map-canvas {
+        min-height: 360px !important;
+        height: 60dvh;
+        max-height: 680px;
+    }
+
+    .cuaca-penerbangan-section .aviation-map-shell > .relative.min-h-\[650px\] {
+        display: flex;
+        flex-direction: column;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .cuaca-penerbangan-section .aviation-map-shell > .relative.min-h-\[650px\] > div:first-child {
+        position: relative !important;
+        inset: auto !important;
+        flex: 0 0 60dvh;
+        height: 60dvh !important;
+        min-height: 360px !important;
+        max-height: 680px;
+    }
+
+    .cuaca-penerbangan-section .aviation-map-shell > .relative.min-h-\[650px\] > .absolute.bottom-4.left-4.right-4 {
+        display: block !important;
+        position: relative !important;
+        inset: auto !important;
+        z-index: 20 !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin-top: 0 !important;
+        border-radius: 1rem !important;
+        box-shadow: 0 -8px 24px -18px rgba(15, 23, 42, 0.55) !important;
+    }
+
+    .aviation-mobile-summary,
+    .marine-mobile-summary,
+    .marine-mobile-forecast {
+        display: none !important;
+    }
+
+    .marine-map-canvas {
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    .marine-map-canvas > .marine-map-element {
+        height: 60dvh !important;
+        min-height: 360px !important;
+        max-height: 680px !important;
+    }
+
+    .marine-map-canvas > .absolute.bottom-4.left-4 {
+        bottom: auto !important;
+        top: calc(60dvh - 8.5rem) !important;
+    }
+
+    .weather-location-drawer,
+    .marine-location-drawer,
+    .aviation-location-drawer,
+    .cuaca-penerbangan-section aside {
+        position: fixed !important;
+        inset: auto 0 0 !important;
+        z-index: 45 !important;
+        width: 100% !important;
+        max-width: none !important;
+        max-height: 70dvh !important;
+        height: auto !important;
+        border-radius: 1rem 1rem 0 0 !important;
+        border-right: 0 !important;
+        border-bottom: 0 !important;
+        box-shadow: 0 -12px 30px -18px rgba(15, 23, 42, 0.55) !important;
+    }
+
+    .weather-location-drawer {
+        z-index: 90 !important;
+    }
+
+    .marine-location-drawer,
+    .aviation-location-drawer,
+    .cuaca-penerbangan-section aside {
+        z-index: 90 !important;
+    }
+
+    .weather-location-drawer > div:last-child {
+        overscroll-behavior: contain;
+    }
+
+    .weather-active-map-label,
+    .weather-detail-card,
+    .weather-timeline {
+        display: none !important;
+    }
+
+    .weather-mobile-summary {
+        display: none !important;
+    }
+
+    .weather-mobile-map-header {
+        display: flex;
+    }
+
+    .weather-location-drawer > div:first-child,
+    .marine-location-drawer > div:first-child,
+    .aviation-location-drawer > div:first-child {
+        padding-top: 0.75rem;
+    }
+
+    .weather-detail-card,
+    .marine-detail-card,
+    .aviation-detail-card {
+        position: relative !important;
+        inset: auto !important;
+        z-index: 20 !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .weather-timeline {
+        position: relative !important;
+        inset: auto !important;
+        transform: none !important;
+        z-index: 20 !important;
+        width: 100% !important;
+        max-width: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .weather-timeline > div {
+        min-width: max-content;
+    }
+
+    .weather-timeline button {
+        min-height: 44px;
+        min-width: 44px;
+        scroll-snap-align: center;
+    }
+
+    .map-sidebar-toggle {
+        left: 0.75rem !important;
+        right: 0.75rem;
+        top: 0.75rem !important;
+        width: auto;
+        min-height: 44px;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .mobile-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 85;
+        background: rgba(15, 23, 42, 0.28);
+    }
+
+    .leaflet-control-zoom a,
+    .leaflet-control-layers {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .leaflet-control-zoom a {
+        line-height: 42px !important;
+    }
+
+    .leaflet-control-layers-toggle {
+        width: 44px !important;
+        height: 44px !important;
+    }
+
+    .mobile-drawer-close {
+        display: inline-flex;
+        min-height: 44px;
+        min-width: 44px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .touch-scroll-row {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+
+    .touch-scroll-row > * {
+        flex: 0 0 auto;
+    }
+
+    [role="dialog"] img {
+        max-width: 100%;
+        max-height: 90dvh;
+        touch-action: pinch-zoom;
+    }
+
+    [role="dialog"] button {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 360px) {
+    .hero-weather-metrics {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+@media (min-width: 1024px) {
+    .mobile-drawer-backdrop,
+    .mobile-drawer-close,
+    .mobile-drawer-label {
+        display: none;
+    }
+}
+
+@media (max-width: 1023px) {
+    .mobile-drawer-label {
+        display: inline;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
 }
 
 /* Custom scrollbar for data tables and horizontal tabs */

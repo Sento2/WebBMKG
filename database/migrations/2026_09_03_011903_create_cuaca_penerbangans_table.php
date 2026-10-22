@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('cuaca_penerbangans', function (Blueprint $table) {
             $table->id();
-            $table->string('nama_bandara'); // Misal: "Bandara Mutiara SIS Al-Jufrie"
+            $table->string('nama_bandara'); // Misal: "Bandara Mutiara Sis Al-Jufri"
             $table->dateTime('waktu_pengamatan');
             $table->string('arah_kecepatan_angin'); // Misal: "Timur, 10 Knots"
             $table->integer('jarak_pandang'); // Visibility dalam meter (misal: 8000)

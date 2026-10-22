@@ -39,5 +39,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('admin-upload', function (Request $request) {
             return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('admin-gsheet-write', function (Request $request) {
+            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('admin-gsheet-read', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('admin-gsheet-refresh', function (Request $request) {
+            return $request->boolean('refresh')
+                ? Limit::perSecond(1, 10)->by($request->user()?->id ?: $request->ip())
+                : Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
     }
 }

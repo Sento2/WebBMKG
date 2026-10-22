@@ -33,10 +33,8 @@ class UpdateProfilRequest extends FormRequest
             'struktur_organisasi' => 'nullable|string',
             'jam_operasional' => 'nullable|string|max:255',
             'sosial_media' => 'nullable|array',
-            'sosial_media.facebook' => 'nullable|url',
             'sosial_media.instagram' => 'nullable|url',
-            'sosial_media.twitter' => 'nullable|url',
-            'sosial_media.youtube' => 'nullable|url',
+            'sosial_media.tiktok' => 'nullable|url',
         ];
     }
 }

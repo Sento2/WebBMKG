@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateBeritaRequest;
 use App\Http\Resources\BeritaResource;
 use App\Services\BeritaService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AdminBeritaController extends Controller
 {
@@ -14,9 +15,9 @@ class AdminBeritaController extends Controller
         private BeritaService $beritaService,
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return BeritaResource::collection($this->beritaService->getAll())
+        return BeritaResource::collection($this->beritaService->getAdminList($request->only(['q', 'kategori', 'status', 'per_page'])))
             ->response();
     }
 

@@ -13,8 +13,18 @@ class PublicBeritaController extends Controller
     {
         $berita = Berita::query()
             ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
             ->when($request->filled('kategori') && $request->kategori !== 'semua', fn ($query) => $query->where('kategori', $request->kategori))
-            ->when($request->filled('q'), fn ($query) => $query->where('judul', 'like', '%'.$request->q.'%'))
+            ->when($request->filled('q'), function ($query) use ($request): void {
+                $query->where(function ($query) use ($request): void {
+                    $search = '%'.$request->string('q')->toString().'%';
+                    $query->where('judul', 'like', $search)
+                        ->orWhere('ringkasan', 'like', $search)
+                        ->orWhere('isi', 'like', $search)
+                        ->orWhere('konten', 'like', $search);
+                });
+            })
             ->latest('published_at')
             ->paginate(12);
 
@@ -26,6 +36,8 @@ class PublicBeritaController extends Controller
         $berita = Berita::query()
             ->where('slug', $slug)
             ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
             ->first();
 
         if (! $berita) {

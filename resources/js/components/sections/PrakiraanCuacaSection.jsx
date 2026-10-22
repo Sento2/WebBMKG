@@ -17,13 +17,18 @@ import {
     Gauge,
     Compass,
     Eye,
-    ChevronDown,
+    Info,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Search,
     Calendar,
     Sparkles,
     X,
     CheckCircle2
 } from 'lucide-react';
-import { WeatherIcon, getWeatherSvgString, classifyWeather } from './weatherIcons';
+import { WeatherIcon, getWeatherIconUrl, getWeatherSvgString } from './weatherIcons';
+import Container from '../layout/Container';
+import { MapLoadingOverlay } from '../layout/LoadingSkeleton';
 
 // Daftar Wilayah Observasi Sulawesi Tengah / Palu & Sekitarnya
 // Data terverifikasi dari API resmi BMKG: api.bmkg.go.id/publik/prakiraan-cuaca
@@ -193,6 +198,19 @@ const REGIONS_DATA = [
 const DEFAULT_CENTER = [-0.8917, 119.8707];
 const DEFAULT_ZOOM = 10;
 
+const WEATHER_GUIDE_ITEMS = [
+    { label: 'CERAH', condition: 'Cerah' },
+    { label: 'CERAH BERAWAN', condition: 'Cerah Berawan' },
+    { label: 'BERAWAN', condition: 'Berawan' },
+    { label: 'UDARA KABUR', condition: 'Udara Kabur' },
+    { label: 'BERAWAN TEBAL', condition: 'Berawan Tebal' },
+    { label: 'KABUT', condition: 'Kabut' },
+    { label: 'HUJAN RINGAN', condition: 'Hujan Ringan' },
+    { label: 'HUJAN SEDANG', condition: 'Hujan Sedang' },
+    { label: 'HUJAN LEBAT', condition: 'Hujan Lebat' },
+    { label: 'HUJAN PETIR', condition: 'Hujan Petir' },
+];
+
 // Helper: Format Jam (cth: "10:00")
 function formatHour(datetimeStr) {
     if (!datetimeStr) return '--:--';
@@ -222,23 +240,29 @@ function getTempColor(t) {
     return '#991b1b'; // Deep Crimson
 }
 
-export default function PrakiraanCuacaSection() {
+export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     const mapElementRef = useRef(null);
     const mapRef = useRef(null);
     const markersGroupRef = useRef(null);
 
     // State Pengaturan Peta & Wilayah
-    const [selectedRegionId, setSelectedRegionId] = useState('72.71.03.1002');
+    const [selectedRegionId, setSelectedRegionId] = useState(null);
     const [activeLayer, setActiveLayer] = useState('cuaca'); // 'cuaca' | 'suhu' | 'angin'
     const [forecastData, setForecastData] = useState([]);
     const [regions, setRegions] = useState(REGIONS_DATA.filter((region) => region.kabupaten === 'Kota Palu'));
     const [forecastByRegion, setForecastByRegion] = useState({});
     const [bmkgLocations, setBmkgLocations] = useState({});
-    const [timelineIndex, setTimelineIndex] = useState(0);
+    const [timelineIndex, setTimelineIndex] = useState(null);
+    const [detailIndex, setDetailIndex] = useState(null);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [showAiModal, setShowAiModal] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
+    const [regionQuery, setRegionQuery] = useState('');
+    const [regionFilter, setRegionFilter] = useState('all');
+    const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
+    const [detailOpen, setDetailOpen] = useState(false);
+    const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM);
 
     useEffect(() => {
         fetch('/api/prakiraan-cuaca-regions')
@@ -270,12 +294,26 @@ export default function PrakiraanCuacaSection() {
     }, [selectedRegionId, regions]);
 
     const kabupatenList = useMemo(() => {
-        return Array.from(new Set(regions.map((r) => r.kabupaten)));
+        return Array.from(new Set(regions.map((region) => region.kabupaten)));
     }, [regions]);
 
-    const kecamatanList = useMemo(() => {
-        return regions.filter((r) => r.kabupaten === selectedRegion.kabupaten);
-    }, [selectedRegion.kabupaten, regions]);
+    const visibleRegions = useMemo(() => {
+        const query = regionQuery.trim().toLowerCase();
+
+        return regions.filter((region) => {
+            const matchesFilter = regionFilter === 'all' || region.kabupaten === regionFilter;
+            const matchesQuery = !query || `${region.desa} ${region.kecamatan} ${region.kabupaten}`.toLowerCase().includes(query);
+
+            return matchesFilter && matchesQuery;
+        });
+    }, [regionFilter, regionQuery, regions]);
+
+    const clearSelectedRegion = () => {
+        setSelectedRegionId(null);
+        setDetailOpen(false);
+        setTimelineIndex(null);
+        setDetailIndex(null);
+    };
 
     // Ambil Data Prakiraan dari API BMKG
     const normalizeForecast = (payload) => {
@@ -310,10 +348,10 @@ export default function PrakiraanCuacaSection() {
 
             const forecasts = Object.fromEntries(responses);
             const locations = Object.fromEntries(responses.map(([adm4, result]) => [adm4, result.location]));
-            setForecastByRegion(Object.fromEntries(responses.map(([adm4, result]) => [adm4, result.forecast])));
+            setForecastByRegion(Object.fromEntries(responses.map(([adm4, result]) => [adm4, result.forecast.slice(0, 24)])));
             setBmkgLocations(locations);
 
-            const selectedForecast = forecasts[selectedRegion.adm4]?.forecast || [];
+            const selectedForecast = (forecasts[selectedRegion.adm4]?.forecast || []).slice(0, 24);
             if (selectedForecast.length > 0) {
                 setForecastData(selectedForecast);
             } else {
@@ -323,10 +361,9 @@ export default function PrakiraanCuacaSection() {
             console.warn('Gagal memuat API BMKG, gunakan cadangan data lokal:', error.message);
             // Fallback jam realistis hari ini
             const now = new Date();
-            const hours = [7, 10, 13, 16, 19, 22, 1, 4];
-            const fallbackItems = hours.map((h, idx) => {
+            const fallbackItems = Array.from({ length: 24 }, (_, idx) => {
                 const d = new Date(now);
-                d.setHours(h, 0, 0, 0);
+                d.setHours(now.getHours() + (idx * 3), 0, 0, 0);
                 return {
                     time: d.toISOString().replace('T', ' ').substring(0, 19),
                     condition: idx % 3 === 0 ? 'Cerah' : (idx % 2 === 0 ? 'Cerah Berawan' : 'Berawan'),
@@ -351,11 +388,12 @@ export default function PrakiraanCuacaSection() {
 
     useEffect(() => {
         const selectedForecast = forecastByRegion[selectedRegion.adm4];
-        if (selectedForecast?.length) {
-            setForecastData(selectedForecast);
+        if (selectedRegionId && selectedForecast?.length) {
+            setForecastData(selectedForecast.slice(0, 24));
             setTimelineIndex(0);
+            setDetailIndex(0);
         }
-    }, [selectedRegion.adm4, forecastByRegion]);
+    }, [selectedRegionId, selectedRegion.adm4, forecastByRegion]);
 
     // Inisialisasi Peta Leaflet dengan CARTO Positron Tile
     useEffect(() => {
@@ -383,14 +421,34 @@ export default function PrakiraanCuacaSection() {
             const markersGroup = window.L.layerGroup().addTo(map);
             markersGroupRef.current = markersGroup;
             mapRef.current = map;
+            map.on('zoomend', () => setMapZoom(map.getZoom()));
+
+            const mapElement = mapElementRef.current;
+            const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches;
+            const updateTwoFingerPan = (event) => {
+                if (event.touches.length >= 2) map.dragging.enable();
+                else map.dragging.disable();
+            };
+            if (isTouchDevice && mapElement) {
+                map.dragging.disable();
+                mapElement.addEventListener('touchstart', updateTwoFingerPan, { passive: true });
+                mapElement.addEventListener('touchmove', updateTwoFingerPan, { passive: true });
+                mapElement.addEventListener('touchend', updateTwoFingerPan, { passive: true });
+            }
 
             // Invalidate size agar full render
             window.setTimeout(() => map.invalidateSize(), 200);
-            return true;
+            return { map, mapElement, isTouchDevice, updateTwoFingerPan };
         };
 
-        if (initializeMap()) {
+        const initializedMap = initializeMap();
+        if (initializedMap) {
             return () => {
+                if (initializedMap.isTouchDevice && initializedMap.mapElement) {
+                    initializedMap.mapElement.removeEventListener('touchstart', initializedMap.updateTwoFingerPan);
+                    initializedMap.mapElement.removeEventListener('touchmove', initializedMap.updateTwoFingerPan);
+                    initializedMap.mapElement.removeEventListener('touchend', initializedMap.updateTwoFingerPan);
+                }
                 mapRef.current?.remove();
                 mapRef.current = null;
             };
@@ -407,19 +465,51 @@ export default function PrakiraanCuacaSection() {
         };
     }, []);
 
+    useEffect(() => {
+        const invalidate = () => mapRef.current?.invalidateSize({ pan: false, animate: false });
+        const frame = window.requestAnimationFrame(invalidate);
+        window.addEventListener('resize', invalidate);
+
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.removeEventListener('resize', invalidate);
+        };
+    }, [sidebarOpen, detailOpen]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return undefined;
+        const shouldLock = sidebarOpen;
+        if (window.innerWidth < 1024) document.body.style.overflow = shouldLock ? 'hidden' : '';
+
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [sidebarOpen]);
+
+    const timelineForecast = forecastData.slice(0, 8);
+
+    useEffect(() => {
+        setDetailIndex(timelineIndex);
+    }, [timelineIndex]);
+
     // Timeline Auto-Play Timer
     useEffect(() => {
-        if (!isPlaying || forecastData.length === 0) return undefined;
+        if (!isPlaying || timelineForecast.length === 0) return undefined;
 
         const interval = setInterval(() => {
-            setTimelineIndex((prev) => (prev + 1) % forecastData.length);
+            setTimelineIndex((prev) => {
+                const currentIndex = typeof prev === 'number' ? prev : -1;
+                const nextIndex = (currentIndex + 1) % timelineForecast.length;
+                setDetailIndex(nextIndex);
+                return nextIndex;
+            });
         }, 2500);
 
         return () => clearInterval(interval);
-    }, [isPlaying, forecastData.length]);
+    }, [isPlaying, timelineForecast.length]);
 
-    // Data aktif saat ini berdasarkan timelineIndex
-    const currentForecast = forecastData[timelineIndex] || {
+    // Timeline dibatasi 24 jam, sedangkan rincian dapat memilih hingga 3 hari.
+    const currentForecast = forecastData[detailIndex] || {
         condition: selectedRegion.defaultCondition,
         temperature: selectedRegion.defaultTemp,
         humidity: selectedRegion.defaultHu,
@@ -438,11 +528,50 @@ export default function PrakiraanCuacaSection() {
 
         markersGroup.clearLayers();
 
-        regions.forEach((region) => {
-            const isSelected = region.id === selectedRegion.id;
+        const markerStep = mapZoom <= 9 ? 4 : mapZoom <= 11 ? 2 : 1;
+        const clusteredRegionIds = new Set();
+
+        if (activeLayer === 'cuaca' && mapZoom <= 9) {
+            const gridSize = mapZoom <= 8 ? 0.5 : 0.25;
+            const clusters = new Map();
+
+            regions.forEach((region) => {
+                if (selectedRegionId && region.id === selectedRegion.id) return;
+                const location = bmkgLocations[region.adm4];
+                const latitude = location?.lat || region.lat;
+                const longitude = location?.lon || region.lon;
+                const key = `${Math.round(latitude / gridSize)}:${Math.round(longitude / gridSize)}`;
+                const cluster = clusters.get(key) || { regions: [], latitude: 0, longitude: 0 };
+                cluster.regions.push(region);
+                cluster.latitude += latitude;
+                cluster.longitude += longitude;
+                clusters.set(key, cluster);
+            });
+
+            clusters.forEach((cluster) => {
+                if (cluster.regions.length < 2) return;
+                cluster.regions.forEach((region) => clusteredRegionIds.add(region.id));
+                const latitude = cluster.latitude / cluster.regions.length;
+                const longitude = cluster.longitude / cluster.regions.length;
+                const clusterIcon = window.L.divIcon({
+                    className: 'bmkg-weather-cluster-icon',
+                    html: `<button type="button" class="bmkg-weather-cluster" aria-label="Perbesar untuk melihat ${cluster.regions.length} lokasi">${cluster.regions.length}<span>lokasi</span></button>`,
+                    iconSize: [58, 58],
+                    iconAnchor: [29, 29],
+                });
+                const clusterMarker = window.L.marker([latitude, longitude], { icon: clusterIcon });
+                clusterMarker.on('click', () => map.setView([latitude, longitude], Math.min(map.getZoom() + 2, 12), { animate: true }));
+                markersGroup.addLayer(clusterMarker);
+            });
+        }
+
+        const visibleMarkerRegions = regions.filter((region, index) => !clusteredRegionIds.has(region.id) && ((selectedRegionId && region.id === selectedRegion.id) || index % markerStep === 0));
+
+        visibleMarkerRegions.forEach((region) => {
+            const isSelected = Boolean(selectedRegionId) && region.id === selectedRegion.id;
 
             // Hitung nilai dinamis untuk variasi alami antar wilayah
-            const regionForecast = forecastByRegion[region.adm4]?.[timelineIndex] || currentForecast;
+            const regionForecast = forecastByRegion[region.adm4]?.[detailIndex] || currentForecast;
             const location = bmkgLocations[region.adm4];
             const regionName = location?.desa || region.desa;
             const regionKecamatan = location?.kecamatan || region.kecamatan;
@@ -538,34 +667,12 @@ export default function PrakiraanCuacaSection() {
 
             marker.on('click', () => {
                 setSelectedRegionId(region.id);
+                setDetailOpen(true);
             });
 
             markersGroup.addLayer(marker);
         });
-    }, [activeLayer, selectedRegion.id, currentForecast, forecastByRegion, bmkgLocations, timelineIndex, regions]);
-
-    // Handle pemilihan Kabupaten / Kecamatan
-    const handleKabupatenChange = (e) => {
-        const newKab = e.target.value;
-        const firstInKab = regions.find((r) => r.kabupaten === newKab);
-        if (firstInKab) {
-            setSelectedRegionId(firstInKab.id);
-            if (mapRef.current) {
-                mapRef.current.flyTo([firstInKab.lat, firstInKab.lon], 11, { duration: 1.2 });
-            }
-        }
-    };
-
-    const handleKecamatanChange = (e) => {
-        const newKecId = e.target.value;
-        const target = regions.find((r) => r.id === newKecId);
-        if (target) {
-            setSelectedRegionId(target.id);
-            if (mapRef.current) {
-                mapRef.current.flyTo([target.lat, target.lon], 12, { duration: 1.2 });
-            }
-        }
-    };
+    }, [activeLayer, selectedRegion.id, selectedRegionId, currentForecast, forecastByRegion, bmkgLocations, detailIndex, regions, mapZoom]);
 
     // Tombol Center View
     const handleCenterMap = () => {
@@ -602,20 +709,14 @@ export default function PrakiraanCuacaSection() {
     };
 
     return (
-        <section id="prakiraan-cuaca-maps" className="border-b border-slate-200 bg-slate-50/60 py-10 sm:py-16">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                
-                {/* 1. Breadcrumbs Navigasi */}
-                <nav className="mb-4 flex items-center gap-2 text-xs text-slate-500 font-medium">
-                    <span className="hover:text-blue-600 transition cursor-pointer">Beranda</span>
-                    <span>›</span>
-                    <span className="hover:text-blue-600 transition cursor-pointer">Cuaca</span>
-                    <span>›</span>
-                    <span className="text-slate-800 font-bold">Prakiraan Cuaca</span>
-                </nav>
-
-                {/* 2. Header Section (Persis gaya Samarinda) */}
-                <div className="mb-8 text-center max-w-3xl mx-auto">
+        <section id="prakiraan-cuaca-maps" className="border-b border-slate-200 bg-slate-50/60 pb-10 pt-10 sm:pb-16 sm:pt-12">
+            <Container>
+                <div className="relative mb-8 text-center">
+                    <div className="mx-auto max-w-3xl">
+                    <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">
+                        <CloudSun className="h-3.5 w-3.5" />
+                        Prakiraan Cuaca BMKG
+                    </div>
                     <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-950 font-sans">
                         Prakiraan Cuaca
                     </h1>
@@ -623,50 +724,131 @@ export default function PrakiraanCuacaSection() {
                         Informasi prakiraan cuaca numerik berbasis model untuk wilayah Kota Palu dan Sulawesi Tengah.
                         Pantau pergerakan awan, suhu, dan intensitas hujan secara presisi.
                     </p>
+                    </div>
+                    <button type="button" onClick={() => loadForecast()} disabled={loading} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm disabled:opacity-50 sm:absolute sm:right-0 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2">
+                        <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+                        {loading ? 'Memuat...' : 'Perbarui data'}
+                    </button>
                 </div>
 
-                {/* 3. Filter Dropdown Pills (Persis referensi Samarinda) */}
-                <div className="mb-6 flex flex-wrap items-center justify-center gap-3">
-                    <div className="relative inline-flex items-center rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm border border-slate-200/90 hover:border-blue-400 transition">
-                        <MapPin className="mr-2 h-4 w-4 text-blue-600" />
-                        <select
-                            value={selectedRegion.kabupaten}
-                            onChange={handleKabupatenChange}
-                            className="bg-transparent pr-6 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer appearance-none"
-                        >
-                            {kabupatenList.map((kab) => (
-                                <option key={kab} value={kab}>
-                                    {kab}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate-400" />
-                    </div>
-
-                    <div className="relative inline-flex items-center rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm border border-slate-200/90 hover:border-blue-400 transition">
-                        <select
-                            value={selectedRegion.id}
-                            onChange={handleKecamatanChange}
-                            className="bg-transparent pr-6 text-xs font-bold text-slate-800 focus:outline-none cursor-pointer appearance-none"
-                        >
-                            {kecamatanList.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                    Kecamatan {item.kecamatan}
-                                </option>
-                            ))}
-                        </select>
-                        <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate-400" />
+                <div className="weather-mobile-summary hidden">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-600">Lokasi terpilih</p>
+                                <h2 className="mt-1 truncate text-lg font-black text-slate-950">{selectedRegion.desa}</h2>
+                                <p className="mt-1 truncate text-sm text-slate-500">Kec. {selectedRegion.kecamatan}, {selectedRegion.kabupaten}</p>
+                            </div>
+                            <button type="button" onClick={() => setSidebarOpen(true)} className="min-h-11 shrink-0 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700">Ganti lokasi</button>
+                        </div>
+                        <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-4">
+                            <WeatherIcon condition={currentForecast.condition} size={48} className="size-12 shrink-0" />
+                            <div className="min-w-0">
+                                <p className="text-4xl font-black leading-none tracking-tight text-slate-950">{currentForecast.temperature}<span className="ml-1 text-xl">°C</span></p>
+                                <p className="mt-1 text-sm font-semibold text-slate-700">{currentForecast.condition}</p>
+                                <p className="mt-1 text-xs text-slate-500">{formatFullDate(currentForecast.time)}</p>
+                            </div>
+                        </div>
+                        <div className="mt-4 grid grid-cols-2 gap-2">
+                            <div className="min-w-0 rounded-xl bg-cyan-50 px-3 py-2.5"><p className="text-xs text-slate-500">Kelembapan</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.humidity}%</p></div>
+                            <div className="min-w-0 rounded-xl bg-emerald-50 px-3 py-2.5"><p className="text-xs text-slate-500">Angin</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.windSpeed} km/j ({currentForecast.windDirection})</p></div>
+                            <div className="min-w-0 rounded-xl bg-indigo-50 px-3 py-2.5"><p className="text-xs text-slate-500">Curah hujan</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.rain} mm</p></div>
+                            <div className="min-w-0 rounded-xl bg-blue-50 px-3 py-2.5"><p className="text-xs text-slate-500">Model</p><p className="break-words text-sm font-black text-slate-900">Numerik BMKG</p></div>
+                        </div>
                     </div>
                 </div>
 
-                {/* 4. Kontainer Peta Modern dengan CARTO Positron */}
-                <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xl">
+                <div className="weather-mobile-timeline hidden">
+                    <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => setIsPlaying((playing) => !playing)} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm" aria-label={isPlaying ? 'Jeda prakiraan' : 'Putar prakiraan'}>{isPlaying ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}</button>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Prakiraan per jam</p>
+                            <div className="touch-scroll-row mt-2 gap-2 pb-1">
+                                {timelineForecast.map((item, index) => <button key={`mobile-timeline-${item.time}-${index}`} type="button" onClick={() => { setTimelineIndex(index); setIsPlaying(false); }} className={`snap-start rounded-xl border px-3 py-2 text-left ${index === timelineIndex ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'}`}><span className="block whitespace-nowrap text-xs font-black text-slate-900">{formatHour(item.time)}</span><span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-600"><WeatherIcon condition={item.condition} size={22} className="size-5" />{item.temperature}°</span></button>)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="weather-map-shell relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xl">
+                    {loading && forecastData.length === 0 && <MapLoadingOverlay />}
+                    <div className="weather-mobile-map-header pointer-events-none absolute inset-x-3 top-3 z-[24] flex items-center justify-between lg:hidden">
+                        <div className="rounded-xl bg-white/95 px-3 py-2 shadow-sm"><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Peta sebaran cuaca</p><p className="text-sm font-black text-slate-900">{selectedRegionId ? selectedRegion.desa : 'Pilih lokasi'}</p><span className="mt-0.5 block text-[10px] text-slate-500">Gunakan dua jari untuk menggeser</span></div>
+                    </div>
                     
                     {/* Kontainer DOM Leaflet Map */}
-                    <div ref={mapElementRef} className="h-[480px] w-full sm:h-[620px] bg-slate-100" />
+                    <div ref={mapElementRef} className="weather-map-element h-[480px] w-full bg-slate-100 sm:h-[620px]" />
+
+                    {sidebarOpen && <button type="button" className="mobile-drawer-backdrop lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup daftar lokasi" />}
+                    {sidebarOpen && <div className="weather-location-drawer absolute left-4 top-4 z-[30] flex max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-[320px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-xl backdrop-blur-md">
+                        <div className="border-b border-slate-100 p-3">
+                            <div className="mb-2 flex items-center justify-between lg:hidden"><span className="text-sm font-black text-slate-900">Daftar lokasi ({visibleRegions.length})</span><button type="button" onClick={() => setSidebarOpen(false)} className="mobile-drawer-close rounded-full text-slate-500 hover:bg-slate-100" aria-label="Tutup daftar lokasi"><X className="size-5" /></button></div>
+                            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                                <Search className="size-4 shrink-0 text-slate-400" />
+                                <input
+                                    value={regionQuery}
+                                    onChange={(event) => setRegionQuery(event.target.value)}
+                                    placeholder="Cari lokasi atau kecamatan"
+                                    autoFocus
+                                    className="w-full bg-transparent text-xs outline-none placeholder:text-slate-400"
+                                />
+                                {regionQuery && <button type="button" onClick={() => setRegionQuery('')} aria-label="Hapus pencarian"><X className="size-4 text-slate-400" /></button>}
+                            </label>
+                            <div className="mt-3 flex gap-2 overflow-x-auto">
+                                {['all', ...kabupatenList].map((filter) => (
+                                    <button
+                                        key={filter}
+                                        type="button"
+                                        onClick={() => setRegionFilter(filter)}
+                                        className={`whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[10px] font-bold transition ${regionFilter === filter ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-300'}`}
+                                    >
+                                        {filter === 'all' ? 'Semua' : filter.replace('Kabupaten ', '')}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="flex items-center justify-between px-3 pb-2 pt-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Lokasi prakiraan</p>
+                            <span className="text-[10px] text-slate-400">{visibleRegions.length} lokasi</span>
+                        </div>
+                        <div className="min-h-0 space-y-1.5 overflow-y-auto px-2 pb-3">
+                            {visibleRegions.map((region) => {
+                                const regionForecast = forecastByRegion[region.adm4]?.[timelineIndex] || forecastData[0];
+                                const location = bmkgLocations[region.adm4];
+                                const regionName = location?.desa || region.desa;
+
+                                return <button
+                                    key={region.id}
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedRegionId(region.id);
+                                        setDetailOpen(true);
+                                        if (window.innerWidth < 1024) setSidebarOpen(false);
+                                        const latitude = location?.lat || region.lat;
+                                        const longitude = location?.lon || region.lon;
+                                        mapRef.current?.flyTo([latitude, longitude], 12, { duration: 1.2 });
+                                    }}
+                                    className={`w-full rounded-xl border p-2.5 text-left transition ${selectedRegionId && selectedRegion.id === region.id ? 'border-blue-500 bg-blue-50 shadow-sm' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-xs font-black text-slate-900">{regionName}</p>
+                                            <p className="mt-0.5 truncate text-[10px] text-slate-500">{region.kecamatan}, {region.kabupaten.replace('Kabupaten ', '')}</p>
+                                        </div>
+                                        <span className="shrink-0 rounded-md bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">{regionForecast?.temperature ?? '--'}°</span>
+                                    </div>
+                                    <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-600"><WeatherIcon condition={regionForecast?.condition} size={16} className="size-4" />{regionForecast?.condition || 'Memuat data'}</p>
+                                </button>;
+                            })}
+                            {visibleRegions.length === 0 && <p className="p-4 text-center text-xs text-slate-400">Lokasi tidak ditemukan.</p>}
+                        </div>
+                    </div>}
+                    <button type="button" onClick={() => setSidebarOpen((open) => !open)} className={`absolute top-4 z-[40] rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-lg transition hover:text-blue-600 ${sidebarOpen ? 'left-[304px]' : 'left-4'}`} aria-label={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'} title={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'}>
+                        {sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}<span className="mobile-drawer-label">{sidebarOpen ? 'Tutup daftar lokasi' : `Daftar lokasi (${visibleRegions.length})`}</span>
+                    </button>
 
                     {/* Tag Lokasi Terpilih (Kiri Atas) */}
-                    <div className="pointer-events-none absolute left-4 top-4 z-[20] rounded-2xl bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-md border border-slate-100">
+                    {selectedRegionId && <div className="weather-active-map-label pointer-events-none absolute left-4 top-4 z-[20] rounded-2xl bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-md border border-slate-100">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
                             Lokasi Aktif
                         </span>
@@ -676,10 +858,10 @@ export default function PrakiraanCuacaSection() {
                         <span className="text-[11px] text-slate-500 font-medium">
                             Kec. {selectedRegion.kecamatan}, {selectedRegion.kabupaten}
                         </span>
-                    </div>
+                    </div>}
 
                     {/* Floating Vertical Toolbar (Sisi Kanan Peta - Ramping & Fokus: Cuaca, Suhu, Angin, Refresh, AI) */}
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 z-[20] flex flex-col items-center gap-1.5 rounded-2xl bg-white/95 backdrop-blur-md p-2 shadow-xl border border-slate-200/80">
+                    <div className="prakiraan-map-toolbar absolute right-4 top-1/2 -translate-y-1/2 z-[20] flex flex-col items-center gap-1.5 rounded-2xl bg-white/95 backdrop-blur-md p-2 shadow-xl border border-slate-200/80">
                         {/* 1. Layer Cuaca */}
                         <button
                             type="button"
@@ -737,8 +919,29 @@ export default function PrakiraanCuacaSection() {
                         </button>
                     </div>
 
+                    {detailOpen && <div className="weather-detail-card absolute bottom-20 right-4 z-[25] w-[calc(100%-2rem)] max-w-[340px] rounded-2xl border border-white/80 bg-white/95 p-4 shadow-xl backdrop-blur-md lg:right-4">
+                        <div className="relative flex items-start justify-between gap-3 border-b border-slate-100 pb-3 pr-16">
+                            <div className="min-w-0">
+                                <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600">Info prakiraan cuaca</p>
+                                <h3 className="mt-1 truncate text-sm font-black text-slate-900">{selectedRegion.desa}</h3>
+                                <p className="mt-1 truncate text-[11px] text-slate-500">Kec. {selectedRegion.kecamatan}, {selectedRegion.kabupaten}</p>
+                            </div>
+                            <WeatherIcon condition={currentForecast.condition} size={42} className="absolute right-10 top-0 size-10" />
+                            <button type="button" onClick={clearSelectedRegion} className="absolute right-0 top-0 rounded-full p-1 text-slate-400 hover:bg-slate-100" aria-label="Tutup detail prakiraan cuaca"><X className="size-4" /></button>
+                        </div>
+                        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-500"><Calendar className="size-3.5" />{formatFullDate(currentForecast.time)}</p>
+                        <p className="mt-2 text-sm font-black text-slate-800">{currentForecast.condition}</p>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                            <div className="rounded-xl bg-blue-50 px-3 py-2"><p className="text-[10px] text-slate-500">Suhu</p><p className="text-xs font-black text-slate-800">{currentForecast.temperature}°C</p></div>
+                            <div className="rounded-xl bg-cyan-50 px-3 py-2"><p className="text-[10px] text-slate-500">Kelembapan</p><p className="text-xs font-black text-slate-800">{currentForecast.humidity}%</p></div>
+                            <div className="rounded-xl bg-emerald-50 px-3 py-2"><p className="text-[10px] text-slate-500">Angin</p><p className="truncate text-xs font-black text-slate-800">{currentForecast.windSpeed} km/j ({currentForecast.windDirection})</p></div>
+                            <div className="rounded-xl bg-indigo-50 px-3 py-2"><p className="text-[10px] text-slate-500">Curah hujan</p><p className="text-xs font-black text-slate-800">{currentForecast.rain} mm</p></div>
+                        </div>
+                        <p className="mt-3 text-[10px] text-slate-400">Klik lokasi lain pada daftar atau marker untuk mengganti detail.</p>
+                    </div>}
+
                     {/* Floating Timeline Player (Bagian Bawah Peta - Persis Referensi Samarinda) */}
-                    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[20] w-[94%] max-w-2xl rounded-2xl bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-xl border border-slate-200/90">
+                    <div className="weather-timeline absolute bottom-4 left-1/2 -translate-x-1/2 z-[20] w-[94%] max-w-2xl rounded-2xl bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-xl border border-slate-200/90">
                         <div className="flex items-center gap-3">
                             {/* Tombol Play / Pause */}
                             <button
@@ -760,7 +963,7 @@ export default function PrakiraanCuacaSection() {
 
                             {/* Stepper Titik Waktu Jam */}
                             <div className="flex-1 flex items-center justify-between gap-1 overflow-x-auto py-1">
-                                {forecastData.map((item, idx) => {
+                                {timelineForecast.map((item, idx) => {
                                     const isActive = idx === timelineIndex;
                                     return (
                                         <button
@@ -789,7 +992,46 @@ export default function PrakiraanCuacaSection() {
                     </div>
                 </div>
 
-                {/* 5. Kartu Prakiraan Cuaca Per Jam (Detail Bawah Peta) */}
+                <div className="weather-mobile-timeline-after-map mb-4 lg:hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+                    <div className="flex items-center gap-3">
+                        <button type="button" onClick={() => setIsPlaying((playing) => !playing)} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm" aria-label={isPlaying ? 'Jeda prakiraan' : 'Putar prakiraan'}>{isPlaying ? <Pause className="size-4" /> : <Play className="ml-0.5 size-4" />}</button>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Prakiraan per jam</p>
+                                <span className="text-xs font-bold text-blue-600">{formatHour(currentForecast.time)}</span>
+                            </div>
+                            <div className="touch-scroll-row mt-2 gap-2 pb-1">
+                                {timelineForecast.map((item, index) => <button key={`mobile-timeline-after-${item.time}-${index}`} type="button" onClick={() => { setTimelineIndex(index); setIsPlaying(false); }} className={`snap-start min-w-[76px] rounded-xl border px-3 py-2 text-left ${index === timelineIndex ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'}`}><span className="block whitespace-nowrap text-xs font-black text-slate-900">{formatHour(item.time)}</span><span className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs text-slate-600"><WeatherIcon condition={item.condition} size={22} className="size-5" />{item.temperature}°</span></button>)}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {detailOpen && <div className="weather-mobile-detail-after-map mb-4 lg:hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-600">Info prakiraan cuaca</p>
+                            <h2 className="mt-1 truncate text-lg font-black text-slate-950">{selectedRegion.desa}</h2>
+                            <p className="mt-1 truncate text-sm text-slate-500">Kec. {selectedRegion.kecamatan}, {selectedRegion.kabupaten}</p>
+                        </div>
+                        <button type="button" onClick={clearSelectedRegion} className="mobile-drawer-close shrink-0 rounded-full text-slate-500 hover:bg-slate-100" aria-label="Tutup detail prakiraan cuaca"><X className="size-5" /></button>
+                    </div>
+                    <div className="mt-3 flex items-center gap-3">
+                        <WeatherIcon condition={currentForecast.condition} size={44} className="size-11 shrink-0" />
+                        <div className="min-w-0">
+                            <p className="text-base font-black text-slate-900">{currentForecast.condition}</p>
+                            <p className="mt-1 text-xs text-slate-500">{formatFullDate(currentForecast.time)}</p>
+                        </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                        <div className="min-w-0 rounded-xl bg-blue-50 px-3 py-2"><p className="text-[11px] text-slate-500">Suhu</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.temperature}°C</p></div>
+                        <div className="min-w-0 rounded-xl bg-cyan-50 px-3 py-2"><p className="text-[11px] text-slate-500">Kelembapan</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.humidity}%</p></div>
+                        <div className="min-w-0 rounded-xl bg-emerald-50 px-3 py-2"><p className="text-[11px] text-slate-500">Angin</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.windSpeed} km/j ({currentForecast.windDirection})</p></div>
+                        <div className="min-w-0 rounded-xl bg-indigo-50 px-3 py-2"><p className="text-[11px] text-slate-500">Curah hujan</p><p className="break-words text-sm font-black text-slate-900">{currentForecast.rain} mm</p></div>
+                    </div>
+                    <p className="mt-3 text-[11px] text-slate-400">Klik lokasi lain pada daftar atau marker untuk mengganti detail.</p>
+                </div>}
+
                 <div className="mt-8 overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-md">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/50 px-6 py-4">
                         <div>
@@ -890,7 +1132,21 @@ export default function PrakiraanCuacaSection() {
                     </div>
                 </div>
 
-                {/* 6. Modal / Popup Ringkasan Cerdas Cuaca (AI Weather Summary) */}
+                {showWeatherGuide && <div className="mt-8 rounded-3xl border border-slate-200/90 bg-white p-5 shadow-md sm:p-7">
+                    <div className="flex items-center justify-center gap-2 text-center">
+                        <Info className="size-5 text-blue-600" />
+                        <h2 className="text-lg font-black text-slate-900 sm:text-xl">Panduan Ikon Cuaca BMKG</h2>
+                    </div>
+                    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10">
+                        {WEATHER_GUIDE_ITEMS.map((item) => (
+                            <div key={item.label} className="flex min-h-28 flex-col items-center justify-center rounded-2xl border border-slate-100 bg-slate-50/80 px-2 py-3 text-center">
+                                <img src={getWeatherIconUrl(item.condition)} alt={item.label} width="56" height="56" className="h-14 w-14 object-contain" loading="lazy" />
+                                <span className="mt-2 text-[10px] font-black leading-4 tracking-wide text-slate-700">{item.label}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>}
+
                 {showAiModal && (
                     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 animate-fade-in">
                         <div className="relative w-full max-w-lg rounded-3xl bg-white p-6 sm:p-7 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
@@ -975,7 +1231,7 @@ export default function PrakiraanCuacaSection() {
                     </div>
                 )}
 
-            </div>
+            </Container>
         </section>
     );
 }

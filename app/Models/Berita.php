@@ -12,12 +12,16 @@ class Berita extends Model
 
     protected $fillable = [
         'judul',
+        'ringkasan',
         'kategori',
         'slug',
         'thumbnail',
+        'gambar_sampul',
         'konten',
+        'isi',
         'status',
         'published_at',
+        'penulis',
     ];
 
     /**

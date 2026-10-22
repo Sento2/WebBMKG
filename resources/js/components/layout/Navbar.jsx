@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { AlertTriangle, ChevronDown, CloudRain, Menu, Plane, Radio, Ship, X } from 'lucide-react';
+import Container from './Container';
 
 const weatherItems = [
     { tab: 'cuaca', label: 'Prakiraan Cuaca', icon: CloudRain },
@@ -27,7 +28,7 @@ function TimeBar() {
 
     return (
         <div className="border-b border-slate-100 bg-slate-100/80 text-[10px] text-slate-500 sm:text-[11px]">
-            <div className="mx-auto flex max-w-[1920px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 sm:px-6 lg:px-8">
+            <Container className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-1.5">
                 <span className="uppercase tracking-wide">{dateFormatter.format(now)}</span>
                 <div className="flex items-center gap-3">
                     <span className="hidden uppercase tracking-wide md:inline">Waktu Indonesia Tengah</span>
@@ -36,9 +37,9 @@ function TimeBar() {
                         <span className="px-2 text-slate-400">/</span>
                         {utcTimeFormatter.format(now).replaceAll('.', ':')} UTC
                     </time>
-                </div>
+                    </div>
+                </Container>
             </div>
-        </div>
     );
 }
 
@@ -47,16 +48,25 @@ export default function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [cuacaDropdownOpen, setCuacaDropdownOpen] = useState(false);
     const mobileButton = useRef(null);
-    const stationName = profil?.nama_lengkap || 'Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu';
+    const stationName = profil?.nama_lengkap || 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu';
     const stationParts = stationName.match(/^(Stasiun Meteorologi Kelas \S+)\s+(.+)$/);
     const isWeatherActive = weatherItems.some(({ tab }) => tab === activeTab);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return undefined;
+        document.body.style.overflow = mobileMenuOpen ? 'hidden' : '';
+
+        return () => {
+            document.body.style.overflow = '';
+        };
+    }, [mobileMenuOpen]);
 
     const navigateTo = (tab) => {
         setActiveTab(tab);
         setMobileMenuOpen(false);
         setCuacaDropdownOpen(false);
     };
-    const navItemClass = (isActive) => `flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
+    const navItemClass = (isActive) => `flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 ${
         isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-700'
     }`;
 
@@ -102,7 +112,7 @@ export default function Navbar() {
             }
         }}>
             <TimeBar />
-            <div className="mx-auto flex min-h-15 max-w-[1920px] items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+            <Container className="flex min-h-15 items-center justify-between gap-4 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr]">
                 <button type="button" onClick={() => navigateTo('beranda')} className="flex min-w-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600" aria-label={`${stationName} — Beranda`}>
                     <img src="/images/logo-bmkg-optimized.png" alt="Logo BMKG" width="32" height="40" fetchPriority="high" decoding="async" className="h-10 w-8 shrink-0 object-contain" />
                     <span className="min-w-0 text-xs leading-snug xl:text-[13px]">
@@ -112,10 +122,10 @@ export default function Navbar() {
                 </button>
                 <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">{navigation(false)}</nav>
                 <div className="hidden justify-self-end lg:block">{contactLink}</div>
-                <button ref={mobileButton} type="button" onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setCuacaDropdownOpen(false); }} className="shrink-0 rounded-lg p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 lg:hidden" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation">
+                <button ref={mobileButton} type="button" onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setCuacaDropdownOpen(false); }} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 lg:hidden" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation">
                     {mobileMenuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
                 </button>
-            </div>
+            </Container>
             {mobileMenuOpen && (
                 <nav id="mobile-navigation" aria-label="Navigasi seluler" className="max-h-[calc(100dvh-8rem)] space-y-1 overflow-y-auto border-t border-slate-100 bg-white px-4 py-3 shadow-lg lg:hidden">
                     {navigation(true)}<div className="border-t border-slate-100 pt-3">{contactLink}</div>

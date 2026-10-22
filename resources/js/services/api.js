@@ -1,21 +1,21 @@
 /**
  * API Service untuk Web BMKG Palu
  * Terhubung langsung ke API Laravel (/api/...) dengan fallback data realistis
- * untuk Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu, Sulawesi Tengah.
+ * untuk Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu, Sulawesi Tengah.
  */
 
 const API_BASE = '/api';
-const ADMIN_PREFIX = 'bmkg-portal-sulteng'; // Sesuai config/admin.php dan .env
+const ADMIN_PREFIX = 'admin';
 
 // --- MOCK FALLBACK DATA JIKA DATABASE MASIH KOSONG / OFFLINE ---
 export const FALLBACK_PROFIL = {
-    nama_stasiun: 'BMKG Palu',
-    nama_lengkap: 'Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu',
-    kelas: 'Kelas II',
+    nama_stasiun: 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu',
+    nama_lengkap: 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu',
+    kelas: 'Kelas I',
     kode_wmo: '97180',
-    alamat: 'Bandara Mutiara Sis Al-Jufri, Jl. Sis Al-Jufri No. 1, Kel. Tipo, Kec. Ulujadi, Kota Palu, Sulawesi Tengah 94228',
-    telepon: '(0451) 491059 / 0822-9262-9991',
-    email: 'stamet.palu@bmkg.go.id',
+    alamat: '3WM4+F47, Jl. Abdurahman Saleh, Biroboli, Komplek Bandara Mutiara Palu, Birobuli Utara, Kec. Palu Selatan, Kota Palu, Sulawesi Tengah 94111',
+    telepon: '+62 851-7756-8820',
+    email: 'stamet.mutiarapalu@bmkg.go.id',
     website: 'https://stamet-palu.bmkg.go.id',
     latitude: -0.918133,
     longitude: 119.909978,
@@ -25,9 +25,8 @@ export const FALLBACK_PROFIL = {
     fungsi: `1. Pengamatan unsur-unsur meteorologi permukaan dan penerbangan 24 jam.\n2. Pengolahan, validasi, dan penyebaran data sandi meteorologi (METAR, SPECI, TAF).\n3. Pelayanan jasa meteorologi publik, maritim, dan penerbangan sipil.\n4. Pemberian peringatan dini cuaca ekstrem di wilayah Sulawesi Tengah.\n5. Pemeliharaan dan kalibrasi peralatan instrumentasi meteorologi otomatis (AWOS).`,
     jam_operasional: 'Senin - Minggu: 24 Jam (Operasional Meteorologi & Penerbangan)',
     sosial_media: {
-        instagram: 'https://instagram.com/bmkg_palu',
-        facebook: 'https://facebook.com/bmkgpalu',
-        youtube: 'https://youtube.com/@bmkg.sulteng',
+        instagram: 'https://www.instagram.com/cuaca_sulteng/',
+        tiktok: 'https://www.tiktok.com/@cuaca_sulteng',
     }
 };
 
@@ -205,7 +204,7 @@ export const FALLBACK_BERITA = [
         judul: 'Sosialisasi Cuaca Penerbangan dan Keselamatan Transportasi Udara di Bandara Mutiara Sis Al-Jufri Palu',
         slug: 'sosialisasi-cuaca-penerbangan-mutiara-palu',
         thumbnail_url: 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=800&q=80',
-        konten: 'Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu menggelar sosialisasi pemanfaatan informasi radar cuaca dan METAR kepada maskapai penerbangan dan operator bandara guna meningkatkan keselamatan penerbangan sipil menjelang musim peralihan di Sulawesi Tengah.',
+        konten: 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu menggelar sosialisasi pemanfaatan informasi radar cuaca dan METAR kepada maskapai penerbangan dan operator bandara guna meningkatkan keselamatan penerbangan sipil menjelang musim peralihan di Sulawesi Tengah.',
         status: 'published',
         published_at: '05 September 2026',
     },
@@ -262,11 +261,12 @@ export async function fetchBeritaDetail(slug) {
     return json.data;
 }
 
-export async function fetchAdminBerita(token) {
-    const res = await fetch(`${API_BASE}/admin/berita`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+export async function fetchAdminBerita(token, params = {}) {
+    const query = new URLSearchParams(params).toString();
+    const res = await fetch(`${API_BASE}/admin/berita${query ? `?${query}` : ''}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
     if (!res.ok) throw new Error('Gagal memuat publikasi admin');
     const json = await res.json();
-    return json.data || [];
+    return json;
 }
 
 export async function saveAdminBerita(token, payload, id = null) {
@@ -322,28 +322,99 @@ export async function fetchOfficialAviationWeather(icao) {
     }
 }
 
-export const OFFICIAL_MARINE_URL = 'https://maritim.bmkg.go.id/public_api/perairan/M.08_Perairan%20barat%20Sulawesi%20Tengah.json';
+export const OFFICIAL_MARINE_URL = 'https://maritim.bmkg.go.id/apidoc';
+const MARINE_API_BASE_URL = 'https://maritim.bmkg.go.id/marine2026-data';
+
+const MARINE_LOCATION_COORDINATES = [
+    [-1.0, 119.2],
+    [-1.5, 119.0],
+    [-0.5, 120.5],
+    [-0.5, 121.8],
+    [-1.7, 123.2],
+    [-2.8, 122.5],
+    [-2.2, 122.2],
+];
+
+function normalizeMarineRecords(records) {
+    return {
+        locations: records.map((record, index) => {
+            const coordinates = MARINE_LOCATION_COORDINATES[index] || [-1.25, 120.5];
+            const start = record.waktu_berlaku_mulai || new Date().toISOString();
+            const end = record.waktu_berlaku_sampai || start;
+
+            return {
+                code: `LOCAL.MARINE.${record.id || index + 1}`,
+                name: `Perairan ${record.wilayah_perairan || 'Sulawesi Tengah'}`,
+                type: 'perairan',
+                coordinates: [coordinates[1], coordinates[0]],
+                forecast: [{
+                    time: start,
+                    valid_to: end,
+                    weather: record.kondisi_cuaca,
+                    wave_cat: record.kategori_gelombang,
+                    wave_height: record.gelombang_max,
+                    wind_speed: record.angin_max,
+                    wind_from: record.arah_angin,
+                    current_speed: null,
+                    current_to: null,
+                    temp_avg: null,
+                    rh_avg: null,
+                    visibility: null,
+                    tides: null,
+                }],
+            };
+        }),
+    };
+}
 
 export async function fetchOfficialMarineWeather(signal) {
-    const response = await fetch(OFFICIAL_MARINE_URL, { signal });
-    if (!response.ok) {
-        throw new Error('Prakiraan maritim BMKG tidak dapat dimuat.');
-    }
+    try {
+        const [areaIndexResponse, portIndexResponse] = await Promise.all([
+            fetch(`${MARINE_API_BASE_URL}/meta/area_province.json`, { signal }),
+            fetch(`${MARINE_API_BASE_URL}/meta/port_province.json`, { signal }),
+        ]);
+        if (!areaIndexResponse.ok || !portIndexResponse.ok) throw new Error('Indeks lokasi maritim BMKG tidak dapat dimuat.');
 
-    const forecast = await response.json();
-    if (forecast?.code !== 'M.08' || !Array.isArray(forecast.data) || forecast.data.length === 0) {
-        throw new Error('Prakiraan Perairan Barat Sulawesi Tengah belum tersedia.');
-    }
+        const [areaIndex, portIndex] = await Promise.all([areaIndexResponse.json(), portIndexResponse.json()]);
+        const provinceAreas = areaIndex.data?.find((item) => item.province === 'Sulawesi Tengah')?.areas || [];
+        const provincePorts = portIndex.data?.find((item) => item.province === 'Sulawesi Tengah')?.ports || [];
 
-    const periods = forecast.data.filter((period) => period
-        && typeof period.valid_from === 'string' && typeof period.valid_to === 'string'
-        && Number.isFinite(marineForecastTimestamp(period.valid_from))
-        && marineForecastTimestamp(period.valid_to) > marineForecastTimestamp(period.valid_from));
-    if (periods.length === 0) {
-        throw new Error('Periode prakiraan maritim BMKG tidak valid.');
-    }
+        const fetchLocation = async (location, type) => {
+            const folder = type === 'pelabuhan' ? 'pelabuhan' : 'perairan';
+            const response = await fetch(`${MARINE_API_BASE_URL}/${folder}/${location.id}.json`, { signal });
+            if (!response.ok) return null;
 
-    return { ...forecast, data: periods };
+            const payload = await response.json();
+            const forecast = ['forecast_day1', 'forecast_day2', 'forecast_day3', 'forecast_day4']
+                .flatMap((key) => Array.isArray(payload[key]) ? payload[key] : []);
+            if (!forecast.length) return null;
+
+            return {
+                code: payload.code || location.id,
+                name: payload.name || location.name,
+                type,
+                coordinates: type === 'pelabuhan' ? [location.lon, location.lat] : undefined,
+                forecast: forecast.map((period) => ({ ...period, valid_to: payload.valid_to })),
+            };
+        };
+
+        const locations = (await Promise.all([
+            ...provinceAreas.map((location) => fetchLocation(location, 'perairan')),
+            ...provincePorts.map((location) => fetchLocation(location, 'pelabuhan')),
+        ])).filter(Boolean);
+
+        if (locations.length) return { locations };
+        throw new Error('Prakiraan maritim Sulawesi Tengah belum tersedia.');
+    } catch (officialError) {
+        if (officialError.name === 'AbortError') throw officialError;
+
+        const localResponse = await fetch(`${API_BASE}/cuaca-maritim`, { signal });
+        const localPayload = localResponse.ok ? await localResponse.json() : { data: [] };
+        const localRecords = Array.isArray(localPayload.data) ? localPayload.data : [];
+        const records = localRecords.length ? localRecords : FALLBACK_CUACA_MARITIM;
+
+        return normalizeMarineRecords(records);
+    }
 }
 
 export function marineForecastTimestamp(value) {
@@ -421,7 +492,7 @@ export async function fetchCitraSatelit() {
 
 export async function submitPtspForm(formData) {
     try {
-        const res = await fetch(`${API_BASE}/layanan-ptsp/kirim`, {
+        const res = await fetch(`${API_BASE}/layanan/kirim`, {
             method: 'POST',
             body: formData,
             headers: {
@@ -441,6 +512,17 @@ export async function submitPtspForm(formData) {
     }
 }
 
+export async function submitKritikMasukan(payload) {
+    const res = await fetch(`${API_BASE}/kritik-masukan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Gagal mengirim kritik dan masukan');
+    return json;
+}
+
 // --- FUNGSI API ADMIN (DILINDUNGI TOKEN) ---
 
 export async function loginAdmin(email, password) {
@@ -451,19 +533,32 @@ export async function loginAdmin(email, password) {
 }
 
 export async function checkAdminAuth(token) {
-    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/auth-check`, {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/me`, {
         headers: {
-            'X-Admin-Token': token,
+            'Authorization': `Bearer ${token}`,
             'Accept': 'application/json',
         }
     });
+    if (!res.ok) {
+        const error = new Error('Sesi admin tidak valid');
+        error.status = res.status;
+        throw error;
+    }
     return res.ok;
+}
+
+export function clearAdminSession() {
+    localStorage.removeItem('bmkg_admin_token');
+    localStorage.removeItem('bmkg_admin_user');
+    sessionStorage.removeItem('bmkg_admin_token');
+    sessionStorage.removeItem('bmkg_admin_user');
+    window.location.assign('/admin/login?session=expired');
 }
 
 export async function fetchAdminDashboard(token) {
     const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/dashboard`, {
         headers: {
-            'X-Admin-Token': token,
+            'Authorization': `Bearer ${token}`,
             'Accept': 'application/json',
         }
     });
@@ -472,9 +567,9 @@ export async function fetchAdminDashboard(token) {
 }
 
 export async function fetchAdminPtsp(token) {
-    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/layanan-ptsp`, {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/layanan`, {
         headers: {
-            'X-Admin-Token': token,
+            'Authorization': `Bearer ${token}`,
             'Accept': 'application/json',
         }
     });
@@ -482,11 +577,133 @@ export async function fetchAdminPtsp(token) {
     return await res.json();
 }
 
+export async function fetchAdminKritikMasukan(token) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/kritik-masukan`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error('Gagal mengambil kritik dan masukan');
+    return await res.json();
+}
+
+export async function fetchAdminKritikMasukanSheet(token, refresh = false) {
+    const suffix = refresh ? '?refresh=1' : '';
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/kritik-masukan/sheet${suffix}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+        const error = new Error(json.message || 'Gagal mengambil kritik dan masukan dari Google Sheet');
+        error.status = res.status;
+        throw error;
+    }
+    return json.data || json;
+}
+
+export async function fetchAdminGoogleForm(token, tab) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/${encodeURIComponent(tab)}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+        const error = new Error(json.message || 'Gagal mengambil data Google Sheet');
+        error.status = res.status;
+        throw error;
+    }
+    return json;
+}
+
+export async function fetchAdminGoogleFormConfig(token) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/config`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+        const error = new Error(json.message || 'Gagal mengambil konfigurasi Google Sheet');
+        error.status = res.status;
+        throw error;
+    }
+    return json;
+}
+
+export async function fetchAdminGformInbox(token, params = {}) {
+    const search = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') search.set(key, value);
+    });
+    const suffix = search.toString() ? `?${search.toString()}` : '';
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/inbox${suffix}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+        const error = new Error(json.message || 'Gagal mengambil kotak masuk permohonan');
+        error.status = res.status;
+        throw error;
+    }
+    return json.data || json;
+}
+
+export async function fetchAdminGformDetail(token, layanan, rowKey) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/${encodeURIComponent(layanan)}/${encodeURIComponent(rowKey)}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    });
+    const json = await res.json();
+    if (!res.ok) {
+        const error = new Error(json.message || 'Gagal mengambil detail permohonan');
+        error.status = res.status;
+        throw error;
+    }
+    return json.data || json;
+}
+
+export function adminGformExportUrl(params = {}) {
+    const search = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') search.set(key, value);
+    });
+    return `${API_BASE}/${ADMIN_PREFIX}/gform/export.csv${search.toString() ? `?${search.toString()}` : ''}`;
+}
+
+export async function downloadAdminGformExport(token, params = {}) {
+    const res = await fetch(adminGformExportUrl(params), { headers: { Authorization: `Bearer ${token}`, Accept: 'text/csv' } });
+    if (!res.ok) {
+        let message = 'Gagal mengekspor data permohonan';
+        try { message = (await res.json()).message || message; } catch { /* response is not JSON */ }
+        throw new Error(message);
+    }
+    return res.blob();
+}
+
+export async function updateAdminGoogleForm(token, tab, key, payload) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/${encodeURIComponent(tab)}/${encodeURIComponent(key)}`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+        const error = new Error(json.message || 'Gagal memperbarui Google Sheet');
+        error.status = res.status;
+        throw error;
+    }
+    return json;
+}
+
+export async function updateAdminKritikMasukanStatus(token, id, status) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/kritik-masukan/${id}/status`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ status }),
+    });
+    if (!res.ok) throw new Error('Gagal memperbarui status masukan');
+    return await res.json();
+}
+
 export async function updateAdminPtspStatus(token, id, status) {
-    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/layanan-ptsp/${id}/status`, {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/layanan/${id}/status`, {
         method: 'PATCH',
         headers: {
-            'X-Admin-Token': token,
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
             'Accept': 'application/json',
         },
@@ -500,7 +717,7 @@ export async function updateAdminPeringatan(token, payload) {
     const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/peringatan-dini/update`, {
         method: 'POST',
         headers: {
-            'X-Admin-Token': token,
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
             'Accept': 'application/json',
         },
@@ -516,7 +733,7 @@ export async function updateAdminProfil(token, data) {
         headers: {
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'X-Admin-Token': token
+            'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(data)
     });
@@ -532,7 +749,7 @@ export async function uploadAdminImage(token, file) {
         method: 'POST',
         headers: {
             'Accept': 'application/json',
-            'X-Admin-Token': token
+            'Authorization': `Bearer ${token}`
         },
         body: formData
     });

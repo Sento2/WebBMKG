@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Container from '../layout/Container';
 import { 
     FileSpreadsheet, 
     UploadCloud, 
@@ -8,15 +9,90 @@ import {
     FileText, 
     Sparkles, 
     HelpCircle, 
+    GraduationCap,
+    ShieldCheck,
+    Sailboat,
+    Anchor,
+    BarChart3,
+    MessageSquareText,
+    ArrowRight,
     User, 
     Mail, 
     Building2, 
     ClipboardCheck, 
     Copy 
 } from 'lucide-react';
-import { submitPtspForm } from '../../services/api';
+import { submitKritikMasukan, submitPtspForm } from '../../services/api';
+import { isGformMode, isKritikGformMode, kritikConfig, ptspConfig } from '../../config/ptsp';
 
-export default function LayananPtspSection() {
+const layananCards = [
+    { title: 'Data Akademik', description: 'Untuk kebutuhan studi dan penelitian mahasiswa.', price: 'Rp 0', unit: '/ PENGAJUAN', icon: GraduationCap, tone: 'blue' },
+    { title: 'Klimatologi', description: 'Data dukung resmi untuk proses klaim asuransi.', price: 'Rp 175rb', unit: '/ LOKASI / HARI', icon: ShieldCheck, tone: 'indigo' },
+    { title: 'Cuaca Pelayaran', description: 'Keselamatan rute pelayaran kapal komersial.', price: 'Rp 250rb', unit: '/ RUTE / HARI', icon: Sailboat, tone: 'cyan' },
+    { title: 'Cuaca Pelabuhan', description: 'Dukungan operasional bongkar muat logistik.', price: 'Rp 225rb', unit: '/ LOKASI / HARI', icon: Anchor, tone: 'sky' },
+    { title: 'Analisis Hujan', description: 'Buku publikasi data dan analisis iklim bulanan.', price: 'Rp 65rb', unit: '/ BUKU', icon: BarChart3, tone: 'violet' },
+    { title: 'Jasa Konsultasi', description: 'Solusi khusus untuk proyek dan industri.', price: 'Rp 3.75jt', unit: '/ PROYEK', icon: MessageSquareText, tone: 'emerald' },
+];
+
+const toneClasses = {
+    blue: 'bg-blue-50 text-blue-600 border-blue-100',
+    indigo: 'bg-indigo-50 text-indigo-600 border-indigo-100',
+    cyan: 'bg-cyan-50 text-cyan-600 border-cyan-100',
+    sky: 'bg-sky-50 text-sky-600 border-sky-100',
+    violet: 'bg-violet-50 text-violet-600 border-violet-100',
+    emerald: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+};
+
+function KritikGformCard() {
+    const formAvailable = Boolean(kritikConfig.formUrl);
+
+    return <div className="mx-auto mt-8 max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        {!formAvailable && <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50 p-4 text-sm text-amber-800">Formulir belum tersedia</div>}
+        {formAvailable ? <a href={kritikConfig.formUrl} target="_blank" rel="noopener noreferrer" className="mt-5 flex w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700">Isi Formulir Kritik & Masukan</a> : <button type="button" disabled className="mt-5 flex w-full cursor-not-allowed items-center justify-center rounded-xl bg-slate-200 px-5 py-3 text-sm font-bold text-slate-400 shadow-none">Isi Formulir Kritik & Masukan</button>}
+        <p className="mt-4 text-xs leading-5 text-slate-500">Isi email jika Anda ingin dibalas. Pertanyaan tanpa email tidak dapat kami jawab langsung.</p>
+        <div className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500">
+            <p>Email: <a href="mailto:stamet.mutiarapalu@bmkg.go.id" className="font-semibold text-blue-700 hover:underline">stamet.mutiarapalu@bmkg.go.id</a></p>
+            <p className="mt-1">WhatsApp: <a href="https://wa.me/6285177568820" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">+62 851-7756-8820</a></p>
+        </div>
+    </div>;
+}
+
+const workflowSteps = [
+    { number: '1', title: 'Isi Formulir', text: "Pilih layanan di atas, klik 'Ajukan', dan lengkapi data diri serta detail permintaan di Google Form." },
+    { number: '2', title: 'Verifikasi & Billing', text: 'Petugas memverifikasi. Jika disetujui, Anda akan menerima Kode Billing PNBP via Email/WA.' },
+    { number: '3', title: 'Pembayaran', text: 'Lakukan pembayaran ke Kas Negara via ATM/M-Banking menggunakan Kode Billing (Simponi).' },
+    { number: '4', title: 'Terima Data', text: 'Setelah pembayaran terkonfirmasi lunas, softcopy data akan dikirimkan ke email/whatsapp Anda.', complete: true },
+];
+
+function PtspWorkflow() {
+    return <div className="mx-auto mt-14 max-w-7xl">
+        <div className="mx-auto max-w-3xl text-center">
+            <h3 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Alur Permintaan Data</h3>
+            <p className="mt-3 text-base text-slate-500 sm:text-lg">Proses mudah dan transparan dari tahap pengajuan hingga data diterima.</p>
+        </div>
+        <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4 xl:gap-9">
+            {workflowSteps.map((step, index) => <div key={step.number} className="relative rounded-2xl border border-slate-200 bg-white px-6 py-9 text-center shadow-sm">
+                {index < workflowSteps.length - 1 && <span className="absolute -right-7 top-1/2 hidden w-5 border-t-2 border-dashed border-slate-400 xl:block" />}
+                <span className={`mx-auto flex size-14 items-center justify-center rounded-xl border text-2xl font-black shadow-sm ${step.complete ? 'border-emerald-100 bg-emerald-50 text-emerald-600' : 'border-blue-100 bg-blue-50 text-blue-600'}`}>
+                    {step.complete ? <CheckCircle className="size-7" /> : step.number}
+                </span>
+                <h4 className="mt-7 text-lg font-black text-slate-950">{step.title}</h4>
+                <p className="mt-3 text-sm leading-6 text-slate-500">{step.text}</p>
+            </div>)}
+        </div>
+        <div className="mx-auto mt-20 max-w-4xl rounded-2xl border border-slate-200 bg-white px-7 py-9 text-center shadow-sm sm:px-12">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-500"><HelpCircle className="size-4 text-blue-600" /> Dasar Hukum & Regulasi</div>
+            <p className="mt-7 text-base leading-7 text-slate-500 sm:text-lg">Tarif layanan yang tercantum di atas telah sesuai dengan <strong className="text-slate-900">Peraturan Pemerintah (PP) No. 47 Tahun 2018</strong> tentang Jenis dan Tarif Penerimaan Negara Bukan Pajak (PNBP) yang berlaku di BMKG.</p>
+            <p className="mt-5 text-base leading-7 text-slate-500 sm:text-lg">Adapun ketentuan mengenai <strong className="text-blue-700">Tarif Rp 0,00 (Nol Rupiah)</strong> untuk kegiatan tertentu (seperti penelitian pendidikan/mahasiswa) diterapkan secara ketat sesuai dengan <strong className="text-slate-900">Perka BMKG No. 12 Tahun 2019</strong> tentang Persyaratan dan Tata Cara Pengenaan Tarif Nol Rupiah Atas Jenis PNBP.</p>
+        </div>
+    </div>;
+}
+
+function ServiceTabs({ serviceTab, setServiceTab }) {
+    return <div className="mx-auto mt-8 flex max-w-xl rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm"><button type="button" onClick={() => setServiceTab('ptsp')} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${serviceTab === 'ptsp' ? 'bg-blue-600 text-white shadow' : 'text-slate-500 hover:bg-slate-50'}`}>Permohonan Data</button><button type="button" onClick={() => setServiceTab('feedback')} className={`flex-1 rounded-xl px-4 py-3 text-sm font-bold transition ${serviceTab === 'feedback' ? 'bg-blue-600 text-white shadow' : 'text-slate-500 hover:bg-slate-50'}`}>Kritik & Masukan</button></div>;
+}
+
+export default function LayananPtspSection({ initialServiceTab = 'ptsp' }) {
     const [formData, setFormData] = useState({
         nama_lengkap: '',
         email_whatsapp: '',
@@ -28,6 +104,14 @@ export default function LayananPtspSection() {
     const [errorMsg, setErrorMsg] = useState('');
     const [successTicket, setSuccessTicket] = useState(null);
     const [copied, setCopied] = useState(false);
+    const [selectedService, setSelectedService] = useState('');
+    const [serviceTab, setServiceTab] = useState(initialServiceTab);
+    const [feedback, setFeedback] = useState({ nama_lengkap: '', email: '', jenis: 'saran', pesan: '' });
+    const [feedbackState, setFeedbackState] = useState({ submitting: false, error: '', success: false });
+
+    useEffect(() => {
+        setServiceTab(initialServiceTab);
+    }, [initialServiceTab]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -98,25 +182,51 @@ export default function LayananPtspSection() {
         }
     };
 
-    return (
-        <section className="py-12 bg-slate-50 border-b border-slate-200">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                
-                {/* Header */}
-                <div className="max-w-3xl mb-10">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold mb-2.5 border border-amber-200">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                        <span>Pelayanan Terpadu Satu Pintu (PTSP Online)</span>
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                        Pengajuan Permohonan Data Meteorologi & Iklim
-                    </h2>
-                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                        Masyarakat, mahasiswa, peneliti, dan instansi dapat mengajukan permohonan data cuaca historis, curah hujan, angin, dan data klimatologi resmi BMKG Palu secara terpadu.
-                    </p>
-                </div>
+    const chooseService = (service) => {
+        if (isGformMode) {
+            return;
+        }
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        setSelectedService(service.title);
+        setFormData((prev) => ({ ...prev, keperluan_data: `Permohonan ${service.title}: ` }));
+        document.getElementById('ptsp-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    const submitFeedback = async (event) => {
+        event.preventDefault();
+        setFeedbackState({ submitting: true, error: '', success: false });
+        try {
+            await submitKritikMasukan(feedback);
+            setFeedback({ nama_lengkap: '', email: '', jenis: 'saran', pesan: '' });
+            setFeedbackState({ submitting: false, error: '', success: true });
+        } catch (error) {
+            setFeedbackState({ submitting: false, error: error.message, success: false });
+        }
+    };
+
+    if (serviceTab === 'feedback') {
+        return <section className="border-b border-slate-200 bg-[#f8fafc] pb-12 pt-10 sm:pt-12"><Container>
+            <div className="mx-auto max-w-2xl text-center"><div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-amber-100 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700"><MessageSquareText className="size-3.5" /> Suara Anda untuk BMKG</div><h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Kritik & Masukan</h2><p className="mt-3 text-sm leading-relaxed text-slate-500">Sampaikan pengalaman, ide, atau pertanyaan Anda agar layanan BMKG Palu terus menjadi lebih baik.</p></div>
+            <ServiceTabs serviceTab={serviceTab} setServiceTab={setServiceTab} />
+            {isKritikGformMode ? <KritikGformCard /> : <div className="mx-auto mt-8 max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                {feedbackState.success && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-800"><CheckCircle className="mt-0.5 size-5 shrink-0 text-emerald-600" /><span>Terima kasih. Kritik dan masukan Anda sudah kami terima.</span></div>}
+                {feedbackState.error && <div className="mb-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">{feedbackState.error}</div>}
+                <form onSubmit={submitFeedback} className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className="text-xs font-bold text-slate-600">Nama lengkap<input required value={feedback.nama_lengkap} onChange={(event) => setFeedback({ ...feedback, nama_lengkap: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-normal outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50" placeholder="Nama Anda" /></label><label className="text-xs font-bold text-slate-600">Email (opsional)<input type="email" value={feedback.email} onChange={(event) => setFeedback({ ...feedback, email: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-normal outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50" placeholder="nama@email.com" /></label></div><label className="block text-xs font-bold text-slate-600">Jenis pesan<select value={feedback.jenis} onChange={(event) => setFeedback({ ...feedback, jenis: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-normal outline-none focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"><option value="saran">Saran</option><option value="kritik">Kritik</option><option value="pertanyaan">Pertanyaan</option></select></label><label className="block text-xs font-bold text-slate-600">Pesan<textarea required minLength={10} rows={6} value={feedback.pesan} onChange={(event) => setFeedback({ ...feedback, pesan: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-normal leading-6 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50" placeholder="Tuliskan kritik, saran, atau pertanyaan Anda..." /></label><button disabled={feedbackState.submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">{feedbackState.submitting ? 'Mengirim...' : 'Kirim Kritik & Masukan'} <Send className="size-4" /></button></form>
+            </div>}
+        </Container></section>;
+    }
+
+    return (
+        <section className="border-b border-slate-200 bg-[#f8fafc] pb-12 pt-10 sm:pt-12">
+            <Container>
+                <div className="mx-auto max-w-2xl text-center"><div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700"><Sparkles className="h-3.5 w-3.5" /> Pelayanan Terpadu Satu Pintu</div><h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Layanan Data BMKG</h2><p className="mt-3 text-sm leading-relaxed text-slate-500">Pilih layanan yang sesuai dengan kebutuhan Anda. Ajukan permohonan data meteorologi, klimatologi, dan layanan khusus secara mudah dan transparan.</p></div>
+                <ServiceTabs serviceTab={serviceTab} setServiceTab={setServiceTab} />
+
+            <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{layananCards.map((service) => { const Icon = service.icon; const isSelected = selectedService === service.title; const serviceLink = isGformMode ? ptspConfig.serviceLinks.find((link) => link.title === service.title) : null; const cardClassName = 'group flex min-h-[285px] flex-col rounded-2xl border bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl ' + (isSelected ? 'border-blue-500 ring-4 ring-blue-100' : 'border-slate-200 hover:border-blue-200'); const actionLabel = isGformMode ? (serviceLink?.url ? 'Ajukan sekarang' : 'Formulir belum tersedia') : (isSelected ? 'Layanan dipilih' : 'Ajukan sekarang'); const actionClassName = 'mt-5 flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[10px] font-black uppercase tracking-[0.12em] transition ' + (isSelected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-blue-700 group-hover:border-blue-300 group-hover:bg-blue-50'); const cardContent = <><div className="flex flex-1 flex-col items-center text-center"><span className={'flex size-11 items-center justify-center rounded-xl border ' + toneClasses[service.tone]}><Icon className="size-5" /></span><h3 className="mt-4 text-base font-black text-slate-900">{service.title}</h3><p className="mt-2 max-w-[230px] text-xs leading-5 text-slate-500">{service.description}</p></div><div className="my-5 border-t border-slate-100" /><div className="text-center"><p className="text-2xl font-black tracking-tight text-slate-950">{service.price}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-blue-600">{service.unit}</p></div><span className={actionClassName}>{actionLabel} {serviceLink?.url || !isGformMode ? <ArrowRight className="size-3.5" /> : null}</span></>; if (isGformMode && serviceLink?.url) return <a key={service.title} href={serviceLink.url} target="_blank" rel="noopener noreferrer" className={cardClassName}>{cardContent}</a>; if (isGformMode) return <button key={service.title} type="button" disabled className={cardClassName + ' cursor-not-allowed opacity-80'}>{cardContent}</button>; return <button key={service.title} type="button" onClick={() => chooseService(service)} className={cardClassName}>{cardContent}</button>; })}</div>
+
+                <PtspWorkflow />
+
+                <div className={`${isGformMode ? 'hidden' : 'grid'} grid-cols-1 gap-8 lg:grid-cols-12`}>
                     
                     {/* Left Column: Panduan & Informasi Tarif Rp0 */}
                     <div className="lg:col-span-5 space-y-6">
@@ -147,26 +257,42 @@ export default function LayananPtspSection() {
                             <ol className="space-y-3 text-xs text-slate-600">
                                 <li className="flex items-start gap-2.5">
                                     <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">1</span>
-                                    <span>Isi formulir pengajuan data dan lampirkan identitas/surat pengantar resmi.</span>
+                                    <span>Pilih layanan, klik 'Ajukan', lalu lengkapi data diri (termasuk email dan nomor WhatsApp aktif) serta detail permintaan di Google Form.</span>
                                 </li>
                                 <li className="flex items-start gap-2.5">
                                     <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">2</span>
-                                    <span>Petugas BMKG Palu memverifikasi kelengkapan dan ketersediaan data.</span>
+                                    <span>Petugas memverifikasi permohonan (estimasi 1-2 hari kerja). Jika disetujui, Anda akan menerima Kode Billing PNBP melalui email/WhatsApp.</span>
                                 </li>
                                 <li className="flex items-start gap-2.5">
                                     <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">3</span>
-                                    <span>Penerbitan Kode Billing Simponi (untuk umum) atau Surat Keterangan Tarif Rp0 (untuk mahasiswa).</span>
+                                    <span>Bayar ke Kas Negara melalui ATM/M-Banking/e-commerce menggunakan Kode Billing (Simponi).</span>
                                 </li>
                                 <li className="flex items-start gap-2.5">
                                     <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">4</span>
-                                    <span>Data resmi berlegalitas BMKG dikirimkan langsung ke email/kontak pemohon.</span>
+                                    <span>Setelah pembayaran terkonfirmasi, softcopy data dikirimkan ke email/whatsapp Anda.</span>
                                 </li>
                             </ol>
+                            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-relaxed text-slate-600">
+                                <p className="font-bold text-slate-900">Apa itu Kode Billing?</p>
+                                <p className="mt-1">Kode Billing adalah nomor unik untuk membayar Penerimaan Negara Bukan Pajak (PNBP) ke kas negara melalui sistem Simponi (Kementerian Keuangan). Kode diterbitkan petugas setelah permohonan disetujui, berbeda untuk setiap permohonan, dan memiliki masa berlaku. Jangan membayar ke rekening pribadi.</p>
+                            </div>
+                            <p className="text-[11px] text-slate-500">Pemohon kategori tertentu dapat dibebaskan dari biaya sesuai ketentuan yang berlaku.</p>
+                            <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+                                <p>Bantuan: <a href="mailto:stamet.mutiarapalu@bmkg.go.id" className="font-semibold text-blue-700 hover:underline">stamet.mutiarapalu@bmkg.go.id</a></p>
+                                <p className="mt-1">WhatsApp: <a href="https://wa.me/6285177568820" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">+62 851-7756-8820</a></p>
+                            </div>
                         </div>
                     </div>
 
                     {/* Right Column: Formulir Pengajuan Data */}
-                    <div className="lg:col-span-7">
+                    <div id="ptsp-form" className="scroll-mt-24 lg:col-span-7">
+                        {isGformMode ? (
+                            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                                <h3 className="mb-1 flex items-center gap-2 text-lg font-bold text-slate-900"><FileSpreadsheet className="h-5 w-5 text-blue-600" /><span>Ajukan Permohonan Data PTSP</span></h3>
+                                <p className="mb-6 text-xs text-slate-500">Pilih kartu layanan di atas untuk membuka Google Form pengajuan pada tab baru.</p>
+                                <a href={ptspConfig.gformUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800"><Send className="h-4 w-4" /> Ajukan Permohonan</a>
+                            </div>
+                        ) : (
                         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
                             
                             <h3 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
@@ -267,7 +393,7 @@ export default function LayananPtspSection() {
                                     <label className="block font-semibold text-slate-700 mb-1.5">
                                         Lampiran Identitas / Surat Pengantar (PDF, JPG, PNG maks 5MB) <span className="text-red-500">*</span>
                                     </label>
-                                    <div className="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50 relative">
+                                    <div className="border-2 border-dasmhed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50 relative">
                                         <input 
                                             type="file"
                                             accept=".pdf,.jpg,.jpeg,.png"
@@ -309,6 +435,7 @@ export default function LayananPtspSection() {
 
                             </form>
                         </div>
+                        )}
                     </div>
 
                 </div>
@@ -359,7 +486,7 @@ export default function LayananPtspSection() {
                     </div>
                 )}
 
-            </div>
+            </Container>
         </section>
     );
 }

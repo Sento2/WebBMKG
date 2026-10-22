@@ -22,7 +22,7 @@ export default function Footer() {
                                     BMKG Palu
                                 </h3>
                                 <p className="text-[11px] text-slate-400">
-                                    Stamet Kelas II Mutiara Sis Al-Jufri
+                                    Stamet Kelas I Mutiara Sis Al-Jufri
                                 </p>
                             </div>
                         </div>
@@ -30,39 +30,26 @@ export default function Footer() {
                             Unit Pelaksana Teknis Badan Meteorologi, Klimatologi, dan Geofisika yang bertugas melaksanakan pengamatan, pengelolaan data, dan pelayanan jasa meteorologi untuk penerbangan dan publik di Sulawesi Tengah.
                         </p>
                         <div className="flex items-center gap-3 pt-1">
-                            {profil?.sosial_media?.instagram && (
+                            <>
                                 <a 
-                                    href={profil.sosial_media.instagram} 
+                                    href={profil?.sosial_media?.instagram || 'https://www.instagram.com/cuaca_sulteng/'} 
                                     target="_blank" 
-                                    rel="noreferrer"
+                                    rel="noopener noreferrer"
                                     className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-pink-600 text-slate-300 hover:text-white flex items-center justify-center transition text-xs font-semibold"
                                     title="Instagram BMKG Palu"
                                 >
                                     IG
                                 </a>
-                            )}
-                            {profil?.sosial_media?.facebook && (
                                 <a 
-                                    href={profil.sosial_media.facebook} 
+                                    href={profil?.sosial_media?.tiktok || 'https://www.tiktok.com/@cuaca_sulteng'} 
                                     target="_blank" 
-                                    rel="noreferrer"
-                                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white flex items-center justify-center transition text-xs font-semibold"
-                                    title="Facebook BMKG Palu"
+                                    rel="noopener noreferrer"
+                                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition text-[10px] font-semibold"
+                                    title="TikTok BMKG Sulteng"
                                 >
-                                    FB
+                                    TT
                                 </a>
-                            )}
-                            {profil?.sosial_media?.youtube && (
-                                <a 
-                                    href={profil.sosial_media.youtube} 
-                                    target="_blank" 
-                                    rel="noreferrer"
-                                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white flex items-center justify-center transition text-xs font-semibold"
-                                    title="YouTube BMKG Sulteng"
-                                >
-                                    YT
-                                </a>
-                            )}
+                            </>
                         </div>
                     </div>
 
@@ -185,16 +172,16 @@ export default function Footer() {
                             <div className="flex items-start gap-2.5">
                                 <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                                 <span className="leading-relaxed">
-                                    {profil?.alamat || 'Bandara Mutiara Sis Al-Jufri, Jl. Sis Al-Jufri No. 1, Kel. Tipo, Kota Palu, Sulteng 94228'}
+                                    {profil?.alamat || '3WM4+F47, Jl. Abdurahman Saleh, Biroboli, Komplek Bandara Mutiara Palu, Birobuli Utara, Kec. Palu Selatan, Kota Palu, Sulawesi Tengah 94111'}
                                 </span>
                             </div>
                             <div className="flex items-center gap-2.5">
                                 <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
-                                <span>{profil?.telepon || '(0451) 491059'}</span>
+                                <a href="https://wa.me/6285177568820" target="_blank" rel="noreferrer" className="hover:text-emerald-300">{profil?.telepon || '+62 851-7756-8820'}</a>
                             </div>
                             <div className="flex items-center gap-2.5">
                                 <Mail className="w-4 h-4 text-amber-400 shrink-0" />
-                                <span className="break-all">{profil?.email || 'stamet.palu@bmkg.go.id'}</span>
+                                <a href="mailto:stamet.mutiarapalu@bmkg.go.id" className="break-all hover:text-amber-300">{profil?.email || 'stamet.mutiarapalu@bmkg.go.id'}</a>
                             </div>
                             <div className="flex items-start gap-2.5">
                                 <Clock className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
@@ -206,7 +193,7 @@ export default function Footer() {
 
                 <div className="border-t border-slate-800 pt-6 mt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
                     <p>
-                        © {new Date().getFullYear()} Stasiun Meteorologi Kelas II Mutiara Sis Al-Jufri Palu. Hak Cipta Dilindungi Undang-Undang.
+                        © {new Date().getFullYear()} Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu. Hak Cipta Dilindungi Undang-Undang.
                     </p>
                     <p className="flex items-center gap-1 text-slate-400">
                         Cepat, Tepat, Akurat, Mudah Dipahami, dan Terpercaya

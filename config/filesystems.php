@@ -15,6 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'publikasi_disk' => env('PUBLIKASI_DISK', 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

@@ -13,6 +13,17 @@ class AdminActivityLogger
     {
         $response = $next($request);
 
+        $metadata = ['route_parameters' => $request->route()?->parameters()];
+
+        if ($request->routeIs('admin.gform.update')) {
+            $metadata['resource'] = 'google_sheet';
+            $metadata['changed_fields'] = ['Status', 'Catatan', 'Kode Billing', 'Tanggal Billing', 'Diubah Oleh', 'Diubah Pada'];
+        }
+
+        if ($request->routeIs('admin.gform.export')) {
+            $metadata['resource'] = 'google_sheet_export';
+        }
+
         AdminActivityLog::create([
             'user_id' => $request->user()?->id,
             'method' => $request->method(),
@@ -21,7 +32,7 @@ class AdminActivityLogger
             'status_code' => $response->getStatusCode(),
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
-            'metadata' => ['route_parameters' => $request->route()?->parameters()],
+            'metadata' => $metadata,
         ]);
 
         return $response;

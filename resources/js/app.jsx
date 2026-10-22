@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/layout/Navbar';
@@ -15,22 +15,54 @@ import ProfilSection from './components/sections/ProfilSection';
 import AdminPortalModal from './components/sections/AdminPortalModal';
 import BeritaDetail from './components/sections/BeritaDetail';
 import AdminPage from './components/admin/AdminPage';
+import Container from './components/layout/Container';
+import { ArticleDetailSkeleton, PublicPageSkeleton } from './components/layout/LoadingSkeleton';
+
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+}
 
 function MainContent() {
-    const { activeTab, setActiveTab, selectedBerita } = useApp();
+    const { activeTab, setActiveTab, selectedBerita, loading } = useApp();
+    const isBeritaDetail = /^\/publikasi\/[^/]+\/.+/.test(window.location.pathname);
+
+    useLayoutEffect(() => {
+        const resetScroll = () => {
+            window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+            document.documentElement.scrollTop = 0;
+            document.body.scrollTop = 0;
+        };
+
+        resetScroll();
+        const frame = window.requestAnimationFrame(() => {
+            resetScroll();
+            window.requestAnimationFrame(resetScroll);
+        });
+        const delayedReset = window.setTimeout(resetScroll, 160);
+        window.addEventListener('pageshow', resetScroll);
+
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.clearTimeout(delayedReset);
+            window.removeEventListener('pageshow', resetScroll);
+        };
+    }, [activeTab, loading]);
+
+    if (loading) {
+        return <PublicPageSkeleton tab={activeTab} detail={isBeritaDetail} />;
+    }
 
     return (
         <main className="min-h-screen">
             {activeTab === 'beranda' && (
                 <>
-                    <div className="mx-auto max-w-[1920px] px-4 pt-3 sm:px-6 lg:px-8">
+                    <Container>
+                    <div className="pt-10 sm:pt-12">
                         <HeroWeather />
                     </div>
-                    <PrakiraanCuacaSection />
-                    
+                    <PrakiraanCuacaSection showWeatherGuide={false} />
                     {/* Secondary Highlight Preview on Beranda */}
-                    <div className="py-12 bg-white border-b border-slate-200">
-                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="py-12 bg-white border-b border-slate-200">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 {/* Teaser Cuaca Penerbangan */}
                                 <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col justify-between">
@@ -79,13 +111,13 @@ function MainContent() {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </Container>
 
                     <BeritaSection />
                     
                     {/* PTSP Call to Action Banner on Homepage */}
                     <div className="py-12 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-950 text-white">
-                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                        <Container className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
                             <div className="max-w-2xl">
                                 <span className="text-amber-400 font-bold text-xs uppercase tracking-wider block mb-1">
                                     Pelayanan Terpadu Satu Pintu (PTSP)
@@ -103,7 +135,7 @@ function MainContent() {
                             >
                                 Ajukan Data Sekarang (PTSP)
                             </button>
-                        </div>
+                        </Container>
                     </div>
                 </>
             )}
@@ -113,8 +145,8 @@ function MainContent() {
             {activeTab === 'maritim' && <CuacaMaritimSection />}
             {activeTab === 'satelit' && <CitraSatelitSection />}
             {activeTab === 'karhutla' && <PeringatanKarhutlaSection />}
-            {activeTab === 'ptsp' && <LayananPtspSection />}
-            {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : <BeritaSection />)}
+            {(activeTab === 'ptsp' || activeTab === 'kritik') && <LayananPtspSection initialServiceTab={activeTab === 'kritik' ? 'feedback' : 'ptsp'} />}
+            {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection />)}
             {activeTab === 'profil' && <ProfilSection />}
         </main>
     );

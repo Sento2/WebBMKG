@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Berita;
+use App\Models\KritikMasukan;
 use App\Models\LayananDataBmkg;
 use App\Models\PeringatanDini;
 use App\Services\BmkgPeringatanDiniScraperService;
@@ -31,6 +32,7 @@ class AdminDashboardController extends Controller
                 'data_diproses' => LayananDataBmkg::where('status_permohonan', 'diproses')->count(),
                 'data_selesai' => LayananDataBmkg::where('status_permohonan', 'selesai')->count(),
                 'data_total' => LayananDataBmkg::count(),
+                'masukan_baru' => KritikMasukan::where('status', 'baru')->count(),
                 'peringatan_dini' => [
                     'aktif' => $peringatan?->tampilkan_di_web ?? false,
                     'level' => $peringatan?->level_bahaya,

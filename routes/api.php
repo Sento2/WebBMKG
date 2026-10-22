@@ -3,14 +3,18 @@
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminBeritaController;
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminGoogleFormController;
+use App\Http\Controllers\AdminKritikMasukanController;
 use App\Http\Controllers\AdminLayananDataBmkgController;
 use App\Http\Controllers\AdminLayananDataKategoriController;
 use App\Http\Controllers\AdminProfilController;
 use App\Http\Controllers\AdminSystemHealthController;
 use App\Http\Controllers\AdminUploadController;
+use App\Http\Controllers\AviationImageryController;
 use App\Http\Controllers\CitraSatelitController;
 use App\Http\Controllers\HalamanPublikController;
 use App\Http\Controllers\KarhutlaController;
+use App\Http\Controllers\KritikMasukanController;
 use App\Http\Controllers\LayananDataBmkgController;
 use App\Http\Controllers\LayananKhususController;
 use App\Http\Controllers\PeringatanDiniController;
@@ -23,8 +27,10 @@ use Illuminate\Support\Facades\Route;
 // --- API Publik ---
 Route::get('/beranda', [HalamanPublikController::class, 'beranda'])->name('api.beranda');
 Route::post('/layanan/kirim', [LayananDataBmkgController::class, 'store'])->middleware('throttle:databmkg-submit')->name('api.layanan.store');
+Route::post('/kritik-masukan', [KritikMasukanController::class, 'store'])->middleware('throttle:databmkg-submit')->name('api.kritik-masukan.store');
 Route::get('/cuaca-penerbangan', [LayananKhususController::class, 'penerbangan'])->name('api.cuaca-penerbangan');
 Route::get('/cuaca-penerbangan/official', [LayananKhususController::class, 'aviationWeather'])->name('api.cuaca-penerbangan.official');
+Route::get('/aviation/citra/{product}', [AviationImageryController::class, 'show'])->whereIn('product', ['satelit', 'radar'])->name('api.aviation.citra');
 Route::get('/cuaca-maritim', [LayananKhususController::class, 'maritim'])->name('api.cuaca-maritim');
 Route::get('/profil', [ProfilController::class, 'index'])->name('api.profil');
 Route::get('/prakiraan-cuaca-map', [PrakiraanCuacaController::class, 'map'])->name('api.prakiraan-cuaca-map');
@@ -52,6 +58,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/me', [AdminAuthController::class, 'me'])->name('me');
         Route::get('/system/health', [AdminSystemHealthController::class, 'index'])->name('system.health');
 
+        // Kotak masuk Google Form dan sinkronisasi terbatas ke kolom Sheet yang diizinkan.
+        Route::get('/gform/config', [AdminGoogleFormController::class, 'config'])->middleware('throttle:admin-gsheet-read')->name('gform.config');
+        Route::get('/gform/diagnostics', [AdminGoogleFormController::class, 'diagnostics'])->middleware('throttle:admin-gsheet-read')->name('gform.diagnostics');
+        Route::get('/gform/inbox', [AdminGoogleFormController::class, 'inbox'])->middleware('throttle:admin-gsheet-refresh')->name('gform.inbox');
+        Route::get('/gform/export.csv', [AdminGoogleFormController::class, 'export'])->middleware('throttle:admin-gsheet-read')->name('gform.export');
+        Route::get('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'detail'])
+            ->middleware('throttle:admin-gsheet-read')
+            ->where('row_key', '[a-f0-9]{40}')
+            ->name('gform.detail');
+        Route::patch('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'update'])
+            ->middleware('throttle:admin-gsheet-write')
+            ->where('row_key', '[a-f0-9]{40}')
+            ->name('gform.update');
+        Route::get('/gform/{tab}', [AdminGoogleFormController::class, 'index'])->middleware('throttle:admin-gsheet-read')->name('gform.index');
+
         // Dashboard & Utility
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::post('/cek-peringatan', [AdminDashboardController::class, 'triggerCekPeringatan'])->name('cek-peringatan');
@@ -66,8 +87,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Manajemen Berita
         Route::get('/berita', [AdminBeritaController::class, 'index'])->name('berita.index');
-        Route::post('/berita', [AdminBeritaController::class, 'store'])->name('berita.store');
-        Route::put('/berita/{id}', [AdminBeritaController::class, 'update'])->name('berita.update');
+        Route::post('/berita', [AdminBeritaController::class, 'store'])
+            ->middleware('throttle:admin-upload')
+            ->name('berita.store');
+        Route::put('/berita/{id}', [AdminBeritaController::class, 'update'])
+            ->middleware('throttle:admin-upload')
+            ->name('berita.update');
         Route::delete('/berita/{id}', [AdminBeritaController::class, 'destroy'])->name('berita.destroy');
 
         // Manajemen Peringatan Dini
@@ -83,6 +108,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/layanan/{id}/reply', [AdminLayananDataBmkgController::class, 'storeReply'])->name('layanan.reply');
         Route::get('/layanan/{id}/reply/download', [AdminLayananDataBmkgController::class, 'downloadReply'])->name('layanan.reply.download');
         Route::get('/layanan/{id}/document/download', [AdminLayananDataBmkgController::class, 'downloadOriginalDocument'])->name('layanan.document.download');
+
+        Route::get('/kritik-masukan', [AdminKritikMasukanController::class, 'index'])->name('kritik-masukan.index');
+        Route::get('/kritik-masukan/sheet', [AdminKritikMasukanController::class, 'sheet'])
+            ->middleware('throttle:admin-gsheet-read')
+            ->name('kritik-masukan.sheet');
+        Route::patch('/kritik-masukan/{id}/status', [AdminKritikMasukanController::class, 'updateStatus'])->name('kritik-masukan.status');
 
         // Legacy aliases untuk client admin lama.
         Route::get('/layanan-data-bmkg', [AdminLayananDataBmkgController::class, 'index'])->name('layanan.legacy.index');

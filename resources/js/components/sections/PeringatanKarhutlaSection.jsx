@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, ExternalLink, Flame, Info, Layers, RefreshCw, TriangleAlert, Wind } from 'lucide-react';
+import { Calendar, Flame, Layers, RefreshCw, TriangleAlert, Wind } from 'lucide-react';
+import Container from '../layout/Container';
+import ProductImageCard from './ProductImageCard';
 
 const BMKG_HOTSPOT_URL = 'https://www.bmkg.go.id/cuaca/satelit/polar-hotspot/28';
 const BMKG_FFMC_URL = 'https://www.bmkg.go.id/cuaca/karhutla/ffmc/29';
@@ -107,61 +109,6 @@ function getImageUrl(analysis, period) {
     return `${analysis.imagePrefix}${String(period.offset).padStart(2, '0')}.png`;
 }
 
-function AnalysisCard({ analysis, period, imageError, onImageError }) {
-    const Icon = analysis.icon;
-    const imageUrl = getImageUrl(analysis, period);
-
-    return (
-        <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-            <div className="flex min-h-[76px] items-center gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-                <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${analysis.iconClass}`}>
-                    <Icon className="size-5" />
-                </div>
-                <div>
-                    <h3 className="text-sm font-black text-slate-900 sm:text-base">{analysis.title}</h3>
-                    <p className="mt-0.5 text-[9px] font-medium tracking-[0.08em] text-slate-400">{analysis.subtitle}</p>
-                </div>
-            </div>
-
-            <div className="border-b border-slate-100 bg-slate-50 p-2 sm:p-3">
-                {imageError ? (
-                    <div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-5 text-center text-xs leading-relaxed text-slate-500">
-                        Citra analisis belum tersedia untuk periode ini.
-                    </div>
-                ) : (
-                    <a href={imageUrl} target="_blank" rel="noreferrer" className="group relative block overflow-hidden rounded-lg bg-white">
-                        <img
-                            src={imageUrl}
-                            alt={`${analysis.title} Sulawesi Tengah - ${period.label}`}
-                            className="block aspect-[4/3] h-auto w-full object-contain transition group-hover:opacity-90"
-                            loading="lazy"
-                            onError={onImageError}
-                        />
-                        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-slate-950/75 px-2 py-1 text-[10px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
-                            <ExternalLink className="size-3" /> Resolusi asli
-                        </span>
-                    </a>
-                )}
-            </div>
-
-            <div className="min-h-[148px] px-4 py-4 sm:px-5">
-                <div className="mb-2 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500">
-                    <Info className="size-3.5 text-slate-400" /> Penjelasan
-                </div>
-                <p className="text-xs leading-relaxed text-slate-600">{analysis.description}</p>
-                {analysis.observationOnly && period.value !== 'obs' && (
-                    <p className="mt-2 text-[10px] font-semibold leading-relaxed text-amber-700">
-                        Citra hotspot BMKG merupakan observasi terbaru, bukan prakiraan H+1 sampai H+6.
-                    </p>
-                )}
-                <a href={analysis.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:text-blue-900">
-                    Sumber BMKG <ExternalLink className="size-3" />
-                </a>
-            </div>
-        </article>
-    );
-}
-
 export default function PeringatanKarhutlaSection() {
     const periods = useMemo(createPeriods, []);
     const [selectedPeriod, setSelectedPeriod] = useState('obs');
@@ -177,8 +124,8 @@ export default function PeringatanKarhutlaSection() {
     };
 
     return (
-        <section id="peringatan-karhutla" className="border-b border-slate-200 bg-slate-50 py-10 sm:py-14">
-            <div className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-8">
+        <section id="peringatan-karhutla" className="border-b border-slate-200 bg-slate-50 pb-10 pt-10 sm:pb-14 sm:pt-12">
+            <Container>
                 <div className="mb-7 text-center sm:mb-9">
                     <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3 py-1.5 text-xs font-semibold text-orange-700 shadow-sm">
                         <TriangleAlert className="size-3.5" /> Analisis spasial karhutla
@@ -217,22 +164,14 @@ export default function PeringatanKarhutlaSection() {
                     {ANALYSES.map((analysis) => {
                         const imageUrl = getImageUrl(analysis, period);
 
-                        return (
-                            <AnalysisCard
-                                key={analysis.id}
-                                analysis={analysis}
-                                period={period}
-                                imageError={failedImages[imageUrl]}
-                                onImageError={() => handleImageError(imageUrl)}
-                            />
-                        );
+                        return <ProductImageCard key={analysis.id} product={{ ...analysis, title: analysis.title, alt: `${analysis.title} Sulawesi Tengah - ${period.label}`, note: analysis.observationOnly && period.value !== 'obs' ? 'Citra hotspot BMKG merupakan observasi terbaru, bukan prakiraan H+1 sampai H+6.' : null }} imageUrl={imageUrl} imageError={failedImages[imageUrl]} onImageError={() => handleImageError(imageUrl)} errorText="Citra analisis belum tersedia untuk periode ini." errorActionLabel={null} />;
                     })}
                 </div>
 
                 <p className="mt-5 text-center text-xs leading-relaxed text-slate-500">
                     Sumber citra dan analisis: BMKG. Informasi indeks bersifat analisis/prakiraan dan dapat berubah mengikuti pembaruan data BMKG.
                 </p>
-            </div>
+            </Container>
         </section>
     );
 }
