@@ -21,8 +21,24 @@ Fitur utama aplikasi:
 - Layanan PTSP untuk permohonan data BMKG secara daring, termasuk unggah
   dokumen, nomor tiket, status permohonan, dan balasan admin.
 - Kritik, saran, dan pertanyaan dari masyarakat.
-- Panel admin untuk mengelola berita, profil, peringatan dini, kategori
-  layanan, permohonan data, dan masukan masyarakat.
+- Panel admin untuk mengelola publikasi, kotak masuk permohonan PTSP, dan
+  Kritik & Masukan.
+
+## Status modul admin
+
+Ringkasan dan sidebar admin hanya menampilkan modul yang siap digunakan:
+
+- **Publikasi** untuk mengelola berita.
+- **Kotak Masuk Permohonan** saat `VITE_PTSP_MODE=gform`, dengan data dari
+  Google Sheet.
+- **Permohonan PTSP (arsip)** saat mode internal, dengan data dari database.
+- **Kritik & Masukan** dengan sumber data Google Sheet saat
+  `VITE_KRITIK_MODE=gform`.
+
+Modul **Peringatan Dini** dan **Profil Stasiun** masih dipertahankan di kode
+untuk pengembangan berikutnya, tetapi sementara disembunyikan dari sidebar
+dan akses cepat admin. Data lama Kritik & Masukan dari database juga tidak
+ditampilkan pada panel baru; data tersebut tidak dihapus.
 
 ## Navigasi halaman publik
 
@@ -175,7 +191,13 @@ ditampilkan pada pemeriksaan kesehatan sistem.
 
 ### 5. Pengajuan layanan data BMKG
 
-Alur PTSP:
+Alur PTSP bergantung pada `VITE_PTSP_MODE`:
+
+- `internal`: formulir aplikasi menyimpan data ke database.
+- `gform`: pengguna diarahkan ke Form Google sesuai kartu layanan. Jawaban
+  masuk ke Google Sheet dan dibaca oleh kotak masuk admin.
+
+Pada mode `internal`, alurnya adalah:
 
 1. Pengguna mengisi formulir dan mengunggah dokumen persyaratan.
 2. Backend memvalidasi request dan menyimpan file pada disk `local`.
@@ -189,10 +211,32 @@ Alur PTSP:
 7. Admin dapat mengunggah file balasan.
 8. Pengguna/admin yang berwenang dapat mengunduh dokumen asli dan balasan.
 
+Pada mode `gform`, admin mencari permohonan berdasarkan kunci stabil dari
+`Timestamp + Email`, bukan nomor baris tampilan. Admin dapat mengubah hanya
+kolom `Status`, `Catatan`, `Kode Billing`, `Tanggal Billing`, `Diubah Oleh`,
+dan `Diubah Pada`. Perubahan menggunakan token versi agar data yang berubah
+sejak tampilan dimuat tidak tertimpa.
+
 Endpoint pengiriman permohonan dan kritik/masukan diberi rate limit
 `databmkg-submit`.
 
-### 6. Alur admin
+### 6. Kritik & Masukan
+
+Jika `VITE_KRITIK_MODE=gform`, formulir publik menggunakan
+`VITE_KRITIK_FORM_URL` dan jawaban dibaca dari spreadsheet yang ditunjuk oleh
+`VITE_KRITIK_SHEET_TAB`. Spreadsheet Kritik boleh berbeda dari spreadsheet
+PTSP. ID spreadsheet diambil otomatis dari URL tersebut; variabel opsional
+`GOOGLE_KRITIK_SHEET_ID` dapat digunakan untuk menetapkan ID secara eksplisit.
+
+Panel admin menampilkan data Google Sheet secara read-only. Setiap baris
+memiliki tombol **Tanggapi** untuk melihat isi masukan, menyalin pesan, dan
+membuka draft Gmail jika pengisi memberikan email. Jika email kosong, panel
+menjelaskan bahwa balasan langsung tidak tersedia.
+
+Label usia data memakai tanggal kalender WITA: `Hari ini`, `Kemarin`, atau
+`N hari lalu`, bukan selisih 24 jam.
+
+### 7. Alur admin
 
 1. Admin login melalui `POST /api/admin/login`.
 2. Backend memeriksa email, password, dan flag `is_admin`.
@@ -201,6 +245,10 @@ Endpoint pengiriman permohonan dan kritik/masukan diberi rate limit
    `auth:sanctum`, `AdminOnly`, dan pencatatan aktivitas admin.
 5. Admin mengelola konten dan data operasional melalui endpoint `/api/admin/*`.
 6. Logout menghapus token aktif.
+
+Pada mode Google Sheet, menu **Kotak Masuk Permohonan** dan **Kritik & Masukan**
+tetap hanya dapat dibuka setelah login admin. Link Google Sheet tidak
+ditampilkan pada halaman publik sebagai link spreadsheet.
 
 Login admin dibatasi oleh rate limit `admin-login`. Upload gambar editor
 dibatasi oleh rate limit `admin-upload`.
@@ -243,8 +291,13 @@ berability `admin`, kecuali endpoint login.
 | GET/POST | `/admin/peringatan-dini` | Melihat/memperbarui peringatan |
 | GET/PATCH/POST | `/admin/layanan` | Proses permohonan dan balasan |
 | GET/POST/PUT/DELETE | `/admin/layanan-kategori` | CRUD kategori layanan |
-| GET/PATCH | `/admin/kritik-masukan` | Meninjau dan memperbarui masukan |
-| PATCH | `/admin/profil` | Memperbarui profil |
+| GET | `/admin/gform/config` | Konfigurasi tab dan link kotak masuk Google Form |
+| GET | `/admin/gform/inbox` | Daftar permohonan dari Google Sheet PTSP |
+| GET | `/admin/gform/{layanan}/{row_key}` | Detail permohonan berdasarkan kunci stabil |
+| PATCH | `/admin/gform/{layanan}/{row_key}` | Memperbarui kolom Sheet yang diizinkan |
+| GET | `/admin/gform/export.csv` | Ekspor data permohonan PTSP |
+| GET | `/admin/kritik-masukan/sheet` | Data Kritik & Masukan dari spreadsheet |
+| GET/PATCH | `/admin/kritik-masukan` | Endpoint database lama untuk kompatibilitas |
 | GET | `/admin/system/health` | Status integrasi dan sistem |
 
 Alias endpoint lama `/layanan-data-bmkg` tetap tersedia untuk kompatibilitas
@@ -316,6 +369,7 @@ Penjadwalan didefinisikan pada `routes/console.php`:
 | `app:cek-peringatan-sulteng` | Setiap 10 menit |
 | `app:tarik-cuaca-sulteng` | Setiap hari pukul 01:00 |
 | `app:refresh-palu-weather-cache` | Setiap jam |
+| `app:tarik-observasi-aviation` | Setiap 10 menit |
 | `app:backup-database` | Setiap hari pukul 02:00 |
 | `app:cleanup-unused-files` | Mingguan, Minggu pukul 03:00 |
 
@@ -326,10 +380,18 @@ runner secara berkala. Perintah sinkronisasi juga dapat dijalankan manual:
 php artisan app:cek-peringatan-sulteng
 php artisan app:tarik-cuaca-sulteng
 php artisan app:refresh-palu-weather-cache
+php artisan app:tarik-observasi-aviation
 ```
 
 Semua proses sinkronisasi memakai `withoutOverlapping` pada scheduler untuk
 mencegah dua proses yang sama berjalan bersamaan.
+
+Perintah utilitas lain:
+
+```bash
+php artisan app:buat-admin       # meminta email dan password secara interaktif
+php artisan app:tes-google-sheet  # membaca judul tab dan sampel data secara read-only
+```
 
 ## Pengujian
 
@@ -408,8 +470,13 @@ Isi variabel berikut di `.env`:
 - Enam `VITE_PTSP_LINK_*` untuk link Form per kartu.
 - Enam `VITE_PTSP_SHEET_TAB_*` untuk link langsung ke tab Sheet. Jika kosong
   atau tidak valid, panel admin membangun link dari ID spreadsheet dan GID.
-- `GOOGLE_KRITIK_GID` hanya jika tab Kritik & Masukan ingin ditampilkan pada
-  panel Google Form.
+- `VITE_KRITIK_MODE`, `VITE_KRITIK_FORM_URL`, dan
+  `VITE_KRITIK_SHEET_TAB` untuk mengaktifkan formulir dan panel Kritik &
+  Masukan.
+- `GOOGLE_KRITIK_GID` untuk mencari tab Kritik berdasarkan GID. Jika
+  `VITE_KRITIK_SHEET_TAB` menunjuk ke spreadsheet terpisah, ID-nya diambil
+  otomatis dari URL. Isi `GOOGLE_KRITIK_SHEET_ID` bila ingin menetapkannya
+  secara eksplisit.
 - `GOOGLE_PTSP_LOG_TAB` untuk nama tab log perubahan, dengan default `Log
   Perubahan`. Tab log sebaiknya memiliki kolom `Waktu`, `Admin`, `Layanan`,
   `Kode Tiket`, `Dari`, `Ke`, dan `Catatan Singkat`.
@@ -418,12 +485,12 @@ Isi variabel berikut di `.env`:
   diagnostik.
 
 Untuk menemukan GID, buka tab yang sesuai di Google Sheets dan salin angka
-setelah `gid=` pada URL. Baris pertama setiap tab layanan harus memiliki enam
-judul kolom otomatis di atas. Bagikan spreadsheet sebagai **Editor** kepada
-alamat service account dan jangan memproteksi enam kolom tersebut jika admin
-perlu menyimpan perubahan. Jika tab log belum tersedia, penyimpanan tetap
-berjalan tetapi riwayat tidak akan ditulis. Command read-only dapat dijalankan
-dengan:
+setelah `gid=` pada URL. Baris pertama setiap tab PTSP harus memiliki judul
+kolom yang diperlukan. Bagikan spreadsheet PTSP sebagai **Editor** kepada
+alamat service account dan jangan memproteksi kolom yang boleh diubah admin.
+Spreadsheet Kritik cukup dibagikan minimal sebagai **Viewer** karena panelnya
+read-only. Jika tab log belum tersedia, penyimpanan PTSP tetap berjalan tetapi
+riwayat tidak akan ditulis. Command read-only dapat dijalankan dengan:
 
 ```bash
 php artisan app:tes-google-sheet
@@ -441,3 +508,10 @@ Gunakan tombol **Perbarui data**, cek koneksi ke endpoint BMKG, dan periksa
 `storage/logs/laravel.log`. Untuk Aviation API, pastikan
 `BMKG_AVIATION_API_TOKEN` sudah diisi. Cuaca maritim memiliki fallback ke
 `/api/cuaca-maritim` ketika indeks API resmi tidak dapat diakses.
+
+Jika Kritik & Masukan menampilkan pesan bahwa tab tidak ditemukan, periksa
+`GOOGLE_KRITIK_GID` pada spreadsheet yang ditunjuk oleh
+`VITE_KRITIK_SHEET_TAB`. Pastikan spreadsheet tersebut dibagikan kepada
+service account. Setelah mengubah `.env`, jalankan `php artisan config:clear`
+dan restart `npm run dev` atau jalankan `npm run build` agar variabel `VITE_*`
+terbaca ulang.
