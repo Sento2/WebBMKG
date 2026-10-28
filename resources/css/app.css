@@ -45,10 +45,6 @@ html {
     animation: marquee 30s linear infinite;
 }
 
-.animate-marquee:hover {
-    animation-play-state: paused;
-}
-
 /* Aviation station marker */
 .bmkg-airport-marker {
     background: transparent;

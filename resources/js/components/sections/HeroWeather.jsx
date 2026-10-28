@@ -16,6 +16,7 @@ import {
     Calendar 
 } from 'lucide-react';
 import { WeatherIcon } from './weatherIcons';
+import WarningTicker from './WarningTicker';
 
 export default function HeroWeather() {
     const { setActiveTab, berandaData, cuacaPenerbangan } = useApp();
@@ -42,14 +43,15 @@ export default function HeroWeather() {
     const observationIsStale = observationDate && Date.now() - observationDate.getTime() > 2 * 60 * 60 * 1000;
 
     return (
-        <section className="relative overflow-hidden bg-gradient-to-br from-blue-900 via-sky-900 to-slate-900 text-white py-12 lg:py-16 shadow-lg">
+        <section className="relative overflow-hidden bg-gradient-to-br from-blue-900 via-sky-900 to-slate-900 text-white pb-12 shadow-lg lg:pb-16">
+            <WarningTicker />
             {/* Background Decorative Graphic Elements */}
             <div className="absolute inset-0 opacity-10 pointer-events-none">
                 <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-cyan-400 blur-3xl"></div>
                 <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-blue-500 blur-3xl"></div>
             </div>
 
-            <Container className="relative">
+            <Container className="relative pt-8 lg:pt-12">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                     
                     {/* Left Column: Hero Greeting & Real-time Weather Card */}

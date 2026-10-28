@@ -113,8 +113,8 @@ export default function Navbar() {
         }}>
             <TimeBar />
             <Container className="flex min-h-15 items-center justify-between gap-4 py-2 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-                <button type="button" onClick={() => navigateTo('beranda')} className="flex min-w-0 items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600" aria-label={`${stationName} — Beranda`}>
-                    <img src="/images/logo-bmkg-optimized.png" alt="Logo BMKG" width="32" height="40" fetchPriority="high" decoding="async" className="h-10 w-8 shrink-0 object-contain" />
+                <button type="button" onClick={() => navigateTo('beranda')} title="Kembali ke Beranda" className="flex min-w-0 cursor-pointer items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-blue-600" aria-label={`${stationName} — Beranda`}>
+                    <img src="/images/logo-bmkg-optimized.png" alt="Logo BMKG" width="32" height="40" fetchPriority="high" decoding="async" className="h-10 w-8 shrink-0 object-contain transition-transform duration-200 hover:scale-110 motion-reduce:transition-none" />
                     <span className="min-w-0 text-xs leading-snug xl:text-[13px]">
                         <span className="block font-bold text-slate-700">{stationParts?.[1] || stationName}</span>
                         {stationParts && <span className="mt-0.5 block font-medium text-slate-500">{stationParts[2]}</span>}

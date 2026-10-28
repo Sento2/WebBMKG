@@ -8,6 +8,7 @@ import PrakiraanCuacaSection from './components/sections/PrakiraanCuacaSection';
 import CuacaPenerbanganSection from './components/sections/CuacaPenerbanganSection';
 import CuacaMaritimSection from './components/sections/CuacaMaritimSection';
 import CitraSatelitSection from './components/sections/CitraSatelitSection';
+import PeringatanDiniSection from './components/sections/PeringatanDiniSection';
 import PeringatanKarhutlaSection from './components/sections/PeringatanKarhutlaSection';
 import LayananPtspSection from './components/sections/LayananPtspSection';
 import BeritaSection from './components/sections/BeritaSection';
@@ -53,11 +54,12 @@ function MainContent() {
     }
 
     return (
-        <main className="min-h-screen">
+        <>
+            <main className="min-h-screen">
             {activeTab === 'beranda' && (
                 <>
                     <Container>
-                    <div className="pt-10 sm:pt-12">
+                    <div className="pt-4 sm:pt-6 lg:pt-8">
                         <HeroWeather />
                     </div>
                     <PrakiraanCuacaSection showWeatherGuide={false} />
@@ -144,11 +146,13 @@ function MainContent() {
             {activeTab === 'penerbangan' && <CuacaPenerbanganSection />}
             {activeTab === 'maritim' && <CuacaMaritimSection />}
             {activeTab === 'satelit' && <CitraSatelitSection />}
+            {activeTab === 'peringatan' && <PeringatanDiniSection />}
             {activeTab === 'karhutla' && <PeringatanKarhutlaSection />}
             {(activeTab === 'ptsp' || activeTab === 'kritik') && <LayananPtspSection initialServiceTab={activeTab === 'kritik' ? 'feedback' : 'ptsp'} />}
             {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection />)}
             {activeTab === 'profil' && <ProfilSection />}
-        </main>
+            </main>
+        </>
     );
 }
 
