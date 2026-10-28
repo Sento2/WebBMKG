@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -11,9 +12,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('beritas', function (Blueprint $table) {
-            $table->enum('kategori', ['berita', 'kegiatan', 'edukasi'])->default('berita')->after('judul');
-        });
+        if (!Schema::hasColumn('beritas', 'kategori')) {
+            Schema::table('beritas', function (Blueprint $table) {
+                $table->enum('kategori', [
+                    'berita',
+                    'kegiatan',
+                    'edukasi'
+                ])->default('berita')->after('judul');
+            });
+        }
     }
 
     /**
@@ -21,8 +28,10 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('beritas', function (Blueprint $table) {
-            $table->dropColumn('kategori');
-        });
+        if (Schema::hasColumn('beritas', 'kategori')) {
+            Schema::table('beritas', function (Blueprint $table) {
+                $table->dropColumn('kategori');
+            });
+        }
     }
 };
