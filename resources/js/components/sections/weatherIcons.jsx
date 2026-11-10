@@ -57,7 +57,7 @@ export function getWeatherSvgString(condition = '', size = 28) {
 export function WeatherIcon({ condition = '', className = 'w-8 h-8', size = 32 }) {
     return (
         <span className={`inline-flex items-center justify-center ${className}`}>
-            <img src={getWeatherIconUrl(condition)} alt={condition || 'Ikon cuaca'} width={size} height={size} className="h-full w-full object-contain" loading="lazy" />
+            <img src={getWeatherIconUrl(condition)} alt={condition || 'Ikon cuaca'} width={size} height={size} className="h-full w-full object-contain" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = getWeatherIconUrl('Cerah Berawan'); }} />
         </span>
     );
 }

@@ -275,7 +275,7 @@ html {
 .animate-marquee {
     display: flex;
     width: max-content;
-    animation: marquee 30s linear infinite;
+    animation: marquee 120s linear infinite;
 }
 
 /* Aviation station marker */

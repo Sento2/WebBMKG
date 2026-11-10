@@ -277,7 +277,6 @@ export default function CuacaMaritimSection() {
         setSelectedLocationId(code);
         setSelectedIndex(0);
         setDetailOpen(true);
-        setSidebarOpen(false);
         const location = locations.find((item) => item.code === code);
         if (location?.coordinates && mapRef.current) {
             mapRef.current.setView([location.coordinates[1], location.coordinates[0]], 10, { animate: true });

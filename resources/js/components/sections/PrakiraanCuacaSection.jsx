@@ -37,7 +37,7 @@ const REGIONS_DATA = [
         id: 'palu-selatan',
         kabupaten: 'Kota Palu',
         kecamatan: 'Palu Selatan',
-        desa: 'Birobuli Utara (Bandara Mutiara)',
+        desa: 'Birobuli Utara',
         adm4: '72.71.03.1002',
         lat: -0.918636,
         lon: 119.898114,
@@ -198,6 +198,10 @@ const REGIONS_DATA = [
 const DEFAULT_CENTER = [-0.8917, 119.8707];
 const DEFAULT_ZOOM = 10;
 
+function cleanRegionName(name) {
+    return String(name || '').replace(/\s*\(Bandara Mutiara\)/i, '').trim();
+}
+
 const WEATHER_GUIDE_ITEMS = [
     { label: 'CERAH', condition: 'Cerah' },
     { label: 'CERAH BERAWAN', condition: 'Cerah Berawan' },
@@ -249,7 +253,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     const [selectedRegionId, setSelectedRegionId] = useState(null);
     const [activeLayer, setActiveLayer] = useState('cuaca'); // 'cuaca' | 'suhu' | 'angin'
     const [forecastData, setForecastData] = useState([]);
-    const [regions, setRegions] = useState(REGIONS_DATA.filter((region) => region.kabupaten === 'Kota Palu'));
+    const [regions, setRegions] = useState(REGIONS_DATA);
     const [forecastByRegion, setForecastByRegion] = useState({});
     const [bmkgLocations, setBmkgLocations] = useState({});
     const [timelineIndex, setTimelineIndex] = useState(null);
@@ -271,6 +275,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                 if (Array.isArray(payload?.data) && payload.data.length > 0) {
                     setRegions(payload.data.map((region) => ({
                         ...region,
+                        desa: cleanRegionName(region.desa),
                         id: region.adm4,
                         kabupaten: 'Kota Palu',
                         lat: 0,
@@ -528,7 +533,6 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
 
         markersGroup.clearLayers();
 
-        const markerStep = mapZoom <= 9 ? 4 : mapZoom <= 11 ? 2 : 1;
         const clusteredRegionIds = new Set();
 
         if (activeLayer === 'cuaca' && mapZoom <= 9) {
@@ -565,7 +569,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
             });
         }
 
-        const visibleMarkerRegions = regions.filter((region, index) => !clusteredRegionIds.has(region.id) && ((selectedRegionId && region.id === selectedRegion.id) || index % markerStep === 0));
+        const visibleMarkerRegions = regions.filter((region) => !clusteredRegionIds.has(region.id) || (selectedRegionId && region.id === selectedRegion.id));
 
         visibleMarkerRegions.forEach((region) => {
             const isSelected = Boolean(selectedRegionId) && region.id === selectedRegion.id;
@@ -573,7 +577,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
             // Hitung nilai dinamis untuk variasi alami antar wilayah
             const regionForecast = forecastByRegion[region.adm4]?.[detailIndex] || currentForecast;
             const location = bmkgLocations[region.adm4];
-            const regionName = location?.desa || region.desa;
+            const regionName = cleanRegionName(location?.desa || region.desa);
             const regionKecamatan = location?.kecamatan || region.kecamatan;
             const temp = regionForecast.temperature;
             const condition = regionForecast.condition;
@@ -815,7 +819,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                             {visibleRegions.map((region) => {
                                 const regionForecast = forecastByRegion[region.adm4]?.[timelineIndex] || forecastData[0];
                                 const location = bmkgLocations[region.adm4];
-                                const regionName = location?.desa || region.desa;
+                                const regionName = cleanRegionName(location?.desa || region.desa);
 
                                 return <button
                                     key={region.id}
