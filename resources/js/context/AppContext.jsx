@@ -5,7 +5,7 @@ const AppContext = createContext();
 
 export function AppProvider({ children }) {
     const initialPath = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/';
-    const [activeTab, setActiveTab] = useState(initialPath === '/publikasi' || initialPath.startsWith('/publikasi/') ? 'berita' : 'beranda'); // 'beranda', 'cuaca', 'penerbangan', 'maritim', 'satelit', 'peringatan', 'berita', 'ptsp', 'kritik', 'profil'
+    const [activeTab, setActiveTab] = useState(initialPath === '/publikasi' || initialPath.startsWith('/publikasi/') ? 'berita' : initialPath === '/profil' ? 'profil' : 'beranda'); // 'beranda', 'cuaca', 'penerbangan', 'maritim', 'satelit', 'peringatan', 'berita', 'ptsp', 'kritik', 'profil'
     const [profil, setProfil] = useState(null);
     const [berandaData, setBerandaData] = useState(null);
     const [cuacaPenerbangan, setCuacaPenerbangan] = useState([]);
@@ -87,6 +87,12 @@ export function AppProvider({ children }) {
                 return;
             }
 
+            if (path === '/profil') {
+                setActiveTab('profil');
+                setSelectedBerita(null);
+                return;
+            }
+
             if (path === '/') {
                 setActiveTab('beranda');
                 setSelectedBerita(null);
@@ -105,7 +111,9 @@ export function AppProvider({ children }) {
     const navigateTo = (tab) => {
         if (tab === 'berita') {
             window.history.pushState({}, '', '/publikasi');
-        } else if (window.location.pathname.startsWith('/publikasi')) {
+        } else if (tab === 'profil') {
+            window.history.pushState({}, '', '/profil');
+        } else if (window.location.pathname.startsWith('/publikasi') || window.location.pathname === '/profil') {
             window.history.pushState({}, '', '/');
         }
 

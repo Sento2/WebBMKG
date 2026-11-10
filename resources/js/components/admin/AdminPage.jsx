@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, CheckCircle2, ClipboardList, CloudSun, FileSpreadsheet, FileText, LayoutDashboard, LogOut, Menu, MessageSquareText, TriangleAlert, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ClipboardList, CloudSun, FileSpreadsheet, FileText, LayoutDashboard, LogOut, Menu, MessageSquareText, Network, TriangleAlert, UserRound, X } from 'lucide-react';
 import AdminBeritaPanel from '../sections/AdminBeritaPanel';
 import AdminFeedbackPanel from './AdminFeedbackPanel';
 import AdminGoogleFormPanel from './AdminGoogleFormPanel';
 import AdminPtspPanel from './AdminPtspPanel';
 import AdminErrorBoundary from './AdminErrorBoundary';
+import AdminStrukturOrganisasiPanel from './AdminStrukturOrganisasiPanel';
 import { checkAdminAuth, clearAdminSession, fetchAdminDashboard, fetchAdminGformInbox, loginAdmin } from '../../services/api';
 import { isGformMode } from '../../config/ptsp';
 import { AdminSessionSkeleton, Skeleton } from '../layout/LoadingSkeleton';
@@ -17,11 +18,12 @@ const nav = [
     { key: 'masukan', label: 'Kritik & Masukan', icon: MessageSquareText },
     { key: 'peringatan', label: 'Peringatan Dini', icon: TriangleAlert },
     { key: 'profil', label: 'Profil Stasiun', icon: UserRound },
+    { key: 'struktur-organisasi', label: 'Struktur Organisasi', icon: Network },
 ];
 
 // Sembunyikan sementara modul yang masih dalam tahap pengembangan dari sidebar.
 // Modul dan route tetap dipertahankan agar bisa diaktifkan kembali nanti.
-const visibleNav = nav.filter((item) => !['peringatan', 'profil'].includes(item.key) && !(isGformMode && item.key === 'ptsp'));
+const visibleNav = nav.filter((item) => !['peringatan'].includes(item.key) && !(isGformMode && item.key === 'ptsp'));
 
 const statCards = [
     { key: 'total_berita', label: 'Total publikasi', caption: 'Seluruh artikel', icon: FileText, color: 'blue' },
@@ -142,7 +144,8 @@ export default function AdminPage() {
                     {active === 'ptsp' && <AdminPtspPanel token={token} />}
                     {active === 'masukan' && <AdminFeedbackPanel token={token} />}
                     {active === 'ptsp-gform' && <AdminGoogleFormPanel token={token} />}
-                    {active !== 'publikasi' && active !== 'dashboard' && active !== 'ptsp' && active !== 'masukan' && active !== 'ptsp-gform' && <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm"><div className="flex size-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><CurrentIcon className="size-6" /></div><h2 className="mt-6 text-2xl font-black">{current.label}</h2><p className="mt-2 max-w-xl text-slate-500">Modul ini terhubung dengan API admin dan siap digunakan untuk mengelola data {current.label.toLowerCase()}.</p><div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-5 text-sm text-blue-800">Fitur pengelolaan {current.label.toLowerCase()} dapat dikembangkan lebih lanjut pada panel ini.</div></div>}</AdminErrorBoundary>
+                    {active === 'struktur-organisasi' && <AdminStrukturOrganisasiPanel token={token} />}
+                    {active !== 'publikasi' && active !== 'dashboard' && active !== 'ptsp' && active !== 'masukan' && active !== 'ptsp-gform' && active !== 'struktur-organisasi' && <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-sm"><div className="flex size-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600"><CurrentIcon className="size-6" /></div><h2 className="mt-6 text-2xl font-black">{current.label}</h2><p className="mt-2 max-w-xl text-slate-500">Modul ini terhubung dengan API admin dan siap digunakan untuk mengelola data {current.label.toLowerCase()}.</p><div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-5 text-sm text-blue-800">Fitur pengelolaan {current.label.toLowerCase()} dapat dikembangkan lebih lanjut pada panel ini.</div></div>}</AdminErrorBoundary>
                 </div></div>
         </main>
     );

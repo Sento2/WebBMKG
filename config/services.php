@@ -153,7 +153,7 @@ return [
                 'gid' => env('GOOGLE_PTSP_GID_DATA_AKADEMIK'),
             ],
             'klimatologi' => [
-                'label' => 'Klimatologi',
+                'label' => 'Klaim Asuransi',
                 'form_env' => 'VITE_PTSP_LINK_KLIMATOLOGI',
                 'sheet_env' => 'VITE_PTSP_SHEET_TAB_KLIMATOLOGI',
                 'gid_env' => 'GOOGLE_PTSP_GID_KLIMATOLOGI',

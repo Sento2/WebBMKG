@@ -8,6 +8,7 @@ use App\Http\Controllers\AdminKritikMasukanController;
 use App\Http\Controllers\AdminLayananDataBmkgController;
 use App\Http\Controllers\AdminLayananDataKategoriController;
 use App\Http\Controllers\AdminProfilController;
+use App\Http\Controllers\AdminStrukturOrganisasiController;
 use App\Http\Controllers\AdminSystemHealthController;
 use App\Http\Controllers\AdminUploadController;
 use App\Http\Controllers\AviationImageryController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\PeringatanDiniController;
 use App\Http\Controllers\PrakiraanCuacaController;
 use App\Http\Controllers\ProfilController;
 use App\Http\Controllers\PublicBeritaController;
+use App\Http\Controllers\StrukturOrganisasiController;
 use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +35,7 @@ Route::get('/cuaca-penerbangan/official', [LayananKhususController::class, 'avia
 Route::get('/aviation/citra/{product}', [AviationImageryController::class, 'show'])->whereIn('product', ['satelit', 'radar'])->name('api.aviation.citra');
 Route::get('/cuaca-maritim', [LayananKhususController::class, 'maritim'])->name('api.cuaca-maritim');
 Route::get('/profil', [ProfilController::class, 'index'])->name('api.profil');
+Route::get('/struktur-organisasi', [StrukturOrganisasiController::class, 'index'])->name('api.struktur-organisasi');
 Route::get('/prakiraan-cuaca-map', [PrakiraanCuacaController::class, 'map'])->name('api.prakiraan-cuaca-map');
 Route::get('/prakiraan-cuaca-regions', [PrakiraanCuacaController::class, 'regions'])->name('api.prakiraan-cuaca-regions');
 Route::get('/citra-satelit', [CitraSatelitController::class, 'index'])->name('api.citra-satelit');
@@ -84,6 +87,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Manajemen Profil
         Route::patch('/profil', [AdminProfilController::class, 'update'])->name('profil.update');
+
+        Route::prefix('struktur-organisasi')->name('struktur-organisasi.')->middleware('throttle:admin-structure')->group(function () {
+            Route::get('/', [AdminStrukturOrganisasiController::class, 'index'])->name('index');
+            Route::post('/', [AdminStrukturOrganisasiController::class, 'store'])->name('store');
+            Route::patch('/reorder', [AdminStrukturOrganisasiController::class, 'reorder'])->name('reorder');
+            Route::put('/{id}', [AdminStrukturOrganisasiController::class, 'update'])->whereNumber('id')->name('update');
+            Route::delete('/{id}', [AdminStrukturOrganisasiController::class, 'destroy'])->whereNumber('id')->name('destroy');
+        });
 
         // Manajemen Berita
         Route::get('/berita', [AdminBeritaController::class, 'index'])->name('berita.index');

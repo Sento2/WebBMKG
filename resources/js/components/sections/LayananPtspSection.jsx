@@ -27,7 +27,7 @@ import { isGformMode, isKritikGformMode, kritikConfig, ptspConfig } from '../../
 
 const layananCards = [
     { title: 'Data Akademik', description: 'Untuk kebutuhan studi dan penelitian mahasiswa.', price: 'Rp 0', unit: '/ PENGAJUAN', icon: GraduationCap, tone: 'blue' },
-    { title: 'Klimatologi', description: 'Data dukung resmi untuk proses klaim asuransi.', price: 'Rp 175rb', unit: '/ LOKASI / HARI', icon: ShieldCheck, tone: 'indigo' },
+    { title: 'Klaim Asuransi', description: 'Data dukung resmi untuk proses klaim asuransi.', price: 'Rp 175rb', unit: '/ LOKASI / HARI', icon: ShieldCheck, tone: 'indigo' },
     { title: 'Cuaca Pelayaran', description: 'Keselamatan rute pelayaran kapal komersial.', price: 'Rp 250rb', unit: '/ RUTE / HARI', icon: Sailboat, tone: 'cyan' },
     { title: 'Cuaca Pelabuhan', description: 'Dukungan operasional bongkar muat logistik.', price: 'Rp 225rb', unit: '/ LOKASI / HARI', icon: Anchor, tone: 'sky' },
     { title: 'Analisis Hujan', description: 'Buku publikasi data dan analisis iklim bulanan.', price: 'Rp 65rb', unit: '/ BUKU', icon: BarChart3, tone: 'violet' },

@@ -297,6 +297,13 @@ export async function fetchProfil() {
     }
 }
 
+export async function fetchStrukturOrganisasi() {
+    const res = await fetch(`${API_BASE}/struktur-organisasi`, { headers: { Accept: 'application/json' } });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Gagal memuat struktur organisasi');
+    return json.data || [];
+}
+
 export async function fetchCuacaPenerbangan() {
     try {
         const res = await fetch(`${API_BASE}/cuaca-penerbangan`);
@@ -564,6 +571,40 @@ export async function fetchAdminDashboard(token) {
     });
     if (!res.ok) throw new Error('Akses ditolak atau token tidak valid');
     return await res.json();
+}
+
+async function strukturAdminRequest(token, url, options = {}) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/struktur-organisasi${url}`, {
+        ...options,
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, ...(options.headers || {}) },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const validation = json.errors ? Object.values(json.errors).flat().join(' ') : '';
+        const error = new Error(validation || json.message || 'Gagal memproses struktur organisasi');
+        error.status = res.status;
+        error.errors = json.errors || {};
+        throw error;
+    }
+    return json;
+}
+
+export async function fetchAdminStrukturOrganisasi(token) {
+    return strukturAdminRequest(token, '/');
+}
+
+export async function saveAdminStrukturOrganisasi(token, payload, id = null) {
+    if (id && payload instanceof FormData) payload.append('_method', 'PUT');
+    return strukturAdminRequest(token, id ? `/${id}` : '/', { method: 'POST', body: payload });
+}
+
+export async function deleteAdminStrukturOrganisasi(token, id, moveChildrenTo = null) {
+    const query = moveChildrenTo ? `?move_children_to=${encodeURIComponent(moveChildrenTo)}` : '';
+    return strukturAdminRequest(token, `/${id}${query}`, { method: 'DELETE' });
+}
+
+export async function reorderAdminStrukturOrganisasi(token, items) {
+    return strukturAdminRequest(token, '/reorder', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }) });
 }
 
 export async function fetchAdminPtsp(token) {

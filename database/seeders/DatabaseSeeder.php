@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminUserSeeder::class,
             ProfilSeeder::class,
+            StrukturOrganisasiSeeder::class,
             DummyDataSeeder::class,
         ]);
     }

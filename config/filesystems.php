@@ -17,6 +17,8 @@ return [
 
     'publikasi_disk' => env('PUBLIKASI_DISK', 'public'),
 
+    'struktur_disk' => env('STRUKTUR_DISK', 'public'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

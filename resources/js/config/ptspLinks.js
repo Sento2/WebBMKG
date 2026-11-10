@@ -1,6 +1,6 @@
 export const PTSP_SERVICE_DEFINITIONS = [
     { key: 'data-akademik', title: 'Data Akademik', specialEnv: 'VITE_PTSP_LINK_DATA_AKADEMIK', sheetEnv: 'VITE_PTSP_SHEET_TAB_DATA_AKADEMIK', gidEnv: 'GOOGLE_PTSP_GID_DATA_AKADEMIK' },
-    { key: 'klimatologi', title: 'Klimatologi', specialEnv: 'VITE_PTSP_LINK_KLIMATOLOGI', sheetEnv: 'VITE_PTSP_SHEET_TAB_KLIMATOLOGI', gidEnv: 'GOOGLE_PTSP_GID_KLIMATOLOGI' },
+    { key: 'klimatologi', title: 'Klaim Asuransi', specialEnv: 'VITE_PTSP_LINK_KLIMATOLOGI', sheetEnv: 'VITE_PTSP_SHEET_TAB_KLIMATOLOGI', gidEnv: 'GOOGLE_PTSP_GID_KLIMATOLOGI' },
     { key: 'cuaca-pelayaran', title: 'Cuaca Pelayaran', specialEnv: 'VITE_PTSP_LINK_CUACA_PELAYARAN', sheetEnv: 'VITE_PTSP_SHEET_TAB_CUACA_PELAYARAN', gidEnv: 'GOOGLE_PTSP_GID_CUACA_PELAYARAN' },
     { key: 'cuaca-pelabuhan', title: 'Cuaca Pelabuhan', specialEnv: 'VITE_PTSP_LINK_CUACA_PELABUHAN', sheetEnv: 'VITE_PTSP_SHEET_TAB_CUACA_PELABUHAN', gidEnv: 'GOOGLE_PTSP_GID_CUACA_PELABUHAN' },
     { key: 'analisis-hujan', title: 'Analisis Hujan', specialEnv: 'VITE_PTSP_LINK_ANALISIS_HUJAN', sheetEnv: 'VITE_PTSP_SHEET_TAB_ANALISIS_HUJAN', gidEnv: 'GOOGLE_PTSP_GID_ANALISIS_HUJAN' },
