@@ -297,6 +297,19 @@ export async function fetchProfil() {
     }
 }
 
+export async function fetchAdminProfil(token) {
+    const res = await fetch(`${API_BASE}/profil`, {
+        headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+        },
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.message || 'Gagal memuat profil stasiun');
+
+    return json.data || {};
+}
+
 export async function fetchStrukturOrganisasi() {
     const res = await fetch(`${API_BASE}/struktur-organisasi`, { headers: { Accept: 'application/json' } });
     const json = await res.json();
@@ -778,8 +791,13 @@ export async function updateAdminProfil(token, data) {
         },
         body: JSON.stringify(data)
     });
-    if (!res.ok) throw new Error('Update profil gagal');
-    return await res.json();
+    const json = await res.json();
+    if (!res.ok) {
+        const firstValidationError = Object.values(json.errors || {}).flat()[0];
+        throw new Error(firstValidationError || json.message || 'Update profil gagal');
+    }
+
+    return json;
 }
 
 export async function uploadAdminImage(token, file) {

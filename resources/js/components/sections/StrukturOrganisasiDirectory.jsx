@@ -48,7 +48,7 @@ function buildSections(nodes) {
     const functionalPeople = people.filter((person) => categoryForNode(person) === 'jabatan_fungsional').map((person) => ({
         ...person,
         teamLeader: person.peran === 'ketua_tim',
-    }));
+    })).sort((first, second) => Number(second.teamLeader) - Number(first.teamLeader) || first.nama.localeCompare(second.nama, 'id'));
 
     const categories = [
         { key: 'structural', title: 'Jabatan Struktural', icon: Award, groups: structuralPeople.length > 0 ? [{ title: 'Jabatan Struktural', people: structuralPeople }] : [] },
@@ -115,7 +115,7 @@ export default function StrukturOrganisasiDirectory() {
     const { head, categories } = useMemo(() => buildSections(nodes), [nodes]);
     const unitOptions = Array.from(new Set(categories.flatMap((category) => category.groups.flatMap((group) => group.people.map((person) => person.unit).filter(Boolean))))).sort((first, second) => first.localeCompare(second, 'id'));
     const headVisible = head && !selectedUnit;
-    const hasVisibleCategory = categories.some((category) => category.groups.some((group) => !selectedUnit || selectedUnit === group.title));
+    const hasVisibleCategory = categories.some((category) => category.groups.some((group) => group.people.some((person) => !selectedUnit || person.unit === selectedUnit)));
 
     const load = () => {
         setLoading(true);

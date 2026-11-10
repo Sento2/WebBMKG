@@ -299,7 +299,19 @@ class StrukturOrganisasiService
         $build = function (?int $parentId) use (&$build, $nodes, $activeIds, $admin): array {
             return $nodes->filter(fn (StrukturOrganisasi $node): bool => ($node->parent_id === null ? null : (int) $node->parent_id) === $parentId
                 || ($parentId === null && $node->parent_id !== null && ! in_array((int) $node->parent_id, $activeIds, true)))
-                ->sortBy([['urutan', 'asc'], ['nama', 'asc']])->values()
+                ->sort(function (StrukturOrganisasi $first, StrukturOrganisasi $second): int {
+                    $categoryOrder = $this->categoryRank($first) <=> $this->categoryRank($second);
+                    if ($categoryOrder !== 0) {
+                        return $categoryOrder;
+                    }
+
+                    $leaderOrder = ($first->peran === 'ketua_tim' ? 0 : 1) <=> ($second->peran === 'ketua_tim' ? 0 : 1);
+                    if ($leaderOrder !== 0) {
+                        return $leaderOrder;
+                    }
+
+                    return strnatcasecmp($first->nama, $second->nama);
+                })->values()
                 ->map(function (StrukturOrganisasi $node) use (&$build, $admin): array {
                     $result = $admin ? $this->adminNode($node) : $this->publicNode($node);
                     $result['children'] = $build((int) $node->id);
@@ -309,6 +321,15 @@ class StrukturOrganisasiService
         };
 
         return $build(null);
+    }
+
+    private function categoryRank(StrukturOrganisasi $node): int
+    {
+        return match ($this->normalizeCategory($node->kategori, $node->jabatan)) {
+            'kepala_stasiun' => 0,
+            'kepala_tata_usaha' => 1,
+            default => 2,
+        };
     }
 
     /** @return array<string, mixed> */
