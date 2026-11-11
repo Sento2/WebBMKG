@@ -1,5 +1,168 @@
 @import 'tailwindcss';
 
+.weather-dropdown-desktop {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 200ms ease, transform 240ms cubic-bezier(.22, 1, .36, 1), visibility 200ms;
+}
+
+.weather-dropdown-desktop.is-open {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.weather-dropdown-mobile {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 240ms ease, opacity 200ms ease;
+}
+
+.weather-dropdown-mobile.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .weather-dropdown { transition: none; }
+}
+
+.publication-hero {
+    min-height: 540px;
+    touch-action: pan-y;
+}
+
+.publication-hero-visual {
+    opacity: 0;
+    z-index: 0;
+}
+
+.publication-hero-visual.is-active {
+    z-index: 2;
+    opacity: 1;
+    animation: publication-hero-dissolve 1600ms cubic-bezier(.4, 0, .2, 1) both;
+}
+
+.publication-hero-visual.is-previous {
+    z-index: 1;
+    opacity: 1;
+}
+
+.publication-hero-slide {
+    z-index: 3;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease;
+}
+
+.publication-hero-slide.is-active {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 1000ms ease 320ms;
+}
+
+.publication-hero-image {
+    transform: scale(1);
+}
+
+.publication-hero-visual.is-active .publication-hero-image {
+    animation: publication-hero-zoom-out var(--hero-slide-duration) linear both;
+}
+
+.publication-hero-visual.is-previous .publication-hero-image {
+    transform: var(--hero-outgoing-transform, scale(1));
+}
+
+.publication-hero-shade {
+    background: linear-gradient(90deg, rgb(15 23 42 / .86), rgb(12 74 110 / .52) 52%, rgb(15 23 42 / .12)),
+        linear-gradient(0deg, rgb(15 23 42 / .72), transparent 42%);
+}
+
+.publication-hero-enter {
+    transform: translateY(8px);
+    transition: transform 450ms ease;
+}
+
+.is-active .publication-hero-enter {
+    transform: translateY(0);
+    transition: transform 1100ms cubic-bezier(.22, 1, .36, 1) 320ms;
+}
+
+.is-active .publication-hero-title { transition-delay: 380ms; }
+.is-active .publication-hero-summary { transition-delay: 440ms; }
+.is-active a.publication-hero-enter { transition-delay: 500ms; }
+
+.publication-hero-title,
+.publication-hero-summary {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.publication-hero-title { -webkit-line-clamp: 4; }
+.publication-hero-summary { -webkit-line-clamp: 2; }
+
+.publication-hero-control {
+    display: flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(255 255 255 / .25);
+    border-radius: 50%;
+    background: rgb(15 23 42 / .2);
+    color: white;
+    transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.publication-hero-control:hover { background: rgb(255 255 255 / .15); border-color: #67e8f9; }
+.publication-hero-control:focus-visible { outline: 2px solid #67e8f9; outline-offset: 3px; }
+
+.publication-hero-progress { animation: publication-hero-progress var(--hero-slide-duration) linear both; }
+
+@keyframes publication-hero-dissolve {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes publication-hero-zoom-out {
+    from { transform: scale(1.08); }
+    to { transform: scale(1); }
+}
+
+@keyframes publication-hero-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+@media (min-width: 640px) {
+    .publication-hero { min-height: 520px; }
+    .publication-hero-title { -webkit-line-clamp: 3; }
+}
+
+@media (min-width: 1024px) {
+    .publication-hero { min-height: 480px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .publication-hero .publication-hero-visual,
+    .publication-hero .publication-hero-slide,
+    .publication-hero .publication-hero-image,
+    .publication-hero .publication-hero-enter {
+        transition: none;
+        transform: none;
+    }
+
+    .publication-hero .publication-hero-image,
+    .publication-hero .publication-hero-visual,
+    .publication-hero-progress { animation: none; }
+}
+
 .org-tree {
     display: flex;
     gap: 3rem;
@@ -890,12 +1053,6 @@ html {
     [role="dialog"] button {
         min-width: 44px;
         min-height: 44px;
-    }
-}
-
-@media (max-width: 360px) {
-    .hero-weather-metrics {
-        grid-template-columns: 1fr !important;
     }
 }
 

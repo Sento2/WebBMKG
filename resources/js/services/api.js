@@ -254,6 +254,31 @@ export async function fetchBerita(params = {}) {
     return json.data || [];
 }
 
+let heroPublicationsCache = null;
+let heroPublicationsCachedAt = 0;
+let heroPublicationsRequest = null;
+const HERO_PUBLICATIONS_CACHE_DURATION = 5 * 60 * 1000;
+
+export function getCachedHeroPublications() {
+    return heroPublicationsCache;
+}
+
+export function fetchHeroPublications() {
+    if (heroPublicationsCache !== null && Date.now() - heroPublicationsCachedAt < HERO_PUBLICATIONS_CACHE_DURATION) {
+        return Promise.resolve(heroPublicationsCache);
+    }
+
+    if (!heroPublicationsRequest) {
+        heroPublicationsRequest = fetchBerita().then((items) => {
+            heroPublicationsCache = items.slice(0, 4);
+            heroPublicationsCachedAt = Date.now();
+            return heroPublicationsCache;
+        }).finally(() => { heroPublicationsRequest = null; });
+    }
+
+    return heroPublicationsRequest;
+}
+
 export async function fetchBeritaDetail(slug) {
     const res = await fetch(`${API_BASE}/berita/${encodeURIComponent(slug)}`);
     if (!res.ok) throw new Error('Artikel tidak ditemukan');
@@ -277,12 +302,14 @@ export async function saveAdminBerita(token, payload, id = null) {
     });
     const json = await res.json();
     if (!res.ok) throw new Error(json.message || 'Gagal menyimpan publikasi');
+    heroPublicationsCachedAt = 0;
     return json.data;
 }
 
 export async function deleteAdminBerita(token, id) {
     const res = await fetch(`${API_BASE}/admin/berita/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
     if (!res.ok) throw new Error('Gagal menghapus publikasi');
+    heroPublicationsCachedAt = 0;
 }
 
 export async function fetchProfil() {

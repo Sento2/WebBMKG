@@ -4,6 +4,8 @@ import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import HeroWeather from './components/sections/HeroWeather';
+import HomeServiceHighlights from './components/sections/HomeServiceHighlights';
+import HeroPublicationSlider from './components/sections/HeroPublicationSlider';
 import PrakiraanCuacaSection from './components/sections/PrakiraanCuacaSection';
 import CuacaPenerbanganSection from './components/sections/CuacaPenerbanganSection';
 import CuacaMaritimSection from './components/sections/CuacaMaritimSection';
@@ -58,61 +60,13 @@ function MainContent() {
             <main className="min-h-screen">
             {activeTab === 'beranda' && (
                 <>
+                    <HeroPublicationSlider />
                     <Container>
                     <div className="pt-4 sm:pt-6 lg:pt-8">
                         <HeroWeather />
                     </div>
                     <PrakiraanCuacaSection showWeatherGuide={false} />
-                    {/* Secondary Highlight Preview on Beranda */}
-                        <div className="py-12 bg-white border-b border-slate-200">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                {/* Teaser Cuaca Penerbangan */}
-                                <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col justify-between">
-                                    <div>
-                                        <span className="text-[11px] uppercase tracking-wider text-indigo-300 font-bold block mb-1">
-                                            Aviation Weather Service
-                                        </span>
-                                        <h3 className="text-xl font-black mb-2">
-                                            Pengamatan Penerbangan Bandara Mutiara Palu
-                                        </h3>
-                                        <p className="text-xs text-slate-300 leading-relaxed">
-                                            Pantau kondisi angin runway, visibilitas horizontal, suhu/dewpoint, dan tekanan altimeter QNH secara berkala untuk keselamatan penerbangan.
-                                        </p>
-                                    </div>
-                                    <div className="pt-5 mt-4 border-t border-slate-800">
-                                        <button
-                                            onClick={() => setActiveTab('penerbangan')}
-                                            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition shadow"
-                                        >
-                                            Buka Dashboard METAR Penerbangan →
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Teaser Cuaca Maritim */}
-                                <div className="bg-gradient-to-br from-cyan-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-cyan-800/40 flex flex-col justify-between">
-                                    <div>
-                                        <span className="text-[11px] uppercase tracking-wider text-cyan-300 font-bold block mb-1">
-                                            Marine Meteorology
-                                        </span>
-                                        <h3 className="text-xl font-black mb-2">
-                                            Tinggi Gelombang Selat Makassar & Balikpapan
-                                        </h3>
-                                        <p className="text-xs text-slate-300 leading-relaxed">
-                                            Prakiraan kondisi gelombang perairan dan himbauan keselamatan pelayaran bagi armada nelayan, tongkang batubara, dan kapal ferry.
-                                        </p>
-                                    </div>
-                                    <div className="pt-5 mt-4 border-t border-cyan-800/40">
-                                        <button
-                                            onClick={() => setActiveTab('maritim')}
-                                            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-bold transition shadow"
-                                        >
-                                            Lihat Info Gelombang & Maritim →
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                    <HomeServiceHighlights />
                     </Container>
 
                     <BeritaSection />

@@ -252,8 +252,8 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     const [regions, setRegions] = useState(REGIONS_DATA.filter((region) => region.kabupaten === 'Kota Palu'));
     const [forecastByRegion, setForecastByRegion] = useState({});
     const [bmkgLocations, setBmkgLocations] = useState({});
-    const [timelineIndex, setTimelineIndex] = useState(null);
-    const [detailIndex, setDetailIndex] = useState(null);
+    const [timelineIndex, setTimelineIndex] = useState(0);
+    const [detailIndex, setDetailIndex] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
     const [loading, setLoading] = useState(true);
     const [showAiModal, setShowAiModal] = useState(false);
@@ -311,8 +311,8 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     const clearSelectedRegion = () => {
         setSelectedRegionId(null);
         setDetailOpen(false);
-        setTimelineIndex(null);
-        setDetailIndex(null);
+        setTimelineIndex(0);
+        setDetailIndex(0);
     };
 
     // Ambil Data Prakiraan dari API BMKG
@@ -437,31 +437,29 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
             }
 
             // Invalidate size agar full render
-            window.setTimeout(() => map.invalidateSize(), 200);
-            return { map, mapElement, isTouchDevice, updateTwoFingerPan };
+            const resizeTimer = window.setTimeout(() => map.invalidateSize(), 200);
+            return { map, mapElement, isTouchDevice, updateTwoFingerPan, resizeTimer };
         };
 
-        const initializedMap = initializeMap();
-        if (initializedMap) {
-            return () => {
+        let initializedMap = initializeMap();
+        const timer = initializedMap ? null : setInterval(() => {
+            initializedMap = initializeMap();
+            if (initializedMap) clearInterval(timer);
+        }, 60);
+
+        return () => {
+            clearInterval(timer);
+            if (initializedMap) {
+                window.clearTimeout(initializedMap.resizeTimer);
                 if (initializedMap.isTouchDevice && initializedMap.mapElement) {
                     initializedMap.mapElement.removeEventListener('touchstart', initializedMap.updateTwoFingerPan);
                     initializedMap.mapElement.removeEventListener('touchmove', initializedMap.updateTwoFingerPan);
                     initializedMap.mapElement.removeEventListener('touchend', initializedMap.updateTwoFingerPan);
                 }
-                mapRef.current?.remove();
-                mapRef.current = null;
-            };
-        }
-
-        const timer = setInterval(() => {
-            if (initializeMap()) clearInterval(timer);
-        }, 60);
-
-        return () => {
-            clearInterval(timer);
+            }
             mapRef.current?.remove();
             mapRef.current = null;
+            markersGroupRef.current = null;
         };
     }, []);
 
