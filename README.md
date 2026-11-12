@@ -5,12 +5,25 @@ Portal informasi **Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu**
 BMKG untuk wilayah Sulawesi Tengah, serta menyediakan panel admin untuk
 mengelola konten dan permohonan data.
 
+## Dokumentasi serah terima
+
+Mulai dari **[Dokumentasi Serah Terima WebBMKG](DOKUMENTASI-SERAH-TERIMA.md)**
+untuk panduan admin, instalasi, konfigurasi integrasi, sumber data, deployment,
+backup/pemulihan, troubleshooting, dan checklist penerimaan teknisi.
+Dokumentasi diperiksa pada **12 November 2026** terhadap kode `b172d50`.
+Identitas penanggung jawab dan konfigurasi server produksi ditandai untuk
+dilengkapi saat serah terima; password dan token diserahkan secara terpisah.
+
 ## Ringkasan fungsi
 
 Fitur utama aplikasi:
 
 - Beranda yang menggabungkan peringatan dini, berita terbaru, dan prakiraan
   cuaca hari ini.
+- Hero maksimal empat publikasi terbaru, autoplay 8 detik, transisi halus,
+  zoom-out gambar, dan cache frontend 5 menit untuk kunjungan kembali.
+- Dropdown Cuaca dengan hover di desktop/tap di mobile serta kartu layanan
+  penerbangan dan maritim.
 - Prakiraan cuaca per wilayah/kelurahan di Kota Palu.
 - Informasi cuaca penerbangan, termasuk laporan METAR, SPECI, dan TAF dari
   Aviation API BMKG.
@@ -26,29 +39,31 @@ Fitur utama aplikasi:
 
 ## Status modul admin
 
-Ringkasan dan sidebar admin hanya menampilkan modul yang siap digunakan:
+Sidebar admin pada versi yang diperiksa menyediakan:
 
 - **Publikasi** untuk mengelola berita.
-- **Kotak Masuk Permohonan** saat `VITE_PTSP_MODE=gform`, dengan data dari
-  Google Sheet.
-- **Permohonan PTSP (arsip)** saat mode internal, dengan data dari database.
+- **Kotak Masuk Permohonan**, dengan sumber Google Sheet yang perlu dikonfigurasi.
+- **Permohonan PTSP** saat mode internal, dengan data dari database. Menu ini
+  disembunyikan dari sidebar ketika mode `gform`.
 - **Kritik & Masukan** dengan sumber data Google Sheet saat
   `VITE_KRITIK_MODE=gform`.
+- **Profil Stasiun** untuk identitas, kontak, dan konten profil publik.
+- **Struktur Organisasi** untuk data pegawai, kategori, susunan, dan foto.
 
-Modul **Peringatan Dini** dan **Profil Stasiun** masih dipertahankan di kode
-untuk pengembangan berikutnya, tetapi sementara disembunyikan dari sidebar
-dan akses cepat admin. Data lama Kritik & Masukan dari database juga tidak
+Modul **Peringatan Dini** masih dipertahankan di kode, tetapi sementara
+disembunyikan dari sidebar admin. Data lama Kritik & Masukan dari database tidak
 ditampilkan pada panel baru; data tersebut tidak dihapus.
 
 ## Navigasi halaman publik
 
 | Menu | Komponen utama | Isi |
 | --- | --- | --- |
-| Beranda | `HeroWeather`, `BerandaService` | Ringkasan cuaca, indikator cuaca, peringatan, dan berita |
+| Beranda | `HeroPublicationSlider`, `HeroWeather`, `HomeServiceHighlights` | Publikasi terbaru, ringkasan cuaca, peringatan, dan akses layanan |
 | Prakiraan | `PrakiraanCuacaSection` | Peta lokasi, detail lokasi, timeline 24 jam, dan rincian per jam hingga 3 hari |
 | Penerbangan | `CuacaPenerbanganSection` | Peta stasiun, status operasional, METAR/SPECI/TAF, dan citra penerbangan |
 | Maritim | `CuacaMaritimSection` | Peta perairan/pelabuhan Sulawesi Tengah dan prakiraan maritim |
-| Publikasi | `BeritaSection`, `CitraSatelitSection`, `PeringatanKarhutlaSection` | Berita, citra satelit/radar, dan informasi karhutla |
+| Publikasi | `BeritaSection`, `BeritaDetail` | Daftar dan detail berita, kegiatan, edukasi |
+| Cuaca: satelit/karhutla | `CitraSatelitSection`, `PeringatanKarhutlaSection` | Citra satelit/radar dan informasi karhutla |
 | Layanan | `LayananPtspSection` | Permohonan data, kritik, masukan, dan status layanan |
 | Profil | `ProfilSection` | Informasi stasiun dan kontak publik |
 
@@ -81,7 +96,7 @@ ditampilkan pada panel baru; data tersebut tidak dihapus.
 | Frontend | React 19, Vite 8, Tailwind CSS 4 |
 | HTTP client | Laravel HTTP Client dan Guzzle |
 | Pengujian | Pest 5 |
-| Penyimpanan file | Laravel filesystem disk `local` |
+| Penyimpanan file | Disk `public` untuk gambar; `local` privat untuk dokumen PTSP dan backup |
 | Antrian/cache | Database secara default |
 
 Arsitektur aplikasinya adalah **single-page application (SPA)**:
@@ -209,7 +224,8 @@ Pada mode `internal`, alurnya adalah:
 6. Admin mengubah status secara berurutan:
    `menunggu -> diproses -> selesai`.
 7. Admin dapat mengunggah file balasan.
-8. Pengguna/admin yang berwenang dapat mengunduh dokumen asli dan balasan.
+8. Admin yang berwenang dapat mengunduh dokumen asli dan balasan melalui
+   endpoint admin. Jangan menganggap tersedia tautan unduh publik.
 
 Pada mode `gform`, admin mencari permohonan berdasarkan kunci stabil dari
 `Timestamp + Email`, bukan nomor baris tampilan. Admin dapat mengubah hanya
@@ -244,7 +260,9 @@ Label usia data memakai tanggal kalender WITA: `Hari ini`, `Kemarin`, atau
 4. Request berikutnya menyertakan token dan melewati middleware:
    `auth:sanctum`, `AdminOnly`, dan pencatatan aktivitas admin.
 5. Admin mengelola konten dan data operasional melalui endpoint `/api/admin/*`.
-6. Logout menghapus token aktif.
+6. Endpoint logout backend mencabut token aktif. Tombol **Keluar** pada
+   `AdminPage` saat ini hanya membersihkan sesi browser dan belum memanggil
+   endpoint tersebut; lihat catatan batasan pada dokumentasi serah terima.
 
 Pada mode Google Sheet, menu **Kotak Masuk Permohonan** dan **Kritik & Masukan**
 tetap hanya dapat dibuka setelah login admin. Link Google Sheet tidak
@@ -299,6 +317,10 @@ berability `admin`, kecuali endpoint login.
 | GET | `/admin/kritik-masukan/sheet` | Data Kritik & Masukan dari spreadsheet |
 | GET/PATCH | `/admin/kritik-masukan` | Endpoint database lama untuk kompatibilitas |
 | GET | `/admin/system/health` | Status integrasi dan sistem |
+| PATCH | `/admin/profil` | Memperbarui profil stasiun |
+| GET/POST | `/admin/struktur-organisasi` | Daftar dan tambah simpul |
+| PUT/DELETE | `/admin/struktur-organisasi/{id}` | Ubah/hapus simpul |
+| PATCH | `/admin/struktur-organisasi/reorder` | Perubahan urutan |
 
 Alias endpoint lama `/layanan-data-bmkg` tetap tersedia untuk kompatibilitas
 client yang belum diperbarui.
@@ -312,19 +334,17 @@ Prasyarat:
 - Node.js dan npm;
 - MySQL atau database lain yang didukung Laravel.
 
-Langkah umum:
+Langkah awal pada instalasi baru:
 
 ```bash
 composer install
-copy .env.example .env       # Windows
-# cp .env.example .env       # macOS/Linux
-php artisan key:generate
-php artisan migrate
-npm install
-npm run build
+composer check-platform-reqs
+npm ci
 ```
 
-Atur nilai database pada `.env`, terutama:
+Salin `.env.example` menjadi `.env` hanya bila belum ada (`Copy-Item` pada
+PowerShell atau `cp` pada Linux). Buat database kosong dan atur koneksi
+**sebelum** menjalankan migration, terutama:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -334,6 +354,21 @@ DB_DATABASE=webbmkg
 DB_USERNAME=root
 DB_PASSWORD=
 ```
+
+Kemudian jalankan:
+
+```bash
+php artisan key:generate --no-interaction
+php artisan migrate --no-interaction
+php artisan storage:link --no-interaction
+npm run build
+```
+
+Buat admin dengan `php artisan app:buat-admin` secara interaktif, kemudian
+buka path `/admin/login` pada domain aplikasi. Jangan generate ulang APP_KEY
+pada instalasi lama. Jangan menjalankan `DatabaseSeeder` di produksi karena
+memanggil akun uji dan data dummy. Untuk demo lokal hero, tersedia
+`php artisan db:seed --class=HeroPublicationSeeder --no-interaction`.
 
 Untuk integrasi penerbangan, isi token resmi:
 
@@ -352,7 +387,9 @@ composer run dev
 ```
 
 Perintah tersebut menjalankan server Laravel, worker queue, dan Vite secara
-bersamaan. Alternatifnya, jalankan proses secara terpisah:
+bersamaan, tetapi tidak menjalankan scheduler. Untuk jadwal lokal, gunakan
+terminal terpisah dengan `php artisan schedule:work --no-interaction`.
+Alternatifnya, jalankan proses pengembangan secara terpisah:
 
 ```bash
 php artisan serve
@@ -360,9 +397,16 @@ npm run dev
 php artisan queue:listen --tries=1
 ```
 
+Jika PowerShell memblokir `npm.ps1`, gunakan `npm.cmd run dev` atau
+`npm.cmd run build`. Server Laragon harus menunjuk ke folder `public`.
+
 ## Penjadwalan dan operasional
 
 Penjadwalan didefinisikan pada `routes/console.php`:
+
+**Jam jadwal berikut adalah UTC**, mengikuti `config/app.php`, bukan jam
+WITA yang terlihat di navbar. Pukul 01.00/02.00/03.00 UTC sama dengan
+09.00/10.00/11.00 WITA. Periksa melalui `php artisan schedule:list`.
 
 | Perintah | Jadwal |
 | --- | --- |
@@ -384,7 +428,14 @@ php artisan app:tarik-observasi-aviation
 ```
 
 Semua proses sinkronisasi memakai `withoutOverlapping` pada scheduler untuk
-mencegah dua proses yang sama berjalan bersamaan.
+mencegah dua proses yang sama berjalan bersamaan lewat scheduler. Command
+yang dipanggil manual tidak otomatis mendapatkan perlindungan ini.
+
+Backup database tidak mencakup gambar, dokumen unggahan, `.env`, atau Google
+Sheet. Ikuti [prosedur backup dan pemulihan](DOKUMENTASI-SERAH-TERIMA.md#9-backup-dan-pemulihan),
+termasuk catatan pemetaan konfigurasi binary `mysqldump` yang belum sesuai.
+Prosedur pembaruan dan rollback tersedia pada
+[panduan deployment](DOKUMENTASI-SERAH-TERIMA.md#8-deployment-dan-pembaruan).
 
 Perintah utilitas lain:
 
@@ -515,3 +566,16 @@ Jika Kritik & Masukan menampilkan pesan bahwa tab tidak ditemukan, periksa
 service account. Setelah mengubah `.env`, jalankan `php artisan config:clear`
 dan restart `npm run dev` atau jalankan `npm run build` agar variabel `VITE_*`
 terbaca ulang.
+
+### Hero atau tampilan belum berubah setelah pull
+
+Pastikan branch, commit, dan folder yang dilayani server sudah benar. Pull
+tidak otomatis membangun aset, menjalankan migration, atau menyinkronkan
+cuaca. Jalankan build setelah perubahan frontend; periksa Vite dan file
+`public/hot` bila masih menunjuk server development yang tidak aktif.
+
+Hero menggunakan empat publikasi terbit terbaru berdasarkan `published_at`.
+Cache memori frontend berlaku 5 menit; data lama tetap terlihat selama
+pengambilan ulang ketika hero dimuat kembali. Ini bukan polling otomatis.
+Reload penuh mengosongkan cache memori browser. Cache peta cuaca berbeda:
+gunakan `app:refresh-palu-weather-cache` untuk memperbaruinya.
