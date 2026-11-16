@@ -48,9 +48,35 @@ export default function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [cuacaDropdownOpen, setCuacaDropdownOpen] = useState(false);
     const mobileButton = useRef(null);
+    const dropdownCloseTimer = useRef(null);
+    const pendingWeatherFocus = useRef(null);
     const stationName = profil?.nama_lengkap || 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu';
     const stationParts = stationName.match(/^(Stasiun Meteorologi Kelas \S+)\s+(.+)$/);
     const isWeatherActive = weatherItems.some(({ tab }) => tab === activeTab);
+
+    useEffect(() => () => window.clearTimeout(dropdownCloseTimer.current), []);
+
+    useEffect(() => {
+        if (!cuacaDropdownOpen || !pendingWeatherFocus.current) return undefined;
+
+        let focusFrame;
+        const frame = window.requestAnimationFrame(() => {
+            focusFrame = window.requestAnimationFrame(() => {
+                pendingWeatherFocus.current?.querySelector('.weather-dropdown button')?.focus();
+                pendingWeatherFocus.current = null;
+            });
+        });
+
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.cancelAnimationFrame(focusFrame);
+        };
+    }, [cuacaDropdownOpen]);
+
+    const openWeatherDropdown = () => {
+        window.clearTimeout(dropdownCloseTimer.current);
+        setCuacaDropdownOpen(true);
+    };
 
     useEffect(() => {
         if (typeof document === 'undefined') return undefined;
@@ -62,6 +88,7 @@ export default function Navbar() {
     }, [mobileMenuOpen]);
 
     const navigateTo = (tab) => {
+        window.clearTimeout(dropdownCloseTimer.current);
         setActiveTab(tab);
         setMobileMenuOpen(false);
         setCuacaDropdownOpen(false);
@@ -75,25 +102,47 @@ export default function Navbar() {
             {[{ tab: 'beranda', label: 'Beranda' }, { tab: 'profil', label: 'Profil' }].map(({ tab, label }) => (
                 <button key={tab} type="button" onClick={() => navigateTo(tab)} className={navItemClass(activeTab === tab)} aria-current={activeTab === tab ? 'page' : undefined}>{label}</button>
             ))}
-            <div className="relative" onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setCuacaDropdownOpen(false);
+            <div className="relative" onPointerEnter={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') openWeatherDropdown();
+            }} onPointerLeave={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') {
+                    window.clearTimeout(dropdownCloseTimer.current);
+                    dropdownCloseTimer.current = window.setTimeout(() => setCuacaDropdownOpen(false), 200);
+                }
+            }} onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                    window.clearTimeout(dropdownCloseTimer.current);
+                    setCuacaDropdownOpen(false);
+                }
             }} onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' && event.target === event.currentTarget.querySelector('button')) {
+                    event.preventDefault();
+                    if (cuacaDropdownOpen) {
+                        event.currentTarget.querySelector('.weather-dropdown button')?.focus();
+                    } else {
+                        pendingWeatherFocus.current = event.currentTarget;
+                    }
+                    openWeatherDropdown();
+                }
                 if (event.key === 'Escape') {
                     event.stopPropagation();
+                    pendingWeatherFocus.current = null;
                     setCuacaDropdownOpen(false);
                     event.currentTarget.querySelector('button').focus();
                 }
             }}>
-                <button type="button" onClick={() => setCuacaDropdownOpen(!cuacaDropdownOpen)} className={`${navItemClass(isWeatherActive)} ${isMobile ? 'w-full justify-between' : ''}`} aria-expanded={cuacaDropdownOpen} aria-controls={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'}>
+                <button type="button" onClick={() => { window.clearTimeout(dropdownCloseTimer.current); setCuacaDropdownOpen(!cuacaDropdownOpen); }} className={`${navItemClass(isWeatherActive || cuacaDropdownOpen)} ${isMobile ? 'w-full justify-between' : ''}`} aria-expanded={cuacaDropdownOpen} aria-controls={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'}>
                     Cuaca<ChevronDown className={`size-3.5 transition-transform ${cuacaDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
-                {cuacaDropdownOpen && (
-                    <div id={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'} className={isMobile ? 'mt-1 space-y-1 border-l border-slate-200 pl-3' : 'absolute left-0 top-full z-50 mt-2 w-60 rounded-xl border border-slate-200 bg-white p-2 shadow-lg'}>
+                <div id={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'} aria-hidden={!cuacaDropdownOpen} inert={!cuacaDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-64 pt-2'} ${cuacaDropdownOpen ? 'is-open' : ''}`}>
+                    <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
+                    <div className={isMobile ? 'mt-1 space-y-1 border-l border-blue-100 pl-3' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
                         {weatherItems.map(({ tab, label, icon: Icon }) => (
                             <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
                         ))}
                     </div>
-                )}
+                    </div>
+                </div>
             </div>
             {[{ tab: 'berita', label: 'Publikasi' }, { tab: 'ptsp', label: 'Layanan' }].map(({ tab, label }) => (
                 <button key={tab} type="button" onClick={() => navigateTo(tab)} className={navItemClass(activeTab === tab)} aria-current={activeTab === tab ? 'page' : undefined}>{label}</button>
