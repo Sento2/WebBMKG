@@ -56,7 +56,7 @@ flowchart LR
     Command --> Cache[Cache prakiraan]
 ```
 
-Versi yang diperiksa: Laravel **13.29.0**, Sanctum **4.3.3**, Pest **5.1.3**; frontend menggunakan React **19**, Vite **8**, Tailwind CSS **4**. Gunakan `composer.lock` dan `package-lock.json` untuk versi tepat. Lingkungan pengembangan proyek menggunakan PHP 8.5. Jangan menentukan kebutuhan seluruh dependency hanya dari batas PHP di `composer.json`; periksa dengan `composer check-platform-reqs`.
+Versi yang diperiksa: Laravel **12.72.0**, Sanctum **4.4.0**, Pest **4.7.8**; frontend menggunakan React **19**, Vite **8**, Tailwind CSS **4**. Runtime memakai Symfony **7.4.x**, DomCrawler **7.4.22**, dan Guzzle **7.16.1** agar kompatibel dengan PHP 8.3. Gunakan `composer.lock` dan `package-lock.json` untuk versi tepat. Lingkungan pengembangan yang diverifikasi menggunakan PHP **8.3.36**. Jangan menentukan kebutuhan seluruh dependency hanya dari batas PHP di `composer.json`; periksa dengan `composer check-platform-reqs`.
 
 | Lokasi kode | Fungsi |
 | --- | --- |
@@ -170,7 +170,7 @@ Panduan ini belum menyertakan screenshot admin. Saat pelatihan, ambil screenshot
 
 ## 4. Instalasi lokal
 
-Gunakan PHP 8.5, Composer, Node.js/npm yang kompatibel dengan dependency terkunci, Git, dan MySQL/MariaDB yang disiapkan teknisi. Catat versi aktual saat serah terima dengan `php -v`, `composer --version`, `node --version`, dan `npm --version`. Gunakan `composer check-platform-reqs` untuk memeriksa ekstensi PHP; tes memakai SQLite sehingga memerlukan `pdo_sqlite`.
+Gunakan PHP 8.3, Composer, Node.js/npm yang kompatibel dengan dependency terkunci, Git, dan MySQL/MariaDB yang disiapkan teknisi. Catat versi aktual saat serah terima dengan `php -v`, `composer --version`, `node --version`, dan `npm --version`. Gunakan `composer check-platform-reqs` untuk memeriksa ekstensi PHP; tes memakai SQLite sehingga memerlukan `pdo_sqlite`.
 
 1. Clone repository dari alamat yang diberikan BMKG. Masuk direktori yang berisi `artisan`, `composer.json`, dan `package.json`.
 2. Instal dependency:
@@ -179,6 +179,7 @@ Gunakan PHP 8.5, Composer, Node.js/npm yang kompatibel dengan dependency terkunc
    composer install
    npm ci
    composer check-platform-reqs
+   php artisan about --no-interaction
    ```
 
 3. Hanya pada instalasi baru yang belum memiliki `.env`, salin `.env.example` menjadi `.env`. Di PowerShell: `Copy-Item .env.example .env`. Jangan menimpa `.env` instalasi yang sudah berjalan.
@@ -194,6 +195,14 @@ Gunakan PHP 8.5, Composer, Node.js/npm yang kompatibel dengan dependency terkunc
 6. Buat admin memakai `php artisan app:buat-admin` secara interaktif. Isi profil lewat admin. Jangan menjalankan seeder keseluruhan pada produksi: `DatabaseSeeder` memanggil data dummy dan akun uji.
 7. Jalankan `composer run dev`. Proses ini menjalankan server, queue listener, dan Vite, **tidak menjalankan scheduler**. Di terminal terpisah jalankan `php artisan schedule:work --no-interaction` jika ingin jadwal berjalan selama pengembangan.
 8. Buka alamat yang dicetak server atau virtual host Laragon yang telah diarahkan ke folder `public`. Periksa login, profil, dan unggahan gambar.
+
+9. Jalankan verifikasi otomatis setelah instalasi:
+
+   ```sh
+   php artisan test --compact
+   npm run test:ptsp
+   npm run build
+   ```
 
 Di PowerShell, bila `npm.ps1` diblokir, gunakan `npm.cmd ci`, `npm.cmd run dev`, dan `npm.cmd run build`.
 

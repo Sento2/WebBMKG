@@ -90,12 +90,12 @@ ditampilkan pada panel baru; data tersebut tidak dihapus.
 
 | Bagian | Teknologi |
 | --- | --- |
-| Backend/API | Laravel 13, PHP 8.5 |
+| Backend/API | Laravel 12, PHP 8.3 |
 | Database | MySQL (dapat dikonfigurasi melalui `.env`) |
 | Autentikasi admin | Laravel Sanctum dengan token abilities |
 | Frontend | React 19, Vite 8, Tailwind CSS 4 |
 | HTTP client | Laravel HTTP Client dan Guzzle |
-| Pengujian | Pest 5 |
+| Pengujian | Pest 4 |
 | Penyimpanan file | Disk `public` untuk gambar; `local` privat untuk dokumen PTSP dan backup |
 | Antrian/cache | Database secara default |
 
@@ -329,7 +329,7 @@ client yang belum diperbarui.
 
 Prasyarat:
 
-- PHP 8.5 atau kompatibel dengan constraint proyek;
+- PHP 8.3 atau kompatibel dengan constraint proyek;
 - Composer;
 - Node.js dan npm;
 - MySQL atau database lain yang didukung Laravel.
@@ -341,6 +341,11 @@ composer install
 composer check-platform-reqs
 npm ci
 ```
+
+Pastikan `php -v` menunjukkan PHP 8.3 sebelum menjalankan Composer. Pada
+Laragon, pilih folder PHP 8.3 melalui menu **PHP > Version**, lalu restart
+Apache dan terminal. PHP 8.3 harus memuat ekstensi `pdo_mysql`; pengujian juga
+memerlukan `pdo_sqlite`.
 
 Salin `.env.example` menjadi `.env` hanya bila belum ada (`Copy-Item` pada
 PowerShell atau `cp` pada Linux). Buat database kosong dan atur koneksi
@@ -362,6 +367,14 @@ php artisan key:generate --no-interaction
 php artisan migrate --no-interaction
 php artisan storage:link --no-interaction
 npm run build
+```
+
+Verifikasi setelah instalasi:
+
+```bash
+php artisan about --no-interaction
+php artisan test --compact
+npm run test:ptsp
 ```
 
 Buat admin dengan `php artisan app:buat-admin` secara interaktif, kemudian

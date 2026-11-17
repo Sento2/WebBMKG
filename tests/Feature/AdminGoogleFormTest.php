@@ -1,7 +1,7 @@
 <?php
 
+use App\Models\AdminActivityLog;
 use App\Models\User;
-use AppModels\AdminActivityLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
@@ -9,10 +9,38 @@ use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
+const TEST_GOOGLE_PRIVATE_KEY = <<<'PEM'
+-----BEGIN RSA PRIVATE KEY-----
+MIIEpAIBAAKCAQEA4b5r4bOoda3lGoIpl2L37izfv3LJ3fwj1KifF669qpoqcrNf
+kT7ueykmtoPgcP1i2KRTCXzv2fXoZXNBaeIwGCwVKzoVUX86gPPvZrxYHbZYahTw
+zsdGmJiXxoE/PJms2kme1rZyERr/9qgAcai4BZafKlsvyz5dzmzcqbj3itN19AiP
+thXJAuz97zri5r/LoL6C6/CBE//aXkikZ25QwTedi11NnpztxJDxES2gbUKs7QLm
+V9+h21DNI1JXcnnN0klmzuyV0K7r0DGClQZOeYjj2FxrjqYTYGx5SuykA3ru8U3E
+P0wpYlysnzzgf5qohcQxdsQA6Gi9sqSpGkPJgQIDAQABAoIBAAdcSv52mgwvPbh/
+7Lz+yTx6+lcu1hnuuBjdoCVYqV7EDNUFV/z/hy1dHcHm+iUY//V2Iy58pEHwOJIB
+QG1kRoLtQgnxKIOKIVVVztUj2EAsw0R/NwxY90pvtEgwy+ftD1OlQaB43a6E2bp4
+Rx5tnMVy4DD0fPIUsCCUUFwY17pvI7hW1PqK5G03v6i8D1+OS8NHLqi3liZGLuvz
+7aDzLAKKZDOvcxk4CAi3P1OWQGfaoz+gYvvJzg6BnFeNzuo645q1+Yiv4FQdBW3M
+o7tA//1spz/zg8FBOCi5TfXGXMyGT2mlcTy5ChrWLzVReacUYoNpda7RhS1Cy9QJ
+KAo50IkCgYEA/AFfI5l0GgUg6whwYgE2zLTbVUliKGMKADHwyVHFQR3r0tcy2j9V
+XxkjNSaln4muEaeSgNHv0vGdC3DbMbvA849JVkCY0JyRS4+ftOKuGX0hE06tgQqP
+eirJYimP1/Qun35PbkZoWnSJYM7NY6X99wmt+qe7HjK4DgjyD5CtlEkCgYEA5VJ7
+QsP6rzuX8fVOPen2ZVuEyFNDYcSVNYzYkoPEOxXSoP0i8a6pgmPu/o91RTzjFDVx
+wtefHF841DOfeqXtsJLtlgKPXphcwZA+emcYwg+STuKxmhUJJWnf7WKV43MQeinb
+eQJdroH4P9lHX26rjW8XcheI9BtrZoeKjBLtG3kCgYAkHFI0uLWBUQDRjQkFkiT3
+Gmdfhj9xiBeTxZQ6VOROG2qCcOHRkke6c9CuuhX7kXAHCZsdqHeUI5kcXZSbQMs6
+W2rn2CPNqNHNIQyCkATglCScLqcAGbJLkDwBO/FnwY64vhHFvIMRiydwXtHhmJSW
+xKVQiJ5wilYDdNay0kl9OQKBgQCHLoUcyXx4We/rIQj7dHTcMQPoNzUMaB7xD1MH
+o4dEsUuVvUMhJy4jgBd9lkGyC/9shUjHa+YOio9sf/XuDew835AQkvfC8pwTOp2p
++CZfF2DPAdFiHC5lELGBNVFYYBcBfLU081EYMuONd98cAZg9apRunDMOey9npFTm
+161QOQKBgQC6rbvUnn9W+PL2vs/XRKfJM8Ycg8VCjPO5atbNsDEcRYlAliSl7RQ+
+xGn5vE5+m2vmzjxzDjluaIs1gGRzeXt/ZXOiINCVoLBTcifZ1Vll+YstvZIDppRd
+NqOiUbDMXYynccGqJ7PDWevvLSMfAxNqCtzCleBMz0mIV3Bo7QrkVA==
+-----END RSA PRIVATE KEY-----
+PEM;
+
 beforeEach(function (): void {
-    $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-    openssl_pkey_export($key, $privateKey);
-    config()->set('services.google_sheets.credentials', json_encode(['client_email' => 'test-service-account@example.iam.gserviceaccount.com', 'private_key' => $privateKey], JSON_THROW_ON_ERROR));
+    config()->set('services.google_sheets.credentials', json_encode(['client_email' => 'test-service-account@example.iam.gserviceaccount.com', 'private_key' => TEST_GOOGLE_PRIVATE_KEY], JSON_THROW_ON_ERROR));
     config()->set('services.google_sheets.spreadsheet_id', 'test-spreadsheet');
     config()->set('services.google_sheets.services', ['data-akademik' => ['label' => 'Data Akademik', 'form_url' => '', 'sheet_url' => '', 'gid' => '123456789']]);
     config()->set('services.google_sheets.statuses', ['Baru', 'Diverifikasi', 'Billing dikirim', 'Lunas', 'Data dikirim', 'Ditolak']);
@@ -90,7 +118,7 @@ it('writes only the six allowed cells using RAW and fills billing date automatic
         $ranges = array_column($request->data()['data'] ?? [], 'range');
         $values = array_column($request->data()['data'] ?? [], 'values');
 
-        return $request->data('valueInputOption') === 'RAW'
+        return ($request->data()['valueInputOption'] ?? null) === 'RAW'
             && count($ranges) === 6
             && $ranges === ["'Form Data Akademik'!E2", "'Form Data Akademik'!F2", "'Form Data Akademik'!G2", "'Form Data Akademik'!H2", "'Form Data Akademik'!I2", "'Form Data Akademik'!J2"]
             && $values[2][0][0] === 'BILL-001'
@@ -120,6 +148,7 @@ it('rejects a non-admin and records activity without applicant data', function (
     fakeGoogleSheet([completeHeaders(), completeRow($timestamp)]);
     $admin = User::factory()->create(['is_admin' => true]);
     $token = $admin->createToken('test-admin', ['admin'])->plainTextToken;
+    $this->app['auth']->forgetGuards();
     $this->withToken($token)->getJson('/api/admin/gform/inbox')->assertOk();
     $activity = AdminActivityLog::query()->where('user_id', $admin->id)->latest('id')->first();
     expect($activity)->not->toBeNull()->and($activity->metadata)->not->toHaveKey('email')->and($activity->metadata)->not->toHaveKey('nama');

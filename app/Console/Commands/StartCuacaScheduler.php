@@ -2,14 +2,14 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('app:startup-cuaca {--sync-only : Hanya sinkronisasi awal tanpa menjalankan scheduler}')]
-#[Description('Sinkronkan data cuaca saat startup lalu jalankan scheduler')]
 class StartCuacaScheduler extends Command
 {
+    protected $signature = 'app:startup-cuaca {--sync-only : Hanya sinkronisasi awal tanpa menjalankan scheduler}';
+
+    protected $description = 'Sinkronkan data cuaca saat startup lalu jalankan scheduler';
+
     /**
      * @var array<int, string>
      */

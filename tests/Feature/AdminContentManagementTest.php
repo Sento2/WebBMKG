@@ -29,6 +29,7 @@ it('allows an admin to edit an existing news article', function () {
         ->putJson('/api/admin/berita/'.$berita->id, [
             'judul' => 'Judul Baru',
             'konten' => 'Konten baru',
+            'kategori' => 'berita',
             'status' => 'published',
         ])
         ->assertOk()

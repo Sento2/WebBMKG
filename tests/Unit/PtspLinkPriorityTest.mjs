@@ -10,7 +10,7 @@ test('resolves PTSP links as specific card, fallback, then empty', () => {
     assert.equal(specific.url, 'https://special.example/data');
     assert.equal(specific.sourceLabel, 'Khusus kartu');
 
-    const fallback = resolvePtspServiceLink('Klimatologi', {
+    const fallback = resolvePtspServiceLink('Klaim Asuransi', {
         VITE_PTSP_GFORM_URL: 'https://fallback.example/form',
     });
     assert.equal(fallback.url, 'https://fallback.example/form');
@@ -29,5 +29,5 @@ test('builds six independent service and sheet mappings', () => {
 
     assert.equal(config.serviceLinks.length, 6);
     assert.equal(config.serviceLinks.find((service) => service.title === 'Data Akademik').sheetSource, 'configured');
-    assert.equal(config.serviceLinks.find((service) => service.title === 'Klimatologi').sheetSource, 'empty');
+    assert.equal(config.serviceLinks.find((service) => service.title === 'Klaim Asuransi').sheetSource, 'empty');
 });

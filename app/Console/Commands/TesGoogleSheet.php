@@ -4,15 +4,15 @@ namespace App\Console\Commands;
 
 use App\Exceptions\GoogleSheetsException;
 use App\Services\GoogleSheetsService;
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Throwable;
 
-#[Signature('app:tes-google-sheet')]
-#[Description('Menguji akses read-only ke Google Sheet PTSP')]
 class TesGoogleSheet extends Command
 {
+    protected $signature = 'app:tes-google-sheet';
+
+    protected $description = 'Menguji akses read-only ke Google Sheet PTSP';
+
     public function handle(GoogleSheetsService $googleSheetsService): int
     {
         try {

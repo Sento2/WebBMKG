@@ -78,7 +78,7 @@ it('does not expose drafts publicly and keeps slugs unique', function () {
     $payload = ['judul' => 'Judul Sama', 'kategori' => 'berita', 'isi' => '<p>Isi</p>', 'status' => 'draft'];
 
     $this->withToken($token)->postJson('/api/admin/berita', $payload)->assertCreated();
-    $this->withToken($token)->postJson('/api/admin/berita', $payload + ['status' => 'published'])->assertCreated();
+    $this->withToken($token)->postJson('/api/admin/berita', array_replace($payload, ['status' => 'published']))->assertCreated();
 
     expect(Berita::orderBy('id')->pluck('slug')->all())->toBe(['judul-sama', 'judul-sama-2']);
     $this->getJson('/api/berita')->assertOk()->assertJsonCount(1, 'data');

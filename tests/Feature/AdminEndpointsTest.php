@@ -13,8 +13,8 @@ it('requires authentication for admin endpoints', function () {
     $this->getJson('/api/admin/dashboard')->assertUnauthorized();
 });
 
-it('does not expose an admin page through the public web fallback', function () {
-    $this->get('/admin')->assertNotFound();
+it('serves the admin SPA shell separately from the API fallback', function () {
+    $this->get('/admin')->assertOk()->assertViewIs('app');
 });
 
 it('allows an authenticated admin to access the dashboard', function () {

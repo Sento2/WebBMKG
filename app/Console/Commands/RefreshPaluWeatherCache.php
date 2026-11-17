@@ -3,14 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Services\PrakiraanCuacaService;
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('app:refresh-palu-weather-cache')]
-#[Description('Memperbarui cache prakiraan cuaca BMKG seluruh kelurahan Kota Palu')]
 class RefreshPaluWeatherCache extends Command
 {
+    protected $signature = 'app:refresh-palu-weather-cache';
+
+    protected $description = 'Memperbarui cache prakiraan cuaca BMKG seluruh kelurahan Kota Palu';
+
     public function handle(PrakiraanCuacaService $prakiraanCuacaService): int
     {
         $this->info('Memulai pembaruan cache prakiraan cuaca Kota Palu...');

@@ -300,6 +300,11 @@ class StrukturOrganisasiService
             return $nodes->filter(fn (StrukturOrganisasi $node): bool => ($node->parent_id === null ? null : (int) $node->parent_id) === $parentId
                 || ($parentId === null && $node->parent_id !== null && ! in_array((int) $node->parent_id, $activeIds, true)))
                 ->sort(function (StrukturOrganisasi $first, StrukturOrganisasi $second): int {
+                    $positionOrder = $first->urutan <=> $second->urutan;
+                    if ($positionOrder !== 0) {
+                        return $positionOrder;
+                    }
+
                     $categoryOrder = $this->categoryRank($first) <=> $this->categoryRank($second);
                     if ($categoryOrder !== 0) {
                         return $categoryOrder;

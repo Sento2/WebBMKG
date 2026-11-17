@@ -3,15 +3,15 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 
-#[Signature('app:buat-admin')]
-#[Description('Membuat akun admin secara interaktif tanpa menimpa akun yang sudah ada')]
 class BuatAdmin extends Command
 {
+    protected $signature = 'app:buat-admin';
+
+    protected $description = 'Membuat akun admin secara interaktif tanpa menimpa akun yang sudah ada';
+
     public function handle(): int
     {
         $email = trim((string) $this->ask('Email admin'));
