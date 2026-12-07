@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\PrakiraanCuaca;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -42,6 +43,139 @@ class PrakiraanCuacaService
     public function getCachedPaluRegions(): ?array
     {
         return Cache::get(self::PALU_REGIONS_CACHE_KEY);
+    }
+
+    /**
+     * Ambil snapshot cuaca terkini per kecamatan di Kota Palu dari cache resmi BMKG.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getPaluDistrictSnapshots(): array
+    {
+        $regions = $this->getCachedPaluRegions();
+
+        if (! is_array($regions) || $regions === []) {
+            return [];
+        }
+
+        $groupedByDistrict = [];
+
+        foreach ($regions as $region) {
+            $district = trim((string) ($region['kecamatan'] ?? ''));
+            $adm4 = trim((string) ($region['adm4'] ?? ''));
+
+            if ($district === '' || $adm4 === '') {
+                continue;
+            }
+
+            if (! isset($groupedByDistrict[$district]) || $adm4 === self::DEFAULT_ADM4) {
+                $groupedByDistrict[$district] = $region;
+            }
+        }
+
+        ksort($groupedByDistrict);
+        $now = CarbonImmutable::now('Asia/Makassar');
+        $snapshots = [];
+
+        foreach ($groupedByDistrict as $district => $region) {
+            $forecast = $this->getCachedForecast($region['adm4']);
+
+            if (! is_array($forecast)) {
+                continue;
+            }
+
+            $slot = $this->findClosestForecastSlot($forecast, $now);
+
+            if ($slot === null) {
+                continue;
+            }
+
+            $snapshots[] = [
+                'adm4' => $region['adm4'],
+                'kecamatan' => $district,
+                'desa' => $region['desa'] ?? null,
+                'suhu' => isset($slot['t']) && is_numeric($slot['t']) ? (float) $slot['t'] : null,
+                'kondisi' => $slot['weather_desc'] ?? null,
+                'kelembapan' => isset($slot['hu']) && is_numeric($slot['hu']) ? (int) round((float) $slot['hu']) : null,
+                'arah_angin' => $this->translateWindDirection((string) ($slot['wd'] ?? '')),
+                'kecepatan_angin_kmh' => isset($slot['ws']) && is_numeric($slot['ws']) ? round((float) $slot['ws'], 1) : null,
+                'tutupan_awan' => isset($slot['tcc']) && is_numeric($slot['tcc']) ? (int) round((float) $slot['tcc']) : null,
+                'curah_hujan' => isset($slot['tp']) && is_numeric($slot['tp']) ? round((float) $slot['tp'], 1) : null,
+                'jarak_pandang' => isset($slot['vs_text']) && trim((string) $slot['vs_text']) !== '' ? trim((string) $slot['vs_text']) : null,
+                'local_datetime' => $slot['local_datetime'] ?? null,
+                'sumber' => 'Prakiraan BMKG',
+            ];
+        }
+
+        return $snapshots;
+    }
+
+    /**
+     * @param  array<string, mixed>  $forecast
+     * @return array<string, mixed>|null
+     */
+    private function findClosestForecastSlot(array $forecast, CarbonImmutable $now): ?array
+    {
+        $days = data_get($forecast, 'data.0.cuaca', []);
+
+        if (! is_array($days)) {
+            return null;
+        }
+
+        $bestSlot = null;
+        $bestDiff = null;
+
+        foreach ($days as $daySlots) {
+            if (! is_array($daySlots)) {
+                continue;
+            }
+
+            foreach ($daySlots as $slot) {
+                if (! is_array($slot)) {
+                    continue;
+                }
+
+                $localTime = (string) ($slot['local_datetime'] ?? '');
+
+                if ($localTime === '') {
+                    continue;
+                }
+
+                try {
+                    $slotTime = CarbonImmutable::parse($localTime, 'Asia/Makassar');
+                } catch (\Throwable) {
+                    continue;
+                }
+
+                $diff = abs($now->getTimestamp() - $slotTime->getTimestamp());
+
+                if ($bestDiff === null || $diff < $bestDiff) {
+                    $bestDiff = $diff;
+                    $bestSlot = $slot;
+                }
+            }
+        }
+
+        return $bestSlot;
+    }
+
+    private function translateWindDirection(string $code): ?string
+    {
+        $normalized = strtoupper(trim($code));
+
+        return match ($normalized) {
+            'N' => 'Utara',
+            'NE' => 'Timur Laut',
+            'E' => 'Timur',
+            'SE' => 'Tenggara',
+            'S' => 'Selatan',
+            'SW' => 'Barat Daya',
+            'W' => 'Barat',
+            'NW' => 'Barat Laut',
+            'VARIABLE', 'VRB' => 'Variabel',
+            '' => null,
+            default => $normalized,
+        };
     }
 
     /**

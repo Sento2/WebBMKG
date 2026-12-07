@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminBeritaController;
+use App\Http\Controllers\AdminBiAnalyticsController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminGoogleFormController;
 use App\Http\Controllers\AdminKritikMasukanController;
@@ -132,6 +133,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/layanan-kategori', [AdminLayananDataKategoriController::class, 'store'])->name('layanan-kategori.store');
             Route::put('/layanan-kategori/{id}', [AdminLayananDataKategoriController::class, 'update'])->name('layanan-kategori.update');
             Route::delete('/layanan-kategori/{id}', [AdminLayananDataKategoriController::class, 'destroy'])->name('layanan-kategori.destroy');
+
+            // Analitik & Kecerdasan Bisnis (BI) Layanan PTSP
+            Route::prefix('bi')->name('bi.')->group(function () {
+                Route::get('/summary', [AdminBiAnalyticsController::class, 'summary'])->name('summary');
+                Route::get('/records', [AdminBiAnalyticsController::class, 'records'])->name('records');
+                Route::post('/records', [AdminBiAnalyticsController::class, 'store'])->name('records.store');
+                Route::patch('/records/{record}', [AdminBiAnalyticsController::class, 'update'])->whereNumber('record')->name('records.update');
+                Route::delete('/records/{record}', [AdminBiAnalyticsController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
+                Route::post('/import-csv', [AdminBiAnalyticsController::class, 'importCsv'])->middleware('throttle:admin-upload')->name('import-csv');
+                Route::post('/sync-gsheet', [AdminBiAnalyticsController::class, 'syncGoogleSheets'])->middleware('throttle:admin-gsheet-refresh')->name('sync-gsheet');
+                Route::get('/template.csv', [AdminBiAnalyticsController::class, 'templateCsv'])->name('template');
+                Route::get('/export.csv', [AdminBiAnalyticsController::class, 'exportCsv'])->name('export');
+            });
         });
 
         // Akses Khusus Teknisi / Kepala Stasiun (Super Admin)

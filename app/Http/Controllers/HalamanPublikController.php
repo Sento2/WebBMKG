@@ -29,6 +29,7 @@ class HalamanPublikController extends Controller
                     : null,
                 'berita_terbaru' => BeritaResource::collection($data['berita_terbaru']),
                 'cuaca_hari_ini' => PrakiraanCuacaResource::collection($data['cuaca_hari_ini']),
+                'cuaca_kecamatan_palu' => $data['cuaca_kecamatan_palu'],
             ],
         ], 200);
     }

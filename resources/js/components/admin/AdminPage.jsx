@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, CheckCircle2, ClipboardList, CloudSun, FileSpreadsheet, FileText, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareText, Network, ShieldCheck, TriangleAlert, UserRound, Users, X } from 'lucide-react';
+import { ArrowUpRight, BarChart3, CheckCircle2, ClipboardList, CloudSun, FileSpreadsheet, FileText, KeyRound, LayoutDashboard, LogOut, Menu, MessageSquareText, Network, ShieldCheck, TriangleAlert, UserRound, Users, X } from 'lucide-react';
 import AdminBeritaPanel from '../sections/AdminBeritaPanel';
 import AdminAccountPanel from './AdminAccountPanel';
+import AdminBiAnalyticsPanel from './AdminBiAnalyticsPanel';
 import AdminFeedbackPanel from './AdminFeedbackPanel';
 import AdminGoogleFormPanel from './AdminGoogleFormPanel';
 import AdminPtspPanel from './AdminPtspPanel';
@@ -18,6 +19,7 @@ const nav = [
     { key: 'publikasi', label: 'Publikasi', icon: FileText, permission: 'publikasi' },
     { key: 'ptsp', label: isGformMode ? 'Permohonan PTSP (arsip)' : 'Permohonan PTSP', icon: ClipboardList, permission: 'ptsp' },
     { key: 'ptsp-gform', label: 'Kotak Masuk Permohonan', icon: FileSpreadsheet, permission: 'ptsp-gform' },
+    { key: 'analitik-bi', label: 'Analitik & BI Layanan', icon: BarChart3, permission: 'analitik-bi' },
     { key: 'masukan', label: 'Kritik & Masukan', icon: MessageSquareText, permission: 'masukan' },
     { key: 'peringatan', label: 'Peringatan Dini', icon: TriangleAlert, permission: 'peringatan' },
     { key: 'profil', label: 'Profil Stasiun', icon: UserRound, permission: 'profil' },
@@ -42,6 +44,7 @@ const quickAccessCards = [
     ['profil', 'Profil Stasiun', UserRound, 'profil'],
     ['struktur-organisasi', 'Struktur Organisasi', Network, 'struktur-organisasi'],
     [isGformMode ? 'ptsp-gform' : 'ptsp', isGformMode ? 'Kotak Masuk Permohonan' : 'Permohonan PTSP', isGformMode ? FileSpreadsheet : ClipboardList, isGformMode ? 'ptsp-gform' : 'ptsp'],
+    ['analitik-bi', 'Analitik & BI Layanan', BarChart3, 'analitik-bi'],
     ['masukan', 'Kritik & Masukan', MessageSquareText, 'masukan'],
     ['manajemen-akun', 'Manajemen Akun', Users, 'manajemen-akun'],
 ];
@@ -371,6 +374,7 @@ export default function AdminPage() {
                         {active === 'ptsp' && !mustChangePassword && hasPermission('ptsp') && <AdminPtspPanel token={token} />}
                         {active === 'masukan' && !mustChangePassword && hasPermission('masukan') && <AdminFeedbackPanel token={token} />}
                         {active === 'ptsp-gform' && !mustChangePassword && hasPermission('ptsp-gform') && <AdminGoogleFormPanel token={token} />}
+                        {active === 'analitik-bi' && !mustChangePassword && hasPermission('analitik-bi') && <AdminBiAnalyticsPanel token={token} />}
                         {active === 'profil' && !mustChangePassword && hasPermission('profil') && <AdminProfilPanel token={token} />}
                         {active === 'struktur-organisasi' && !mustChangePassword && hasPermission('struktur-organisasi') && <AdminStrukturOrganisasiPanel token={token} />}
                         {active === 'manajemen-akun' && !mustChangePassword && hasPermission('manajemen-akun') && <AdminUsersPanel token={token} currentUser={user} />}

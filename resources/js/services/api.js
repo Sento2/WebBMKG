@@ -666,6 +666,84 @@ export function resetAdminUserPassword(token, id) {
     });
 }
 
+function toQueryString(params = {}) {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+            query.set(key, String(value));
+        }
+    });
+    const text = query.toString();
+    return text ? `?${text}` : '';
+}
+
+export function fetchAdminBiSummary(token, filters = {}) {
+    return adminJsonRequest(token, `/bi/summary${toQueryString(filters)}`);
+}
+
+export function fetchAdminBiRecords(token, filters = {}) {
+    return adminJsonRequest(token, `/bi/records${toQueryString(filters)}`);
+}
+
+export function createAdminBiRecord(token, payload) {
+    return adminJsonRequest(token, '/bi/records', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+export function updateAdminBiRecord(token, id, payload) {
+    return adminJsonRequest(token, `/bi/records/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+    });
+}
+
+export function deleteAdminBiRecord(token, id) {
+    return adminJsonRequest(token, `/bi/records/${id}`, {
+        method: 'DELETE',
+    });
+}
+
+export function syncAdminBiGoogleSheets(token) {
+    return adminJsonRequest(token, '/bi/sync-gsheet', {
+        method: 'POST',
+    });
+}
+
+export async function importAdminBiCsv(token, file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/bi/import-csv`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+        },
+        body: formData,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const firstValidationError = json.errors ? Object.values(json.errors).flat()[0] : null;
+        throw new Error(firstValidationError || json.message || 'Gagal mengimpor file CSV.');
+    }
+    return json;
+}
+
+export async function downloadAdminBiFile(token, endpoint, filters = {}) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/bi/${endpoint}${toQueryString(filters)}`, {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'text/csv, application/json',
+        },
+    });
+    if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.message || 'Gagal mengunduh file CSV.');
+    }
+    return res.blob();
+}
+
 export function clearAdminSession() {
     localStorage.removeItem('bmkg_admin_token');
     localStorage.removeItem('bmkg_admin_user');

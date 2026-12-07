@@ -10,10 +10,19 @@ use Illuminate\Database\Eloquent\Collection;
 
 class BerandaService
 {
+    public function __construct(
+        private PrakiraanCuacaService $prakiraanCuacaService,
+    ) {}
+
     /**
      * Kumpulkan seluruh data yang dibutuhkan halaman beranda.
      *
-     * @return array{peringatan: ?PeringatanDini, berita_terbaru: Collection, cuaca_hari_ini: Collection}
+     * @return array{
+     *     peringatan: ?PeringatanDini,
+     *     berita_terbaru: Collection,
+     *     cuaca_hari_ini: Collection,
+     *     cuaca_kecamatan_palu: array<int, array<string, mixed>>
+     * }
      */
     public function getData(): array
     {
@@ -32,6 +41,7 @@ class BerandaService
             'peringatan' => $peringatan,
             'berita_terbaru' => $beritaTerbaru,
             'cuaca_hari_ini' => $cuacaHariIni,
+            'cuaca_kecamatan_palu' => $this->prakiraanCuacaService->getPaluDistrictSnapshots(),
         ];
     }
 }

@@ -31,6 +31,7 @@ enum AdminRole: string
                 'ptsp',
                 'ptsp-gform',
                 'masukan',
+                'analitik-bi',
                 'peringatan',
                 'cuaca',
                 'system',
@@ -49,6 +50,7 @@ enum AdminRole: string
                 'ptsp',
                 'ptsp-gform',
                 'masukan',
+                'analitik-bi',
                 'akun',
             ],
         };

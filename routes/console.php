@@ -2,18 +2,18 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Schedule; // Wajib ditambahkan untuk penjadwalan
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Jadwal pengecekan peringatan dini Sulteng setiap 10 menit
+// Jadwal pengecekan peringatan dini Sulawesi Tengah setiap 10 menit
 Schedule::command('app:cek-peringatan-sulteng')->everyTenMinutes()->withoutOverlapping();
 
-// Jadwal penarikan data cuaca dari API BMKG setiap jam 1 pagi
-Schedule::command('app:tarik-cuaca-sulteng')->dailyAt('01:00')->withoutOverlapping();
+// Jadwal pembaruan cache prakiraan cuaca Kota Palu (API JSON resmi BMKG) setiap jam
 Schedule::command('app:refresh-palu-weather-cache')->hourly()->withoutOverlapping();
-Schedule::command('app:tarik-observasi-aviation')->everyTenMinutes()->withoutOverlapping();
+
+// Pemeliharaan server berkala
 Schedule::command('app:backup-database')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('app:cleanup-unused-files')->weeklyOn(0, '03:00')->withoutOverlapping();
