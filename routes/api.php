@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAccountController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminBeritaController;
 use App\Http\Controllers\AdminDashboardController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\AdminProfilController;
 use App\Http\Controllers\AdminStrukturOrganisasiController;
 use App\Http\Controllers\AdminSystemHealthController;
 use App\Http\Controllers\AdminUploadController;
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\AviationImageryController;
 use App\Http\Controllers\CitraSatelitController;
 use App\Http\Controllers\HalamanPublikController;
@@ -57,86 +59,95 @@ Route::prefix('admin')->name('admin.')->group(function () {
         ->name('login');
 
     Route::middleware(['auth:sanctum', AdminOnly::class, 'admin.activity'])->group(function () {
+        // Akses dasar semua role admin aktif
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AdminAuthController::class, 'me'])->name('me');
-        Route::get('/system/health', [AdminSystemHealthController::class, 'index'])->name('system.health');
-
-        // Kotak masuk Google Form dan sinkronisasi terbatas ke kolom Sheet yang diizinkan.
-        Route::get('/gform/config', [AdminGoogleFormController::class, 'config'])->middleware('throttle:admin-gsheet-read')->name('gform.config');
-        Route::get('/gform/diagnostics', [AdminGoogleFormController::class, 'diagnostics'])->middleware('throttle:admin-gsheet-read')->name('gform.diagnostics');
-        Route::get('/gform/inbox', [AdminGoogleFormController::class, 'inbox'])->middleware('throttle:admin-gsheet-refresh')->name('gform.inbox');
-        Route::get('/gform/export.csv', [AdminGoogleFormController::class, 'export'])->middleware('throttle:admin-gsheet-read')->name('gform.export');
-        Route::get('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'detail'])
-            ->middleware('throttle:admin-gsheet-read')
-            ->where('row_key', '[a-f0-9]{40}')
-            ->name('gform.detail');
-        Route::patch('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'update'])
-            ->middleware('throttle:admin-gsheet-write')
-            ->where('row_key', '[a-f0-9]{40}')
-            ->name('gform.update');
-        Route::get('/gform/{tab}', [AdminGoogleFormController::class, 'index'])->middleware('throttle:admin-gsheet-read')->name('gform.index');
-
-        // Dashboard & Utility
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-        Route::post('/cek-peringatan', [AdminDashboardController::class, 'triggerCekPeringatan'])->name('cek-peringatan');
+        Route::patch('/account/profile', [AdminAccountController::class, 'updateProfile'])->name('account.profile');
+        Route::put('/account/password', [AdminAccountController::class, 'updatePassword'])->name('account.password');
 
-        // Upload Gambar (Rich Text Editor)
-        Route::post('/upload-image', [AdminUploadController::class, 'storeImage'])
-            ->middleware('throttle:admin-upload')
-            ->name('upload-image');
+        // Akses Operasional + Teknisi / Kepala Stasiun (Publikasi, Profil Stasiun, Struktur Organisasi)
+        Route::middleware('admin.role:super_admin,operasional')->group(function () {
+            Route::post('/upload-image', [AdminUploadController::class, 'storeImage'])
+                ->middleware('throttle:admin-upload')
+                ->name('upload-image');
 
-        // Manajemen Profil
-        Route::patch('/profil', [AdminProfilController::class, 'update'])->name('profil.update');
+            Route::patch('/profil', [AdminProfilController::class, 'update'])->name('profil.update');
 
-        Route::prefix('struktur-organisasi')->name('struktur-organisasi.')->middleware('throttle:admin-structure')->group(function () {
-            Route::get('/', [AdminStrukturOrganisasiController::class, 'index'])->name('index');
-            Route::post('/', [AdminStrukturOrganisasiController::class, 'store'])->name('store');
-            Route::patch('/reorder', [AdminStrukturOrganisasiController::class, 'reorder'])->name('reorder');
-            Route::put('/{id}', [AdminStrukturOrganisasiController::class, 'update'])->whereNumber('id')->name('update');
-            Route::delete('/{id}', [AdminStrukturOrganisasiController::class, 'destroy'])->whereNumber('id')->name('destroy');
+            Route::prefix('struktur-organisasi')->name('struktur-organisasi.')->middleware('throttle:admin-structure')->group(function () {
+                Route::get('/', [AdminStrukturOrganisasiController::class, 'index'])->name('index');
+                Route::post('/', [AdminStrukturOrganisasiController::class, 'store'])->name('store');
+                Route::patch('/reorder', [AdminStrukturOrganisasiController::class, 'reorder'])->name('reorder');
+                Route::put('/{id}', [AdminStrukturOrganisasiController::class, 'update'])->whereNumber('id')->name('update');
+                Route::delete('/{id}', [AdminStrukturOrganisasiController::class, 'destroy'])->whereNumber('id')->name('destroy');
+            });
+
+            Route::get('/berita', [AdminBeritaController::class, 'index'])->name('berita.index');
+            Route::post('/berita', [AdminBeritaController::class, 'store'])
+                ->middleware('throttle:admin-upload')
+                ->name('berita.store');
+            Route::put('/berita/{id}', [AdminBeritaController::class, 'update'])
+                ->middleware('throttle:admin-upload')
+                ->name('berita.update');
+            Route::delete('/berita/{id}', [AdminBeritaController::class, 'destroy'])->name('berita.destroy');
         });
 
-        // Manajemen Berita
-        Route::get('/berita', [AdminBeritaController::class, 'index'])->name('berita.index');
-        Route::post('/berita', [AdminBeritaController::class, 'store'])
-            ->middleware('throttle:admin-upload')
-            ->name('berita.store');
-        Route::put('/berita/{id}', [AdminBeritaController::class, 'update'])
-            ->middleware('throttle:admin-upload')
-            ->name('berita.update');
-        Route::delete('/berita/{id}', [AdminBeritaController::class, 'destroy'])->name('berita.destroy');
+        // Akses Layanan + Teknisi / Kepala Stasiun (Kotak Masuk Permohonan, PTSP, Kritik & Masukan)
+        Route::middleware('admin.role:super_admin,layanan')->group(function () {
+            Route::get('/gform/config', [AdminGoogleFormController::class, 'config'])->middleware('throttle:admin-gsheet-read')->name('gform.config');
+            Route::get('/gform/diagnostics', [AdminGoogleFormController::class, 'diagnostics'])->middleware('throttle:admin-gsheet-read')->name('gform.diagnostics');
+            Route::get('/gform/inbox', [AdminGoogleFormController::class, 'inbox'])->middleware('throttle:admin-gsheet-refresh')->name('gform.inbox');
+            Route::get('/gform/export.csv', [AdminGoogleFormController::class, 'export'])->middleware('throttle:admin-gsheet-read')->name('gform.export');
+            Route::get('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'detail'])
+                ->middleware('throttle:admin-gsheet-read')
+                ->where('row_key', '[a-f0-9]{40}')
+                ->name('gform.detail');
+            Route::patch('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'update'])
+                ->middleware('throttle:admin-gsheet-write')
+                ->where('row_key', '[a-f0-9]{40}')
+                ->name('gform.update');
+            Route::get('/gform/{tab}', [AdminGoogleFormController::class, 'index'])->middleware('throttle:admin-gsheet-read')->name('gform.index');
 
-        // Manajemen Peringatan Dini
-        Route::get('/peringatan-dini', [PeringatanDiniController::class, 'index'])->name('peringatan-dini.index');
-        Route::post('/peringatan-dini/update', [PeringatanDiniController::class, 'update'])->name('peringatan-dini.update');
+            Route::get('/layanan', [AdminLayananDataBmkgController::class, 'index'])->name('layanan.index');
+            Route::patch('/layanan/{id}/status', [AdminLayananDataBmkgController::class, 'updateStatus'])->name('layanan.update-status');
+            Route::post('/layanan/{id}/reply', [AdminLayananDataBmkgController::class, 'storeReply'])->name('layanan.reply');
+            Route::get('/layanan/{id}/reply/download', [AdminLayananDataBmkgController::class, 'downloadReply'])->name('layanan.reply.download');
+            Route::get('/layanan/{id}/document/download', [AdminLayananDataBmkgController::class, 'downloadOriginalDocument'])->name('layanan.document.download');
 
-        // Manajemen Prakiraan Cuaca
-        Route::get('/cuaca', [PrakiraanCuacaController::class, 'index'])->name('cuaca.index');
+            Route::get('/kritik-masukan', [AdminKritikMasukanController::class, 'index'])->name('kritik-masukan.index');
+            Route::get('/kritik-masukan/sheet', [AdminKritikMasukanController::class, 'sheet'])
+                ->middleware('throttle:admin-gsheet-read')
+                ->name('kritik-masukan.sheet');
+            Route::patch('/kritik-masukan/{id}/status', [AdminKritikMasukanController::class, 'updateStatus'])->name('kritik-masukan.status');
 
-        // Manajemen Layanan
-        Route::get('/layanan', [AdminLayananDataBmkgController::class, 'index'])->name('layanan.index');
-        Route::patch('/layanan/{id}/status', [AdminLayananDataBmkgController::class, 'updateStatus'])->name('layanan.update-status');
-        Route::post('/layanan/{id}/reply', [AdminLayananDataBmkgController::class, 'storeReply'])->name('layanan.reply');
-        Route::get('/layanan/{id}/reply/download', [AdminLayananDataBmkgController::class, 'downloadReply'])->name('layanan.reply.download');
-        Route::get('/layanan/{id}/document/download', [AdminLayananDataBmkgController::class, 'downloadOriginalDocument'])->name('layanan.document.download');
+            // Legacy aliases untuk client admin lama.
+            Route::get('/layanan-data-bmkg', [AdminLayananDataBmkgController::class, 'index'])->name('layanan.legacy.index');
+            Route::patch('/layanan-data-bmkg/{id}/status', [AdminLayananDataBmkgController::class, 'updateStatus'])->name('layanan.legacy.update-status');
+            Route::post('/layanan-data-bmkg/{id}/reply', [AdminLayananDataBmkgController::class, 'storeReply'])->name('layanan.legacy.reply');
+            Route::get('/layanan-data-bmkg/{id}/reply/download', [AdminLayananDataBmkgController::class, 'downloadReply'])->name('layanan.legacy.reply.download');
+            Route::get('/layanan-data-bmkg/{id}/document/download', [AdminLayananDataBmkgController::class, 'downloadOriginalDocument'])->name('layanan.legacy.document.download');
 
-        Route::get('/kritik-masukan', [AdminKritikMasukanController::class, 'index'])->name('kritik-masukan.index');
-        Route::get('/kritik-masukan/sheet', [AdminKritikMasukanController::class, 'sheet'])
-            ->middleware('throttle:admin-gsheet-read')
-            ->name('kritik-masukan.sheet');
-        Route::patch('/kritik-masukan/{id}/status', [AdminKritikMasukanController::class, 'updateStatus'])->name('kritik-masukan.status');
+            // Kategori layanan data
+            Route::get('/layanan-kategori', [AdminLayananDataKategoriController::class, 'index'])->name('layanan-kategori.index');
+            Route::post('/layanan-kategori', [AdminLayananDataKategoriController::class, 'store'])->name('layanan-kategori.store');
+            Route::put('/layanan-kategori/{id}', [AdminLayananDataKategoriController::class, 'update'])->name('layanan-kategori.update');
+            Route::delete('/layanan-kategori/{id}', [AdminLayananDataKategoriController::class, 'destroy'])->name('layanan-kategori.destroy');
+        });
 
-        // Legacy aliases untuk client admin lama.
-        Route::get('/layanan-data-bmkg', [AdminLayananDataBmkgController::class, 'index'])->name('layanan.legacy.index');
-        Route::patch('/layanan-data-bmkg/{id}/status', [AdminLayananDataBmkgController::class, 'updateStatus'])->name('layanan.legacy.update-status');
-        Route::post('/layanan-data-bmkg/{id}/reply', [AdminLayananDataBmkgController::class, 'storeReply'])->name('layanan.legacy.reply');
-        Route::get('/layanan-data-bmkg/{id}/reply/download', [AdminLayananDataBmkgController::class, 'downloadReply'])->name('layanan.legacy.reply.download');
-        Route::get('/layanan-data-bmkg/{id}/document/download', [AdminLayananDataBmkgController::class, 'downloadOriginalDocument'])->name('layanan.legacy.document.download');
+        // Akses Khusus Teknisi / Kepala Stasiun (Super Admin)
+        Route::middleware('admin.role:super_admin')->group(function () {
+            Route::get('/system/health', [AdminSystemHealthController::class, 'index'])->name('system.health');
+            Route::post('/cek-peringatan', [AdminDashboardController::class, 'triggerCekPeringatan'])->name('cek-peringatan');
 
-        // Kategori layanan data
-        Route::get('/layanan-kategori', [AdminLayananDataKategoriController::class, 'index'])->name('layanan-kategori.index');
-        Route::post('/layanan-kategori', [AdminLayananDataKategoriController::class, 'store'])->name('layanan-kategori.store');
-        Route::put('/layanan-kategori/{id}', [AdminLayananDataKategoriController::class, 'update'])->name('layanan-kategori.update');
-        Route::delete('/layanan-kategori/{id}', [AdminLayananDataKategoriController::class, 'destroy'])->name('layanan-kategori.destroy');
+            Route::get('/peringatan-dini', [PeringatanDiniController::class, 'index'])->name('peringatan-dini.index');
+            Route::post('/peringatan-dini/update', [PeringatanDiniController::class, 'update'])->name('peringatan-dini.update');
+            Route::get('/cuaca', [PrakiraanCuacaController::class, 'index'])->name('cuaca.index');
+
+            // Manajemen Akun Admin
+            Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+            Route::patch('/users/{user}', [AdminUserController::class, 'update'])->whereNumber('user')->name('users.update');
+            Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset-password');
+        });
     });
 });

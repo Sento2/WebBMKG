@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminActivityLogger;
+use App\Http\Middleware\EnsureAdminRole;
 use App\Http\Middleware\EnsureStrictTransportSecurity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin.activity' => AdminActivityLogger::class,
+            'admin.role' => EnsureAdminRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

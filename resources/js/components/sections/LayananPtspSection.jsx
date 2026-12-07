@@ -58,10 +58,10 @@ function KritikGformCard() {
 }
 
 const workflowSteps = [
-    { number: '1', title: 'Isi Formulir', text: "Pilih layanan di atas, klik 'Ajukan', dan lengkapi data diri serta detail permintaan di Google Form." },
-    { number: '2', title: 'Verifikasi & Billing', text: 'Petugas memverifikasi. Jika disetujui, Anda akan menerima Kode Billing PNBP via Email/WA.' },
-    { number: '3', title: 'Pembayaran', text: 'Lakukan pembayaran ke Kas Negara via ATM/M-Banking menggunakan Kode Billing (Simponi).' },
-    { number: '4', title: 'Terima Data', text: 'Setelah pembayaran terkonfirmasi lunas, softcopy data akan dikirimkan ke email/whatsapp Anda.', complete: true },
+    { number: '1', title: 'Isi Formulir', text: "Pilih layanan di atas, klik 'Ajukan sekarang', dan lengkapi data diri serta berkas pendukung di Google Form." },
+    { number: '2', title: 'Verifikasi & Billing', text: 'Petugas memverifikasi berkas. Untuk layanan berbayar PNBP, Anda akan menerima Kode Billing via Email/WA.' },
+    { number: '3', title: 'Pembayaran', text: 'Khusus layanan berbayar, lakukan pembayaran via ATM/M-Banking (Simponi). Layanan Data Akademik (Rp 0) melewati tahap ini.' },
+    { number: '4', title: 'Terima Data', text: 'Setelah verifikasi selesai atau pembayaran lunas, softcopy data akan dikirimkan ke Email/WhatsApp Anda.', complete: true },
 ];
 
 function PtspWorkflow() {

@@ -586,12 +586,84 @@ export async function checkAdminAuth(token) {
             'Accept': 'application/json',
         }
     });
+    const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-        const error = new Error('Sesi admin tidak valid');
+        const error = new Error(json.message || 'Sesi admin tidak valid');
         error.status = res.status;
         throw error;
     }
-    return res.ok;
+    return json.data || true;
+}
+
+export async function logoutAdmin(token) {
+    if (!token) return;
+    await fetch(`${API_BASE}/${ADMIN_PREFIX}/logout`, {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+        },
+    }).catch(() => undefined);
+}
+
+async function adminJsonRequest(token, path, options = {}) {
+    const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}${path}`, {
+        ...options,
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+            ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+            ...(options.headers || {}),
+        },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const firstValidationError = json.errors ? Object.values(json.errors).flat()[0] : null;
+        const error = new Error(firstValidationError || json.message || 'Permintaan admin gagal diproses.');
+        error.status = res.status;
+        error.code = json.code;
+        error.errors = json.errors;
+        throw error;
+    }
+    return json;
+}
+
+export function updateAdminAccountProfile(token, payload) {
+    return adminJsonRequest(token, '/account/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+    });
+}
+
+export function updateAdminAccountPassword(token, payload) {
+    return adminJsonRequest(token, '/account/password', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+    });
+}
+
+export function fetchAdminUsers(token) {
+    return adminJsonRequest(token, '/users');
+}
+
+export function createAdminUser(token, payload) {
+    return adminJsonRequest(token, '/users', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    });
+}
+
+export function updateAdminUser(token, id, payload) {
+    return adminJsonRequest(token, `/users/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+    });
+}
+
+export function resetAdminUserPassword(token, id) {
+    return adminJsonRequest(token, `/users/${id}/reset-password`, {
+        method: 'POST',
+    });
 }
 
 export function clearAdminSession() {

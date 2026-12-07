@@ -111,9 +111,12 @@ function MainContent() {
 }
 
 export default function App() {
+    if (window.location.pathname.startsWith('/admin')) {
+        return <AdminPage />;
+    }
+
     return (
         <AppProvider>
-            {window.location.pathname.startsWith('/admin') ? <AdminPage /> : (
             <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
                 <Navbar />
                 <div className="flex-1">
@@ -122,7 +125,6 @@ export default function App() {
                 <Footer />
                 <AdminPortalModal />
             </div>
-            )}
         </AppProvider>
     );
 }

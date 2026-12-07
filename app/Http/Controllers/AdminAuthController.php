@@ -27,6 +27,13 @@ class AdminAuthController extends Controller
             ], 401);
         }
 
+        if ($user->is_active === false) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Akun admin Anda dinonaktifkan. Hubungi Teknisi atau Kepala Stasiun.',
+            ], 403);
+        }
+
         $user->tokens()->where('name', 'admin-panel')->delete();
         $token = $user->createToken('admin-panel', ['admin'])->plainTextToken;
 
@@ -34,7 +41,7 @@ class AdminAuthController extends Controller
             'status' => 'success',
             'message' => 'Login admin berhasil.',
             'token' => $token,
-            'user' => $user->only(['id', 'name', 'email']),
+            'user' => $user->toAdminArray(),
         ]);
     }
 
@@ -52,7 +59,7 @@ class AdminAuthController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $request->user()->only(['id', 'name', 'email']),
+            'data' => $request->user()->toAdminArray(),
         ]);
     }
 }

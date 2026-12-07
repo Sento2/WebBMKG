@@ -122,6 +122,11 @@ class GoogleSheetsService
     {
         $cacheKey = $this->inboxCacheKey($layanan);
         $cached = Cache::get($cacheKey);
+        if (! $fresh && is_array($cached)) {
+            $payload = $this->paginateInbox($cached['rows'] ?? [], $status, $query, $page);
+
+            return [...$payload, 'cached_at' => $cached['cached_at'] ?? null, 'from_cache' => true];
+        }
         try {
             $aggregate = $this->fetchInboxRows($layanan, $fresh);
             $rows = $aggregate['rows'];

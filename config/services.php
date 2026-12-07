@@ -118,28 +118,28 @@ return [
         'contact_templates' => [
             'verified' => [
                 'label' => 'Permohonan diterima/diverifikasi',
-                'subject' => 'Permohonan {layanan} diterima',
-                'body' => 'Halo {nama}, permohonan layanan {layanan} Anda sudah diterima/diverifikasi.',
+                'subject' => 'Permohonan {layanan} ({kode_tiket}) diterima',
+                'body' => 'Halo {nama}, permohonan layanan {layanan} dengan kode tiket {kode_tiket} telah kami terima dan verifikasi.',
             ],
             'billing' => [
                 'label' => 'Kode billing',
-                'subject' => 'Kode billing permohonan {layanan}',
-                'body' => 'Halo kak {nama}, kode billing untuk layanan {layanan} Anda adalah {kode_billing}. Batas pembayaran [ISI] hari.',
+                'subject' => 'Kode billing permohonan {layanan} ({kode_tiket})',
+                'body' => 'Halo {nama}, kode billing PNBP untuk permohonan layanan {layanan} ({kode_tiket}) adalah {kode_billing}. Silakan lakukan pembayaran melalui Simponi (ATM/Mobile Banking) sebelum batas waktu yang tertera pada kode billing, lalu konfirmasikan bukti pembayaran kepada petugas PTSP.',
             ],
             'paid' => [
                 'label' => 'Pembayaran terkonfirmasi',
-                'subject' => 'Pembayaran permohonan {layanan} terkonfirmasi',
-                'body' => 'Halo {nama}, pembayaran permohonan layanan {layanan} Anda telah terkonfirmasi.',
+                'subject' => 'Pembayaran permohonan {layanan} ({kode_tiket}) terkonfirmasi',
+                'body' => 'Halo {nama}, pembayaran untuk permohonan layanan {layanan} ({kode_tiket}) telah terkonfirmasi. Data sedang kami siapkan.',
             ],
             'sent' => [
                 'label' => 'Data dikirim',
-                'subject' => 'Data permohonan {layanan} dikirim',
-                'body' => 'Halo {nama}, data permohonan layanan {layanan} Anda telah dikirim.',
+                'subject' => 'Data permohonan {layanan} ({kode_tiket}) dikirim',
+                'body' => 'Halo {nama}, data untuk permohonan layanan {layanan} ({kode_tiket}) telah dikirimkan. Silakan periksa pesan/email Anda dan hubungi kami jika ada kendala.',
             ],
             'rejected' => [
                 'label' => 'Permohonan tidak dapat diproses',
-                'subject' => 'Pembaruan permohonan {layanan}',
-                'body' => 'Halo {nama}, permohonan layanan {layanan} Anda belum dapat diproses. Silakan hubungi petugas PTSP untuk informasi lebih lanjut.',
+                'subject' => 'Pembaruan permohonan {layanan} ({kode_tiket})',
+                'body' => 'Halo {nama}, mohon maaf permohonan layanan {layanan} ({kode_tiket}) belum dapat kami proses. {catatan}Silakan hubungi petugas PTSP BMKG Palu untuk informasi lebih lanjut.',
             ],
         ],
         'services' => [
