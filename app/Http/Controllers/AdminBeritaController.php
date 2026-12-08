@@ -17,7 +17,7 @@ class AdminBeritaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return BeritaResource::collection($this->beritaService->getAdminList($request->only(['q', 'kategori', 'status', 'per_page'])))
+        return BeritaResource::collection($this->beritaService->getAdminList($request->only(['q', 'kategori', 'sub_kategori', 'status', 'per_page'])))
             ->response();
     }
 

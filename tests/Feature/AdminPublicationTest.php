@@ -83,6 +83,80 @@ it('does not expose drafts publicly and keeps slugs unique', function () {
     expect(Berita::orderBy('id')->pluck('slug')->all())->toBe(['judul-sama', 'judul-sama-2']);
     $this->getJson('/api/berita')->assertOk()->assertJsonCount(1, 'data');
 });
+
+it('supports peraturan category with required sub-categories and filtering', function () {
+    $token = publicationAdminToken();
+
+    // Missing sub_kategori for peraturan is rejected
+    $this->withToken($token)->postJson('/api/admin/berita', [
+        'judul' => 'Peraturan Tanpa Sub Kategori',
+        'kategori' => 'peraturan',
+        'isi' => '<p>Isi peraturan</p>',
+        'status' => 'published',
+    ])->assertStatus(422)->assertJsonValidationErrors('sub_kategori');
+
+    // Invalid sub_kategori is rejected
+    $this->withToken($token)->postJson('/api/admin/berita', [
+        'judul' => 'Peraturan Sub Tidak Valid',
+        'kategori' => 'peraturan',
+        'sub_kategori' => 'lainnya',
+        'isi' => '<p>Isi peraturan</p>',
+        'status' => 'published',
+    ])->assertStatus(422)->assertJsonValidationErrors('sub_kategori');
+
+    // Valid peraturan publications
+    $createdPenerbangan = $this->withToken($token)->postJson('/api/admin/berita', [
+        'judul' => 'Peraturan Penerbangan BMKG',
+        'kategori' => 'peraturan',
+        'sub_kategori' => 'penerbangan',
+        'isi' => '<p>Aturan meteorologi penerbangan</p>',
+        'status' => 'published',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.kategori', 'peraturan')
+        ->assertJsonPath('data.sub_kategori', 'penerbangan')
+        ->assertJsonPath('data.sub_kategori_label', 'Penerbangan');
+
+    $this->withToken($token)->postJson('/api/admin/berita', [
+        'judul' => 'Peraturan PKS BMKG',
+        'kategori' => 'peraturan',
+        'sub_kategori' => 'pks',
+        'isi' => '<p>Aturan kerja sama PKS</p>',
+        'status' => 'published',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.sub_kategori_label', 'PKS');
+
+    // Public filtering by kategori & sub_kategori
+    $this->getJson('/api/berita?kategori=peraturan')
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+
+    $this->getJson('/api/berita?kategori=peraturan&sub_kategori=pks')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.sub_kategori', 'pks');
+
+    // Admin filtering by sub_kategori
+    $this->withToken($token)->getJson('/api/admin/berita?kategori=peraturan&sub_kategori=penerbangan')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.sub_kategori', 'penerbangan');
+
+    // Changing category away from peraturan clears sub_kategori
+    $id = $createdPenerbangan->json('data.id');
+    $this->withToken($token)->putJson("/api/admin/berita/{$id}", [
+        'judul' => 'Berita Umum',
+        'kategori' => 'berita',
+        'isi' => '<p>Diubah menjadi berita</p>',
+        'status' => 'published',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.kategori', 'berita')
+        ->assertJsonPath('data.sub_kategori', null)
+        ->assertJsonPath('data.sub_kategori_label', null);
+});
+
 test('example', function () {
     $response = $this->get('/');
 

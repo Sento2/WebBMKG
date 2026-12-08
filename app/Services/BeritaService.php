@@ -21,7 +21,7 @@ class BeritaService
     }
 
     /**
-     * @param  array{q?: string|null, kategori?: string|null, status?: string|null, per_page?: int|null}  $filters
+     * @param  array{q?: string|null, kategori?: string|null, sub_kategori?: string|null, status?: string|null, per_page?: int|null}  $filters
      */
     public function getAdminList(array $filters = []): LengthAwarePaginator
     {
@@ -35,6 +35,7 @@ class BeritaService
                 });
             })
             ->when($filters['kategori'] ?? null, fn ($query, string $kategori) => $query->where('kategori', $kategori))
+            ->when($filters['sub_kategori'] ?? null, fn ($query, string $subKategori) => $query->where('sub_kategori', $subKategori))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status === 'terbit' ? StatusBerita::Published->value : $status))
             ->latest()
             ->paginate((int) ($filters['per_page'] ?? 10))
@@ -42,18 +43,20 @@ class BeritaService
     }
 
     /**
-     * @param  array{judul: string, kategori: string, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null}  $data
+     * @param  array{judul: string, kategori: string, sub_kategori?: string|null, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null}  $data
      */
     public function create(array $data): Berita
     {
         $isi = $this->sanitizeContent((string) ($data['isi'] ?? $data['konten'] ?? ''));
         $cover = $this->storeCover($data['gambar_sampul'] ?? $data['thumbnail'] ?? null);
         $status = $this->normalizeStatus((string) $data['status']);
+        $subKategori = $data['kategori'] === 'peraturan' ? ($data['sub_kategori'] ?? null) : null;
 
         return Berita::create([
             'judul' => $data['judul'],
             'ringkasan' => $this->summary($data['ringkasan'] ?? '', $isi),
             'kategori' => $data['kategori'],
+            'sub_kategori' => $subKategori,
             'slug' => $this->uniqueSlug($data['judul']),
             'thumbnail' => $cover,
             'gambar_sampul' => $cover,
@@ -66,7 +69,7 @@ class BeritaService
     }
 
     /**
-     * @param  array{judul: string, kategori: string, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null}  $data
+     * @param  array{judul: string, kategori: string, sub_kategori?: string|null, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null}  $data
      */
     public function update(int $id, array $data): ?Berita
     {
@@ -81,11 +84,13 @@ class BeritaService
         $newCover = $this->storeCover($data['gambar_sampul'] ?? $data['thumbnail'] ?? null);
         $oldCover = $berita->gambar_sampul ?: $berita->thumbnail;
         $removeCover = (bool) ($data['hapus_gambar_sampul'] ?? false);
+        $subKategori = $data['kategori'] === 'peraturan' ? ($data['sub_kategori'] ?? null) : null;
 
         $berita->fill([
             'judul' => $data['judul'],
             'ringkasan' => $this->summary($data['ringkasan'] ?? '', $isi),
             'kategori' => $data['kategori'],
+            'sub_kategori' => $subKategori,
             'slug' => $this->uniqueSlug($data['judul'], $berita->id),
             'konten' => $isi,
             'isi' => $isi,

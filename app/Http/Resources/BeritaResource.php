@@ -20,6 +20,8 @@ class BeritaResource extends JsonResource
             'judul' => $this->judul,
             'ringkasan' => $this->ringkasan ?: $this->summaryFromContent(),
             'kategori' => $this->kategori,
+            'sub_kategori' => $this->sub_kategori,
+            'sub_kategori_label' => $this->subKategoriLabel(),
             'slug' => $this->slug,
             'gambar_sampul' => $this->gambar_sampul ?: $this->thumbnail,
             'gambar_sampul_url' => $this->coverUrl(),

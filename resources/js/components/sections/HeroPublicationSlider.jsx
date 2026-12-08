@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { fetchHeroPublications, getCachedHeroPublications } from '../../services/api';
+import { getPeraturanSubCategoryLabel } from '../../config/publikasi';
 import Container from '../layout/Container';
 
 const SLIDE_DURATION = 8000;
@@ -169,7 +170,10 @@ export default function HeroPublicationSlider() {
                     >
                         <Container className="publication-hero-copy absolute inset-x-0 top-0 flex h-full flex-col justify-center pb-44 pt-20 sm:pb-36">
                             <div className="publication-hero-enter mb-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold sm:text-xs">
-                                <span className="rounded-full border border-cyan-200/25 bg-cyan-300/10 px-3 py-1.5 uppercase tracking-wider text-cyan-200">{publication.kategori || 'Publikasi'}</span>
+                                <span className="rounded-full border border-cyan-200/25 bg-cyan-300/10 px-3 py-1.5 uppercase tracking-wider text-cyan-200">
+                                    {publication.kategori || 'Publikasi'}
+                                    {getPeraturanSubCategoryLabel(publication) ? ` · ${getPeraturanSubCategoryLabel(publication)}` : ''}
+                                </span>
                                 <span className="flex items-center gap-1.5 text-slate-200"><CalendarDays className="size-3.5" aria-hidden="true" />{publicationDate(publication.published_at)}</span>
                             </div>
                             <h1 className="publication-hero-enter publication-hero-title max-w-3xl text-2xl font-black leading-tight tracking-tight sm:text-4xl">{publication.judul}</h1>
