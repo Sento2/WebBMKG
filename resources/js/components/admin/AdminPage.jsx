@@ -86,7 +86,7 @@ function LoginPage({ login, email, password, setEmail, setPassword, error }) {
                     Masuk Dashboard
                 </button>
                 <p className="mt-5 text-center text-xs text-slate-500">
-                    Lupa password? Hubungi <strong>Teknisi</strong> atau <strong>Kepala Stasiun</strong> untuk reset password.
+                    Lupa password? Hubungi <strong>Admin</strong> untuk reset password.
                 </p>
                 <p className="mt-2 text-center text-xs text-slate-400">Hanya personel berwenang yang diizinkan.</p>
             </form>
@@ -289,7 +289,7 @@ export default function AdminPage() {
     const CurrentIcon = current.icon;
     const metrics = dashboard || {};
     const displayName = user?.name || 'Petugas BMKG';
-    const displayRole = user?.role_label || 'Administrator';
+    const displayRole = user?.role_label || 'Admin';
     const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'A';
 
     return (

@@ -35,7 +35,7 @@ class AdminOnly
         if ($user->is_active === false) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Akun admin Anda tidak aktif. Hubungi Teknisi atau Kepala Stasiun.',
+                'message' => 'Akun admin Anda tidak aktif. Hubungi Admin.',
             ], 403);
         }
 

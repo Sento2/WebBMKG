@@ -128,7 +128,7 @@ class AdminUserController extends Controller
             if ($otherActiveSuperAdmins === 0) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Harus ada minimal satu akun Teknisi / Kepala Stasiun yang aktif.',
+                    'message' => 'Harus ada minimal satu akun Admin yang aktif.',
                 ], 422);
             }
         }

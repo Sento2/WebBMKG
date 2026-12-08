@@ -30,7 +30,7 @@ class AdminAuthController extends Controller
         if ($user->is_active === false) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Akun admin Anda dinonaktifkan. Hubungi Teknisi atau Kepala Stasiun.',
+                'message' => 'Akun admin Anda dinonaktifkan. Hubungi Admin.',
             ], 403);
         }
 

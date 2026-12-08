@@ -46,7 +46,12 @@ it('allows super admin to access all role areas and user management', function (
     $this->withToken($token)->getJson('/api/admin/berita')->assertOk();
     $this->withToken($token)->getJson('/api/admin/layanan')->assertOk();
     $this->withToken($token)->getJson('/api/admin/kritik-masukan')->assertOk();
-    $this->withToken($token)->getJson('/api/admin/users')->assertOk();
+    $this->withToken($token)
+        ->getJson('/api/admin/users')
+        ->assertOk()
+        ->assertJsonPath('roles.0.label', 'Admin')
+        ->assertJsonPath('roles.1.label', 'Operator Operasional')
+        ->assertJsonPath('roles.2.label', 'Operator Layanan');
     $this->withToken($token)->getJson('/api/admin/system/health')->assertOk();
 });
 
@@ -136,6 +141,7 @@ it('allows super admin to create, edit, deactivate, and reset passwords of other
         ])
         ->assertCreated()
         ->assertJsonPath('data.role', AdminRole::Layanan->value)
+        ->assertJsonPath('data.role_label', 'Operator Layanan')
         ->assertJsonPath('data.must_change_password', true);
 
     $temporaryPassword = $created->json('temporary_password');
@@ -153,6 +159,7 @@ it('allows super admin to create, edit, deactivate, and reset passwords of other
         ])
         ->assertOk()
         ->assertJsonPath('data.role', AdminRole::Operasional->value)
+        ->assertJsonPath('data.role_label', 'Operator Operasional')
         ->assertJsonPath('data.is_active', false);
 
     // Reset password generates a new temp password & revokes sessions

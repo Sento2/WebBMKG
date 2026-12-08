@@ -11,9 +11,9 @@ enum AdminRole: string
     public function label(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Teknisi / Kepala Stasiun',
-            self::Operasional => 'Operasional',
-            self::Layanan => 'Layanan',
+            self::SuperAdmin => 'Admin',
+            self::Operasional => 'Operator Operasional',
+            self::Layanan => 'Operator Layanan',
         };
     }
 

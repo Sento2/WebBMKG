@@ -5,19 +5,19 @@ import { createAdminUser, fetchAdminUsers, resetAdminUserPassword, updateAdminUs
 const ROLE_OPTIONS = [
     {
         value: 'super_admin',
-        label: 'Teknisi / Kepala Stasiun',
+        label: 'Admin',
         description: 'Akses penuh semua fitur + Manajemen Akun',
         badge: 'bg-blue-50 text-blue-700 border-blue-200',
     },
     {
         value: 'operasional',
-        label: 'Operasional',
+        label: 'Operator Operasional',
         description: 'Publikasi, Profil Stasiun, Struktur Organisasi',
         badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     },
     {
         value: 'layanan',
-        label: 'Layanan',
+        label: 'Operator Layanan',
         description: 'Kotak Masuk Permohonan, Kritik & Masukan',
         badge: 'bg-violet-50 text-violet-700 border-violet-200',
     },
@@ -192,7 +192,7 @@ export default function AdminUsersPanel({ token, currentUser }) {
                 <div>
                     <h2 className="text-lg font-black text-slate-900">Manajemen Akun Admin</h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        Atur hak akses personel BMKG berdasarkan divisi (Teknisi/Kepala Stasiun, Operasional, dan Layanan) serta reset password jika ada petugas lupa password.
+                        Atur hak akses personel BMKG berdasarkan divisi (Admin, Operator Operasional, dan Operator Layanan) serta reset password jika ada petugas lupa password.
                     </p>
                 </div>
                 <button

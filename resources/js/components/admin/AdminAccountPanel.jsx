@@ -115,7 +115,7 @@ export default function AdminAccountPanel({ token, user, onUserUpdated, onTokenR
                     </div>
                     <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${roleBadgeStyles[roleKey] || roleBadgeStyles.super_admin}`}>
                         <ShieldCheck className="size-3.5" />
-                        {user?.role_label || 'Teknisi / Kepala Stasiun'}
+                        {user?.role_label || 'Admin'}
                     </span>
                 </div>
                 <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-600">
@@ -188,7 +188,7 @@ export default function AdminAccountPanel({ token, user, onUserUpdated, onTokenR
                                 placeholder="Contoh: 0812-xxxx-xxxx"
                                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-normal text-slate-900 outline-none transition focus:border-blue-600 focus:ring-4 focus:ring-blue-100"
                             />
-                            <span className="text-xs font-normal text-slate-400">Digunakan sebagai kontak verifikasi internal oleh Teknisi / Kepala Stasiun jika suatu saat perlu reset password.</span>
+                            <span className="text-xs font-normal text-slate-400">Digunakan sebagai kontak verifikasi internal oleh Admin jika suatu saat perlu reset password.</span>
                         </label>
                     </div>
 
