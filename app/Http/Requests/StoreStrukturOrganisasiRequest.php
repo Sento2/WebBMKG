@@ -24,7 +24,7 @@ class StoreStrukturOrganisasiRequest extends FormRequest
             'jabatan' => ['required', 'string', 'max:160'],
             'unit' => ['nullable', 'string', 'max:160'],
             'peran' => ['nullable', 'in:anggota,ketua_tim'],
-            'kategori' => ['required', 'in:kepala_stasiun,kepala_tata_usaha,jabatan_fungsional'],
+            'kategori' => ['required', 'in:kepala_stasiun,kepala_tata_usaha,jabatan_fungsional,kelompok_ppnpn'],
             'parent_id' => ['nullable', 'integer', 'exists:struktur_organisasi,id'],
             'urutan' => ['nullable', 'integer', 'min:0'],
             'tampil' => ['nullable', 'boolean'],

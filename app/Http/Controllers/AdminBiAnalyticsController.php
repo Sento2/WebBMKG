@@ -227,6 +227,7 @@ class AdminBiAnalyticsController extends Controller
     {
         return $request->validate([
             'year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'month' => ['nullable', 'integer', 'min:1', 'max:12'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'service' => ['nullable', 'string', Rule::in([...array_keys(PtspAnalyticsService::SERVICE_CATALOG), 'lainnya'])],

@@ -244,6 +244,10 @@ function getTempColor(t) {
     return '#991b1b'; // Deep Crimson
 }
 
+let cachedPaluBundle = null;
+let cachedPaluBundleAt = 0;
+const PALU_BUNDLE_TTL_MS = 5 * 60 * 1000;
+
 export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     const mapElementRef = useRef(null);
     const mapRef = useRef(null);
@@ -267,31 +271,6 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
     const [detailOpen, setDetailOpen] = useState(false);
     const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM);
-
-    useEffect(() => {
-        fetch('/api/prakiraan-cuaca-regions')
-            .then((response) => response.json())
-            .then((payload) => {
-                if (Array.isArray(payload?.data) && payload.data.length > 0) {
-                    setRegions(payload.data.map((region) => ({
-                        ...region,
-                        desa: cleanRegionName(region.desa),
-                        id: region.adm4,
-                        kabupaten: 'Kota Palu',
-                        lat: 0,
-                        lon: 0,
-                        defaultTemp: 28,
-                        defaultCondition: 'Memuat data BMKG',
-                        defaultHu: 70,
-                        defaultWs: 0,
-                        defaultWd: 'N',
-                        defaultWdDeg: 0,
-                        defaultRain: 0,
-                    })));
-                }
-            })
-            .catch((error) => console.warn('Daftar kelurahan BMKG gagal dimuat:', error.message));
-    }, []);
 
     // Filter Dropdown
     const selectedRegion = useMemo(() => {
@@ -322,7 +301,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
 
     // Ambil Data Prakiraan dari API BMKG
     const normalizeForecast = (payload) => {
-        const bmkgData = payload?.data || payload;
+        const bmkgData = Array.isArray(payload?.data) ? payload : (payload?.data || payload);
         const location = bmkgData?.data?.[0]?.lokasi || bmkgData?.lokasi;
         const data = bmkgData?.data?.[0]?.cuaca?.flat() || [];
 
@@ -342,29 +321,72 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
         };
     };
 
-    const loadForecast = async () => {
+    const applyBundle = (bundle) => {
+        const rawRegions = Array.isArray(bundle?.regions) && bundle.regions.length > 0 ? bundle.regions : null;
+        const rawForecasts = bundle?.forecasts || {};
+
+        let activeRegions = regions;
+        if (rawRegions) {
+            activeRegions = rawRegions.map((region) => ({
+                ...region,
+                desa: cleanRegionName(region.desa),
+                id: region.adm4,
+                kabupaten: 'Kota Palu',
+                lat: 0,
+                lon: 0,
+                defaultTemp: 28,
+                defaultCondition: 'Data BMKG',
+                defaultHu: 70,
+                defaultWs: 0,
+                defaultWd: 'N',
+                defaultWdDeg: 0,
+                defaultRain: 0,
+            }));
+            setRegions(activeRegions);
+        }
+
+        const normalizedEntries = Object.entries(rawForecasts).map(([adm4, raw]) => [adm4, normalizeForecast(raw)]);
+        const forecastsMap = Object.fromEntries(normalizedEntries.map(([adm4, result]) => [adm4, result.forecast.slice(0, 24)]));
+        const locationsMap = Object.fromEntries(normalizedEntries.map(([adm4, result]) => [adm4, result.location]));
+
+        setForecastByRegion(forecastsMap);
+        setBmkgLocations(locationsMap);
+
+        const preferredAdm4 = selectedRegionId && forecastsMap[selectedRegionId]?.length
+            ? selectedRegionId
+            : (forecastsMap[activeRegions[0]?.adm4]?.length ? activeRegions[0].adm4 : Object.keys(forecastsMap)[0]);
+
+        if (preferredAdm4 && forecastsMap[preferredAdm4]?.length > 0) {
+            setForecastData(forecastsMap[preferredAdm4]);
+            return true;
+        }
+
+        return false;
+    };
+
+    const loadForecast = async (forceRefresh = false) => {
+        if (!forceRefresh && cachedPaluBundle && Date.now() - cachedPaluBundleAt < PALU_BUNDLE_TTL_MS) {
+            if (applyBundle(cachedPaluBundle)) {
+                setLoading(false);
+                return;
+            }
+        }
+
         setLoading(true);
         try {
-            const responses = await Promise.all(regions.map(async (region) => {
-                const response = await fetch(`/api/prakiraan-cuaca-map?adm4=${region.adm4}`);
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                return [region.adm4, normalizeForecast(await response.json())];
-            }));
+            const response = await fetch('/api/prakiraan-cuaca-map/all');
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const payload = await response.json();
+            const bundle = payload?.data;
 
-            const forecasts = Object.fromEntries(responses);
-            const locations = Object.fromEntries(responses.map(([adm4, result]) => [adm4, result.location]));
-            setForecastByRegion(Object.fromEntries(responses.map(([adm4, result]) => [adm4, result.forecast.slice(0, 24)])));
-            setBmkgLocations(locations);
-
-            const selectedForecast = (forecasts[selectedRegion.adm4]?.forecast || []).slice(0, 24);
-            if (selectedForecast.length > 0) {
-                setForecastData(selectedForecast);
-            } else {
+            if (!bundle || !applyBundle(bundle)) {
                 throw new Error('Data cuaca kosong');
             }
+
+            cachedPaluBundle = bundle;
+            cachedPaluBundleAt = Date.now();
         } catch (error) {
             console.warn('Gagal memuat API BMKG, gunakan cadangan data lokal:', error.message);
-            // Fallback jam realistis hari ini
             const now = new Date();
             const fallbackItems = Array.from({ length: 24 }, (_, idx) => {
                 const d = new Date(now);
@@ -388,8 +410,8 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
     };
 
     useEffect(() => {
-        if (regions.length > 0) loadForecast();
-    }, [regions]);
+        loadForecast(false);
+    }, []);
 
     useEffect(() => {
         const selectedForecast = forecastByRegion[selectedRegion.adm4];
@@ -727,7 +749,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                         Pantau pergerakan awan, suhu, dan intensitas hujan secara presisi.
                     </p>
                     </div>
-                    <button type="button" onClick={() => loadForecast()} disabled={loading} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm disabled:opacity-50 sm:absolute sm:right-0 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2">
+                    <button type="button" onClick={() => loadForecast(true)} disabled={loading} className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm disabled:opacity-50 sm:absolute sm:right-0 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2">
                         <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
                         {loading ? 'Memuat...' : 'Perbarui data'}
                     </button>

@@ -57,4 +57,10 @@ it('returns real cached Palu district weather snapshots in the beranda endpoint'
         ->assertJsonPath('data.cuaca_kecamatan_palu.0.arah_angin', 'Barat Laut')
         ->assertJsonPath('data.cuaca_kecamatan_palu.1.kecamatan', 'Palu Timur')
         ->assertJsonPath('data.cuaca_kecamatan_palu.1.arah_angin', 'Tenggara');
+
+    $all = $this->getJson('/api/prakiraan-cuaca-map/all')
+        ->assertOk()
+        ->assertJsonCount(2, 'data.regions');
+
+    expect($all->json('data.forecasts')['72.71.03.1002']['data'][0]['cuaca'][0][0]['t'])->toBe(31);
 });

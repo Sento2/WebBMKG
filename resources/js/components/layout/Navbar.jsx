@@ -1,7 +1,12 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { AlertTriangle, ChevronDown, CloudRain, Menu, Plane, Radio, Ship, X } from 'lucide-react';
+import { AlertTriangle, Building2, ChevronDown, CloudRain, Menu, Network, Plane, Radio, Ship, X } from 'lucide-react';
 import Container from './Container';
+
+const profileItems = [
+    { tab: 'profil', label: 'Tentang Stasiun', icon: Building2 },
+    { tab: 'struktur-organisasi', label: 'Struktur Organisasi', icon: Network },
+];
 
 const weatherItems = [
     { tab: 'cuaca', label: 'Prakiraan Cuaca', icon: CloudRain },
@@ -46,15 +51,39 @@ function TimeBar() {
 export default function Navbar() {
     const { activeTab, setActiveTab, profil } = useApp();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [cuacaDropdownOpen, setCuacaDropdownOpen] = useState(false);
     const mobileButton = useRef(null);
+    const profileCloseTimer = useRef(null);
     const dropdownCloseTimer = useRef(null);
+    const pendingProfileFocus = useRef(null);
     const pendingWeatherFocus = useRef(null);
     const stationName = profil?.nama_lengkap || 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu';
     const stationParts = stationName.match(/^(Stasiun Meteorologi Kelas \S+)\s+(.+)$/);
+    const isProfileActive = profileItems.some(({ tab }) => tab === activeTab);
     const isWeatherActive = weatherItems.some(({ tab }) => tab === activeTab);
 
-    useEffect(() => () => window.clearTimeout(dropdownCloseTimer.current), []);
+    useEffect(() => () => {
+        window.clearTimeout(profileCloseTimer.current);
+        window.clearTimeout(dropdownCloseTimer.current);
+    }, []);
+
+    useEffect(() => {
+        if (!profileDropdownOpen || !pendingProfileFocus.current) return undefined;
+
+        let focusFrame;
+        const frame = window.requestAnimationFrame(() => {
+            focusFrame = window.requestAnimationFrame(() => {
+                pendingProfileFocus.current?.querySelector('.weather-dropdown button')?.focus();
+                pendingProfileFocus.current = null;
+            });
+        });
+
+        return () => {
+            window.cancelAnimationFrame(frame);
+            window.cancelAnimationFrame(focusFrame);
+        };
+    }, [profileDropdownOpen]);
 
     useEffect(() => {
         if (!cuacaDropdownOpen || !pendingWeatherFocus.current) return undefined;
@@ -73,8 +102,17 @@ export default function Navbar() {
         };
     }, [cuacaDropdownOpen]);
 
+    const openProfileDropdown = () => {
+        window.clearTimeout(profileCloseTimer.current);
+        window.clearTimeout(dropdownCloseTimer.current);
+        setCuacaDropdownOpen(false);
+        setProfileDropdownOpen(true);
+    };
+
     const openWeatherDropdown = () => {
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(profileCloseTimer.current);
+        setProfileDropdownOpen(false);
         setCuacaDropdownOpen(true);
     };
 
@@ -88,9 +126,11 @@ export default function Navbar() {
     }, [mobileMenuOpen]);
 
     const navigateTo = (tab) => {
+        window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
         setActiveTab(tab);
         setMobileMenuOpen(false);
+        setProfileDropdownOpen(false);
         setCuacaDropdownOpen(false);
     };
     const navItemClass = (isActive) => `flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 ${
@@ -99,9 +139,49 @@ export default function Navbar() {
 
     const navigation = (isMobile) => (
         <>
-            {[{ tab: 'beranda', label: 'Beranda' }, { tab: 'profil', label: 'Profil' }].map(({ tab, label }) => (
-                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={navItemClass(activeTab === tab)} aria-current={activeTab === tab ? 'page' : undefined}>{label}</button>
-            ))}
+            <button type="button" onClick={() => navigateTo('beranda')} className={navItemClass(activeTab === 'beranda')} aria-current={activeTab === 'beranda' ? 'page' : undefined}>Beranda</button>
+            <div className="relative" onPointerEnter={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') openProfileDropdown();
+            }} onPointerLeave={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') {
+                    window.clearTimeout(profileCloseTimer.current);
+                    profileCloseTimer.current = window.setTimeout(() => setProfileDropdownOpen(false), 200);
+                }
+            }} onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                    window.clearTimeout(profileCloseTimer.current);
+                    setProfileDropdownOpen(false);
+                }
+            }} onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' && event.target === event.currentTarget.querySelector('button')) {
+                    event.preventDefault();
+                    if (profileDropdownOpen) {
+                        event.currentTarget.querySelector('.weather-dropdown button')?.focus();
+                    } else {
+                        pendingProfileFocus.current = event.currentTarget;
+                    }
+                    openProfileDropdown();
+                }
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    pendingProfileFocus.current = null;
+                    setProfileDropdownOpen(false);
+                    event.currentTarget.querySelector('button').focus();
+                }
+            }}>
+                <button type="button" onClick={() => { window.clearTimeout(profileCloseTimer.current); setCuacaDropdownOpen(false); setProfileDropdownOpen(!profileDropdownOpen); }} className={`${navItemClass(isProfileActive || profileDropdownOpen)} ${isMobile ? 'w-full justify-between' : ''}`} aria-expanded={profileDropdownOpen} aria-controls={isMobile ? 'mobile-profile-navigation' : 'profile-navigation'}>
+                    Profil<ChevronDown className={`size-3.5 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <div id={isMobile ? 'mobile-profile-navigation' : 'profile-navigation'} aria-hidden={!profileDropdownOpen} inert={!profileDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-60 pt-2'} ${profileDropdownOpen ? 'is-open' : ''}`}>
+                    <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
+                        <div className={isMobile ? 'mt-1 space-y-1 border-l border-blue-100 pl-3' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
+                            {profileItems.map(({ tab, label, icon: Icon }) => (
+                                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div className="relative" onPointerEnter={(event) => {
                 if (!isMobile && event.pointerType !== 'touch') openWeatherDropdown();
             }} onPointerLeave={(event) => {
@@ -150,7 +230,7 @@ export default function Navbar() {
         </>
     );
     const contactLink = (
-        <a href="#kontak" onClick={() => { setMobileMenuOpen(false); setCuacaDropdownOpen(false); }} className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Kontak Kami</a>
+        <a href="#kontak" onClick={() => { setMobileMenuOpen(false); setProfileDropdownOpen(false); setCuacaDropdownOpen(false); }} className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Kontak Kami</a>
     );
 
     return (

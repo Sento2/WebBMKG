@@ -40,6 +40,7 @@ Route::get('/cuaca-maritim', [LayananKhususController::class, 'maritim'])->name(
 Route::get('/profil', [ProfilController::class, 'index'])->name('api.profil');
 Route::get('/struktur-organisasi', [StrukturOrganisasiController::class, 'index'])->name('api.struktur-organisasi');
 Route::get('/prakiraan-cuaca-map', [PrakiraanCuacaController::class, 'map'])->name('api.prakiraan-cuaca-map');
+Route::get('/prakiraan-cuaca-map/all', [PrakiraanCuacaController::class, 'mapAll'])->name('api.prakiraan-cuaca-map.all');
 Route::get('/prakiraan-cuaca-regions', [PrakiraanCuacaController::class, 'regions'])->name('api.prakiraan-cuaca-regions');
 Route::get('/citra-satelit', [CitraSatelitController::class, 'index'])->name('api.citra-satelit');
 Route::get('/karhutla', [KarhutlaController::class, 'index'])->name('api.karhutla');

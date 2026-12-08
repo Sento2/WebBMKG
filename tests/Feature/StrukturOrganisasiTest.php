@@ -120,3 +120,23 @@ it('validates, transforms, and replaces organization photos', function () {
         'foto' => UploadedFile::fake()->create('not-an-image.jpg', 10, 'text/plain'),
     ]))->assertStatus(422)->assertJsonValidationErrors('foto');
 });
+
+it('supports creating and exposing kelompok_ppnpn members', function () {
+    $token = strukturAdminToken();
+    $root = StrukturOrganisasi::query()->create(strukturPayload(['nama' => 'Kepala Stasiun', 'kategori' => 'kepala_stasiun']));
+
+    $created = $this->withToken($token)->postJson('/api/admin/struktur-organisasi', strukturPayload([
+        'nama' => 'Saripudin',
+        'jabatan' => 'Driver / Administrasi TU',
+        'kategori' => 'kelompok_ppnpn',
+    ]));
+
+    $created->assertCreated()
+        ->assertJsonPath('data.parent_id', $root->id)
+        ->assertJsonPath('data.kategori', 'kelompok_ppnpn')
+        ->assertJsonPath('data.peran', 'anggota');
+
+    $this->getJson('/api/struktur-organisasi')
+        ->assertOk()
+        ->assertJsonFragment(['nama' => 'Saripudin', 'kategori' => 'kelompok_ppnpn']);
+});

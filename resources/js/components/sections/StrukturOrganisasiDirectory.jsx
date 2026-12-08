@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, BriefcaseBusiness, ChevronDown, Network, RefreshCw } from 'lucide-react';
+import { Award, BriefcaseBusiness, ChevronDown, Network, RefreshCw, Users } from 'lucide-react';
 import { fetchStrukturOrganisasi } from '../../services/api';
 
 function initials(name) {
@@ -35,6 +35,9 @@ function categoryForNode(node) {
     if (node.kategori === 'kepala_tata_usaha' || /kepala\s+(sub\s+bagian\s+)?tata\s+usaha/i.test(node.jabatan || '')) {
         return 'kepala_tata_usaha';
     }
+    if (node.kategori === 'kelompok_ppnpn' || /\bppnpn\b/i.test(node.jabatan || '')) {
+        return 'kelompok_ppnpn';
+    }
 
     return 'jabatan_fungsional';
 }
@@ -49,10 +52,14 @@ function buildSections(nodes) {
         ...person,
         teamLeader: person.peran === 'ketua_tim',
     })).sort((first, second) => Number(second.teamLeader) - Number(first.teamLeader) || first.nama.localeCompare(second.nama, 'id'));
+    const ppnpnPeople = people
+        .filter((person) => categoryForNode(person) === 'kelompok_ppnpn')
+        .sort((first, second) => first.nama.localeCompare(second.nama, 'id'));
 
     const categories = [
-        { key: 'structural', title: 'Jabatan Struktural', icon: Award, groups: structuralPeople.length > 0 ? [{ title: 'Jabatan Struktural', people: structuralPeople }] : [] },
-        { key: 'functional', title: 'Jabatan Fungsional', icon: BriefcaseBusiness, groups: functionalPeople.length > 0 ? [{ title: 'Jabatan Fungsional', people: functionalPeople }] : [] },
+        { key: 'structural', title: 'Jabatan Struktural', icon: Award, iconClass: 'text-blue-600', groups: structuralPeople.length > 0 ? [{ title: 'Jabatan Struktural', people: structuralPeople }] : [] },
+        { key: 'functional', title: 'Jabatan Fungsional', icon: BriefcaseBusiness, iconClass: 'text-blue-600', groups: functionalPeople.length > 0 ? [{ title: 'Jabatan Fungsional', people: functionalPeople }] : [] },
+        { key: 'ppnpn', title: 'Kelompok PPNPN', icon: Users, iconClass: 'text-emerald-600', groups: ppnpnPeople.length > 0 ? [{ title: 'Kelompok PPNPN', people: ppnpnPeople }] : [] },
     ].filter((category) => category.groups.length > 0);
 
     return { head, categories };
@@ -93,7 +100,7 @@ function DirectoryCategory({ category, selectedUnit }) {
 
     return <section className={`org-directory-category org-directory-category--${category.key}`} aria-labelledby={`org-category-${category.key}`}>
         <div className="mb-8 flex min-w-0 items-center justify-between gap-3 border-b border-slate-200 pb-4">
-            <h2 id={`org-category-${category.key}`} className="flex min-w-0 items-center gap-3 text-xl font-black text-slate-950 sm:text-2xl"><Icon className="size-6 shrink-0 text-blue-600" /><span>{category.title}</span></h2>
+            <h2 id={`org-category-${category.key}`} className="flex min-w-0 items-center gap-3 text-xl font-black text-slate-950 sm:text-2xl"><Icon className={`size-6 shrink-0 ${category.iconClass || 'text-blue-600'}`} /><span>{category.title}</span></h2>
             {canCollapse && <button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-xl px-3 text-xs font-bold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus:ring-4 focus:ring-blue-100 md:hidden" aria-expanded={open}>{open ? 'Tutup' : 'Buka'}<ChevronDown className={`size-4 transition ${open ? '' : '-rotate-90'}`} /></button>}
         </div>
         <div className={`org-directory-card-grid ${!open && canCollapse ? 'hidden md:grid' : ''}`}>
@@ -106,7 +113,7 @@ function DirectorySkeleton() {
     return <div className="space-y-12" aria-label="Memuat struktur organisasi" aria-busy="true"><div className="mx-auto flex max-w-xs flex-col items-center"><div className="size-40 animate-pulse rounded-2xl bg-slate-100" /><div className="mt-5 h-7 w-48 animate-pulse rounded bg-slate-100" /><div className="mt-3 h-5 w-32 animate-pulse rounded-full bg-slate-100" /></div><div><div className="mb-8 h-8 w-64 animate-pulse rounded bg-slate-100" /><div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 xl:grid-cols-4"><div className="h-48 animate-pulse rounded-2xl bg-slate-100" /><div className="h-48 animate-pulse rounded-2xl bg-slate-100" /><div className="h-48 animate-pulse rounded-2xl bg-slate-100" /><div className="h-48 animate-pulse rounded-2xl bg-slate-100" /></div></div></div>;
 }
 
-export default function StrukturOrganisasiDirectory() {
+export default function StrukturOrganisasiDirectory({ standalone = false }) {
     const [nodes, setNodes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -125,7 +132,7 @@ export default function StrukturOrganisasiDirectory() {
 
     useEffect(load, []);
 
-    return <section className="mt-14" aria-labelledby="struktur-organisasi-title"><div className="mb-10 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-700"><Network className="size-4" />Struktur Organisasi</span><h2 id="struktur-organisasi-title" className="mt-4 text-3xl font-black text-slate-950">Struktur Organisasi</h2><p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600">Kenali susunan pejabat dan pegawai dalam mendukung layanan Stasiun Meteorologi Mutiara Sis Al-Jufri.</p></div>
+    return <section className={standalone ? '' : 'mt-14'} aria-labelledby="struktur-organisasi-title"><div className="mb-10 text-center"><span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-blue-700"><Network className="size-4" />Struktur Organisasi</span><h1 id="struktur-organisasi-title" className={`mt-4 font-black tracking-tight text-slate-950 ${standalone ? 'text-4xl sm:text-5xl' : 'text-3xl'}`}>Struktur Organisasi</h1><p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">Kenali susunan pejabat dan pegawai dalam mendukung layanan Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu.</p></div>
         <div className="profile-panel rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8 lg:p-10">
             {loading && <DirectorySkeleton />}
             {!loading && error && <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center"><p className="text-sm font-semibold text-red-700">Struktur organisasi belum dapat dimuat. Silakan coba lagi.</p><button type="button" onClick={load} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-bold text-white transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-100"><RefreshCw className="size-4" />Muat ulang</button></div>}

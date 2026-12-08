@@ -1,81 +1,303 @@
 import React from 'react';
 import Container from './Container';
 
-export function Skeleton({ className = '' }) {
-    return <span aria-hidden="true" className={`block animate-pulse rounded bg-slate-200/80 ${className}`} />;
+export function Skeleton({ className = '', tone = 'default' }) {
+    const base = tone === 'light' ? 'bmkg-skeleton-light' : 'bmkg-skeleton';
+    return <span aria-hidden="true" className={`block ${base} ${className}`} />;
 }
 
 function PageHeadingSkeleton({ wide = false }) {
-    return <div className="mx-auto mb-8 max-w-3xl text-center sm:mb-10">
-        <Skeleton className="mx-auto h-7 w-44 rounded-full" />
-        <Skeleton className={`mx-auto mt-4 h-10 ${wide ? 'w-80' : 'w-64'} max-w-full sm:h-12`} />
-        <Skeleton className="mx-auto mt-4 h-4 w-full max-w-2xl" />
-        <Skeleton className="mx-auto mt-2 h-4 w-3/4 max-w-xl" />
-    </div>;
+    return (
+        <div className="mx-auto mb-8 max-w-2xl text-center">
+            <Skeleton className="mx-auto h-6 w-36 rounded-full" />
+            <Skeleton className={`mx-auto mt-3.5 h-9 ${wide ? 'w-72' : 'w-56'} max-w-full rounded-xl`} />
+            <Skeleton className="mx-auto mt-3 h-3.5 w-full max-w-md rounded-full" />
+        </div>
+    );
 }
 
-function SidebarSkeleton({ rows = 6 }) {
-    return <aside className="hidden w-full shrink-0 border-r border-slate-200 bg-white p-4 lg:block lg:w-[320px]">
-        <Skeleton className="h-11 w-full rounded-xl" />
-        <div className="mt-4 grid grid-cols-3 gap-2"><Skeleton className="h-9" /><Skeleton className="h-9" /><Skeleton className="h-9" /></div>
-        <div className="mt-6 flex items-center justify-between"><Skeleton className="h-3 w-28" /><Skeleton className="h-3 w-12" /></div>
-        <div className="mt-3 space-y-3">{Array.from({ length: rows }).map((_, index) => <div key={index} className="rounded-xl border border-slate-100 p-3"><Skeleton className="h-4 w-3/4" /><Skeleton className="mt-2 h-3 w-1/2" /><Skeleton className="mt-3 h-3 w-2/5" /></div>)}</div>
-    </aside>;
+function SidebarSkeleton({ rows = 5 }) {
+    return (
+        <aside className="hidden w-full shrink-0 border-r border-slate-200/80 bg-white p-4 lg:block lg:w-[300px]">
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <div className="mt-3 grid grid-cols-3 gap-2">
+                <Skeleton className="h-8 rounded-lg" />
+                <Skeleton className="h-8 rounded-lg" />
+                <Skeleton className="h-8 rounded-lg" />
+            </div>
+            <div className="mt-5 space-y-2.5">
+                {Array.from({ length: rows }).map((_, index) => (
+                    <div key={index} className="rounded-xl border border-slate-100 bg-slate-50/50 p-3">
+                        <Skeleton className="h-3.5 w-3/4 rounded-md" />
+                        <Skeleton className="mt-2 h-3 w-1/2 rounded-md" />
+                    </div>
+                ))}
+            </div>
+        </aside>
+    );
 }
 
 export function MapLoadingOverlay() {
-    return <div className="absolute inset-0 z-[60] overflow-hidden bg-slate-100/95 p-4 backdrop-blur-[2px]" role="status" aria-label="Memuat peta dan data cuaca">
-        <div className="flex h-full min-h-[420px] flex-col justify-between">
-            <div className="flex items-start justify-between gap-3"><div className="rounded-xl bg-white/90 p-3 shadow-sm"><Skeleton className="h-3 w-28" /><Skeleton className="mt-2 h-4 w-36" /></div><Skeleton className="size-11 rounded-xl" /></div>
-            <div className="relative flex-1"><Skeleton className="absolute left-[28%] top-[30%] size-12 rounded-full" /><Skeleton className="absolute left-[52%] top-[45%] size-12 rounded-full" /><Skeleton className="absolute right-[18%] top-[24%] size-12 rounded-full" /><Skeleton className="absolute bottom-[18%] left-[44%] h-10 w-32 rounded-full" /></div>
-            <div className="flex justify-end"><div className="w-full max-w-[430px] rounded-2xl bg-white/95 p-4 shadow-lg"><Skeleton className="h-4 w-2/3" /><Skeleton className="mt-3 h-3 w-1/2" /><div className="mt-4 grid grid-cols-2 gap-2"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div></div></div>
+    return (
+        <div
+            className="absolute inset-0 z-[60] flex items-center justify-center bg-white/75 p-4 backdrop-blur-[2px]"
+            role="status"
+            aria-label="Memuat peta dan data cuaca"
+        >
+            <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-white px-5 py-3.5 shadow-lg shadow-blue-950/10">
+                <span className="size-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" aria-hidden="true" />
+                <span className="text-xs font-bold text-slate-700">Memuat peta &amp; data cuaca BMKG...</span>
+            </div>
         </div>
-    </div>;
+    );
 }
 
 export function MapPageSkeleton({ showTimeline = false, wideTitle = false }) {
-    return <section className="border-b border-slate-200 bg-slate-50 pb-10 pt-10 sm:pb-14 sm:pt-12">
-        <Container>
-            <PageHeadingSkeleton wide={wideTitle} />
-            <div className="relative flex min-h-[560px] overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-xl sm:min-h-[650px]">
-                <SidebarSkeleton />
-                <div className="relative min-h-[560px] flex-1 bg-slate-200/70 sm:min-h-[650px]"><Skeleton className="absolute inset-0 h-full rounded-none bg-slate-200/70" /><div className="absolute inset-0 z-10 flex items-end justify-end p-4"><div className="w-full max-w-[430px] rounded-2xl bg-white/95 p-4 shadow-lg"><Skeleton className="h-4 w-2/3" /><Skeleton className="mt-3 h-3 w-1/2" /><div className="mt-4 grid grid-cols-2 gap-2"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div></div></div></div>
-            </div>
-            {showTimeline && <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-3"><Skeleton className="size-11 shrink-0 rounded-full" /><div className="min-w-0 flex-1"><Skeleton className="h-3 w-20" /><div className="mt-3 flex gap-3 overflow-hidden">{Array.from({ length: 8 }).map((_, index) => <Skeleton key={index} className="h-14 min-w-24 rounded-xl" />)}</div></div></div></div>}
-        </Container>
-    </section>;
+    return (
+        <section className="border-b border-slate-200 bg-slate-50 pb-10 pt-10 sm:pb-12 sm:pt-12">
+            <Container>
+                <PageHeadingSkeleton wide={wideTitle} />
+                <div className="relative flex min-h-[520px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm sm:min-h-[600px]">
+                    <SidebarSkeleton />
+                    <div className="relative flex flex-1 items-center justify-center bg-gradient-to-br from-sky-50 via-slate-50 to-blue-50/70 p-6">
+                        <div className="flex items-center gap-3 rounded-2xl border border-blue-100 bg-white/95 px-5 py-3.5 shadow-md shadow-blue-950/5">
+                            <span className="size-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" aria-hidden="true" />
+                            <span className="text-xs font-bold text-slate-600">Menyiapkan peta interaktif...</span>
+                        </div>
+                    </div>
+                </div>
+                {showTimeline && (
+                    <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+                        <Skeleton className="size-10 shrink-0 rounded-full" />
+                        <div className="grid flex-1 grid-cols-4 gap-2.5 sm:grid-cols-8">
+                            {Array.from({ length: 8 }).map((_, index) => (
+                                <Skeleton key={index} className="h-12 rounded-xl" />
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </Container>
+        </section>
+    );
 }
 
 export function HomeSkeleton() {
-    return <main className="min-h-screen bg-slate-50">
-        <section className="bg-gradient-to-br from-slate-700 via-slate-800 to-slate-950 py-12 lg:py-16"><Container><div className="grid gap-8 lg:grid-cols-12"><div className="space-y-6 lg:col-span-7"><Skeleton className="h-7 w-64 rounded-full bg-white/20" /><Skeleton className="h-14 w-full max-w-xl bg-white/20" /><Skeleton className="h-4 w-full max-w-2xl bg-white/20" /><Skeleton className="h-4 w-4/5 max-w-xl bg-white/20" /><div className="rounded-2xl border border-white/10 bg-white/10 p-5"><Skeleton className="h-5 w-2/3 bg-white/20" /><Skeleton className="mt-5 h-20 w-full bg-white/20" /><div className="mt-5 grid grid-cols-2 gap-3"><Skeleton className="h-14 bg-white/20" /><Skeleton className="h-14 bg-white/20" /><Skeleton className="h-14 bg-white/20" /><Skeleton className="h-14 bg-white/20" /></div></div></div><div className="grid gap-3 sm:grid-cols-2 lg:col-span-5">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="rounded-2xl border border-white/10 bg-white/10 p-4"><Skeleton className="size-10 bg-white/20" /><Skeleton className="mt-4 h-4 w-3/4 bg-white/20" /><Skeleton className="mt-2 h-10 w-full bg-white/20" /></div>)}</div></div></Container></section>
-        <MapPageSkeleton showTimeline />
-        <ArticleGridSkeleton />
-    </main>;
+    return (
+        <main className="min-h-screen bg-slate-50" role="status" aria-label="Memuat halaman beranda BMKG">
+            {/* Hero banner matching HeroPublicationSlider proportions */}
+            <section className="relative overflow-hidden bg-gradient-to-br from-blue-900 via-sky-800 to-blue-950 pb-24 pt-14 sm:pb-28 sm:pt-20">
+                <Container>
+                    <div className="max-w-2xl space-y-4">
+                        <Skeleton tone="light" className="h-6 w-36 rounded-full" />
+                        <Skeleton tone="light" className="h-10 w-full max-w-xl rounded-xl sm:h-12" />
+                        <Skeleton tone="light" className="h-10 w-3/4 max-w-md rounded-xl sm:h-12" />
+                        <Skeleton tone="light" className="h-4 w-full max-w-lg rounded-full" />
+                        <div className="pt-2">
+                            <Skeleton tone="light" className="h-11 w-44 rounded-xl" />
+                        </div>
+                    </div>
+                </Container>
+            </section>
+
+            {/* Bright HeroWeather card skeleton overlapping hero */}
+            <Container>
+                <div className="relative z-20 -mt-10 sm:-mt-14 lg:-mt-16">
+                    <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+                        <div className="flex items-center gap-3 border-b border-emerald-100 bg-emerald-50/50 px-5 py-3">
+                            <Skeleton className="h-4 w-24 rounded-full" />
+                            <Skeleton className="h-3.5 w-72 max-w-full rounded-full" />
+                        </div>
+                        <div className="bg-gradient-to-br from-blue-50/50 via-white to-sky-50/40 px-4 py-6 sm:px-7">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div className="space-y-2">
+                                    <Skeleton className="h-3 w-36 rounded-full" />
+                                    <Skeleton className="h-8 w-64 rounded-xl" />
+                                    <Skeleton className="h-3.5 w-48 rounded-full" />
+                                </div>
+                                <Skeleton className="h-11 w-44 rounded-xl" />
+                            </div>
+                            <div className="mt-4 flex gap-2 overflow-hidden">
+                                {Array.from({ length: 6 }).map((_, index) => (
+                                    <Skeleton key={index} className="h-7 w-24 shrink-0 rounded-full" />
+                                ))}
+                            </div>
+                            <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(250px,1fr)_3fr]">
+                                <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-blue-600/90 to-sky-600/90 p-5">
+                                    <Skeleton tone="light" className="size-14 shrink-0 rounded-2xl" />
+                                    <div className="space-y-2">
+                                        <Skeleton tone="light" className="h-10 w-20 rounded-xl" />
+                                        <Skeleton tone="light" className="h-3.5 w-28 rounded-full" />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    {Array.from({ length: 4 }).map((_, index) => (
+                                        <div key={index} className="rounded-xl border border-blue-100/70 bg-white p-4">
+                                            <Skeleton className="h-3 w-20 rounded-full" />
+                                            <Skeleton className="mt-3 h-5 w-24 rounded-md" />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-px border-t border-slate-200/80 bg-slate-200/80 sm:grid-cols-4">
+                            {Array.from({ length: 4 }).map((_, index) => (
+                                <div key={index} className="flex h-14 items-center bg-white px-5">
+                                    <Skeleton className="h-3.5 w-28 rounded-full" />
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Lightweight forecast preview placeholder */}
+                <div className="py-10">
+                    <PageHeadingSkeleton />
+                    <div className="flex h-64 items-center justify-center rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+                        <div className="flex items-center gap-2.5 text-xs font-bold text-slate-500">
+                            <span className="size-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" aria-hidden="true" />
+                            <span>Memuat prakiraan cuaca &amp; publikasi...</span>
+                        </div>
+                    </div>
+                </div>
+            </Container>
+        </main>
+    );
 }
 
 export function ArticleCardsSkeleton() {
-    return <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 3 }).map((_, index) => <article key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><Skeleton className="h-52 w-full rounded-none" /><div className="p-5"><div className="flex justify-between gap-3"><Skeleton className="h-6 w-20 rounded-full" /><Skeleton className="h-4 w-28" /></div><Skeleton className="mt-5 h-6 w-full" /><Skeleton className="mt-2 h-6 w-4/5" /><Skeleton className="mt-4 h-4 w-full" /><Skeleton className="mt-2 h-4 w-2/3" /><Skeleton className="mt-6 h-4 w-36" /></div></article>)}</div>;
+    return (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+                <article key={index} className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+                    <Skeleton className="h-48 w-full rounded-none" />
+                    <div className="p-5">
+                        <div className="flex items-center justify-between gap-3">
+                            <Skeleton className="h-5 w-20 rounded-full" />
+                            <Skeleton className="h-3.5 w-24 rounded-full" />
+                        </div>
+                        <Skeleton className="mt-4 h-5 w-full rounded-md" />
+                        <Skeleton className="mt-2 h-5 w-3/4 rounded-md" />
+                        <Skeleton className="mt-4 h-3.5 w-full rounded-full" />
+                        <Skeleton className="mt-2 h-3.5 w-2/3 rounded-full" />
+                    </div>
+                </article>
+            ))}
+        </div>
+    );
 }
 
 export function ArticleGridSkeleton() {
-    return <section className="bg-slate-50 py-10 sm:py-12"><Container><div className="mx-auto mb-8 max-w-2xl text-center"><Skeleton className="mx-auto h-5 w-36" /><Skeleton className="mx-auto mt-3 h-9 w-72 max-w-full" /><Skeleton className="mx-auto mt-3 h-4 w-full" /></div><div className="mb-8 flex gap-4 border-b border-slate-200 pb-4"><Skeleton className="h-11 w-24 shrink-0" /><Skeleton className="h-11 w-24 shrink-0" /><Skeleton className="h-11 w-28 shrink-0" /><Skeleton className="ml-auto hidden h-11 w-48 sm:block" /></div><ArticleCardsSkeleton /></Container></section>;
+    return (
+        <section className="bg-slate-50 py-10 sm:py-12">
+            <Container>
+                <PageHeadingSkeleton />
+                <div className="mb-7 flex items-center gap-3 border-b border-slate-200 pb-4">
+                    <Skeleton className="h-9 w-24 shrink-0 rounded-xl" />
+                    <Skeleton className="h-9 w-24 shrink-0 rounded-xl" />
+                    <Skeleton className="h-9 w-28 shrink-0 rounded-xl" />
+                    <Skeleton className="ml-auto hidden h-9 w-52 rounded-xl sm:block" />
+                </div>
+                <ArticleCardsSkeleton />
+            </Container>
+        </section>
+    );
 }
 
 export function ArticleDetailSkeleton() {
-    return <section className="min-h-screen bg-slate-50 py-10 sm:py-12"><Container><Skeleton className="h-5 w-48" /><div className="mt-8 grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_300px]"><article><div className="flex gap-3"><Skeleton className="h-6 w-20 rounded-full" /><Skeleton className="h-5 w-32" /></div><Skeleton className="mt-6 h-12 w-full max-w-3xl" /><Skeleton className="mt-2 h-12 w-4/5 max-w-2xl" /><Skeleton className="mt-8 aspect-video w-full rounded-xl" /><Skeleton className="mt-8 h-4 w-full" /><Skeleton className="mt-3 h-4 w-full" /><Skeleton className="mt-3 h-4 w-5/6" /></article><aside className="rounded-2xl bg-white p-4 shadow-sm"><Skeleton className="h-5 w-32" />{Array.from({ length: 3 }).map((_, index) => <div key={index} className="mt-5 flex gap-3"><Skeleton className="size-14 shrink-0 rounded-lg" /><div className="min-w-0 flex-1"><Skeleton className="h-4 w-full" /><Skeleton className="mt-2 h-3 w-2/3" /></div></div>)}</aside></div></Container></section>;
+    return (
+        <section className="min-h-screen bg-slate-50 py-10 sm:py-12">
+            <Container>
+                <Skeleton className="h-4 w-44 rounded-full" />
+                <div className="mt-7 grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_300px]">
+                    <article className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+                        <div className="flex gap-3">
+                            <Skeleton className="h-5 w-20 rounded-full" />
+                            <Skeleton className="h-4 w-32 rounded-full" />
+                        </div>
+                        <Skeleton className="mt-5 h-9 w-full max-w-2xl rounded-xl" />
+                        <Skeleton className="mt-2.5 h-9 w-3/4 max-w-xl rounded-xl" />
+                        <Skeleton className="mt-7 aspect-video w-full rounded-xl" />
+                        <div className="mt-7 space-y-3">
+                            <Skeleton className="h-3.5 w-full rounded-full" />
+                            <Skeleton className="h-3.5 w-full rounded-full" />
+                            <Skeleton className="h-3.5 w-5/6 rounded-full" />
+                        </div>
+                    </article>
+                    <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                        <Skeleton className="h-4 w-32 rounded-full" />
+                        {Array.from({ length: 3 }).map((_, index) => (
+                            <div key={index} className="mt-4 flex gap-3">
+                                <Skeleton className="size-14 shrink-0 rounded-xl" />
+                                <div className="min-w-0 flex-1 space-y-2">
+                                    <Skeleton className="h-3.5 w-full rounded-md" />
+                                    <Skeleton className="h-3 w-2/3 rounded-md" />
+                                </div>
+                            </div>
+                        ))}
+                    </aside>
+                </div>
+            </Container>
+        </section>
+    );
 }
 
 export function ContentPageSkeleton() {
-    return <section className="min-h-screen bg-slate-50 py-10 sm:py-12"><Container><PageHeadingSkeleton /><div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9"><Skeleton className="h-8 w-1/2 max-w-md" /><Skeleton className="mt-5 h-4 w-full" /><Skeleton className="mt-3 h-4 w-5/6" /><div className="mt-8 grid gap-4 md:grid-cols-2">{Array.from({ length: 4 }).map((_, index) => <div key={index} className="rounded-2xl border border-slate-100 p-5"><Skeleton className="size-11 rounded-xl" /><Skeleton className="mt-4 h-5 w-3/4" /><Skeleton className="mt-3 h-4 w-full" /><Skeleton className="mt-2 h-4 w-5/6" /></div>)}</div></div></Container></section>;
+    return (
+        <section className="min-h-screen bg-slate-50 py-10 sm:py-12">
+            <Container>
+                <PageHeadingSkeleton />
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+                    <Skeleton className="h-7 w-1/2 max-w-sm rounded-xl" />
+                    <Skeleton className="mt-4 h-3.5 w-full rounded-full" />
+                    <Skeleton className="mt-2.5 h-3.5 w-4/5 rounded-full" />
+                    <div className="mt-7 grid gap-4 md:grid-cols-2">
+                        {Array.from({ length: 4 }).map((_, index) => (
+                            <div key={index} className="rounded-xl border border-slate-100 bg-slate-50/60 p-5">
+                                <Skeleton className="size-10 rounded-xl" />
+                                <Skeleton className="mt-4 h-4 w-2/3 rounded-md" />
+                                <Skeleton className="mt-2.5 h-3.5 w-full rounded-full" />
+                                <Skeleton className="mt-2 h-3.5 w-4/5 rounded-full" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </Container>
+        </section>
+    );
 }
 
 export function AdminListSkeleton({ rows = 4 }) {
-    return <div className="space-y-3" role="status" aria-label="Memuat data"><Skeleton className="h-10 w-full rounded-xl" />{Array.from({ length: rows }).map((_, index) => <div key={index} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between gap-4"><div className="min-w-0 flex-1"><Skeleton className="h-4 w-1/3" /><Skeleton className="mt-2 h-3 w-1/2" /></div><Skeleton className="h-9 w-24 rounded-xl" /></div><Skeleton className="mt-4 h-4 w-full" /><Skeleton className="mt-2 h-4 w-4/5" /></div>)}</div>;
+    return (
+        <div className="space-y-3" role="status" aria-label="Memuat data">
+            {Array.from({ length: rows }).map((_, index) => (
+                <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-4">
+                    <div className="flex items-center justify-between gap-4">
+                        <div className="min-w-0 flex-1 space-y-2">
+                            <Skeleton className="h-4 w-1/3 rounded-md" />
+                            <Skeleton className="h-3 w-1/2 rounded-full" />
+                        </div>
+                        <Skeleton className="h-9 w-24 rounded-xl" />
+                    </div>
+                    <Skeleton className="mt-4 h-3.5 w-full rounded-full" />
+                    <Skeleton className="mt-2 h-3.5 w-4/5 rounded-full" />
+                </div>
+            ))}
+        </div>
+    );
 }
 
 export function AdminSessionSkeleton() {
-    return <main className="flex min-h-screen items-center justify-center bg-[#f5f7fb] p-5"><div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"><Skeleton className="mx-auto size-16 rounded-2xl" /><Skeleton className="mx-auto mt-6 h-7 w-48" /><Skeleton className="mx-auto mt-3 h-4 w-64 max-w-full" /><Skeleton className="mt-8 h-12 w-full rounded-xl" /><Skeleton className="mt-4 h-12 w-full rounded-xl" /><Skeleton className="mt-5 h-12 w-full rounded-xl" /></div></main>;
+    return (
+        <main className="flex min-h-screen items-center justify-center bg-[#f5f7fb] p-5" role="status" aria-label="Memverifikasi sesi admin">
+            <div className="flex flex-col items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-10 py-8 shadow-sm">
+                <span className="size-7 animate-spin rounded-full border-[3px] border-blue-600 border-t-transparent" aria-hidden="true" />
+                <div className="text-center">
+                    <p className="text-sm font-extrabold text-slate-800">Memuat Dashboard Admin</p>
+                    <p className="mt-1 text-xs text-slate-400">Memverifikasi sesi akun BMKG...</p>
+                </div>
+            </div>
+        </main>
+    );
 }
 
 export function PublicPageSkeleton({ tab = 'beranda', detail = false }) {

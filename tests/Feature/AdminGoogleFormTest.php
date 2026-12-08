@@ -163,3 +163,40 @@ it('neutralises formula prefixes in CSV exports', function (): void {
     $response->assertOk();
     expect($response->streamedContent())->toContain("'=HYPERLINK");
 });
+
+it('returns immediately without hitting Google Sheets when cache_only is requested and cache is empty', function (): void {
+    Http::fake();
+
+    $this->withToken(googleAdminToken())
+        ->getJson('/api/admin/gform/inbox?status=Baru&cache_only=1')
+        ->assertOk()
+        ->assertJsonPath('data.meta.total', 0)
+        ->assertJsonPath('data.cache_empty', true);
+
+    Http::assertNothingSent();
+});
+
+it('reuses the cached Google access token across sheet reads', function (): void {
+    fakeGoogleSheet([completeHeaders(), completeRow()]);
+    $token = googleAdminToken();
+
+    $this->withToken($token)->getJson('/api/admin/gform/inbox?refresh=1')->assertOk();
+    $this->withToken($token)->getJson('/api/admin/gform/inbox?refresh=1')->assertOk();
+
+    Http::assertSentCount(collect(Http::recorded())->count());
+    $tokenRequests = collect(Http::recorded())->filter(fn (array $pair): bool => $pair[0]->url() === 'https://oauth2.googleapis.com/token')->count();
+    expect($tokenRequests)->toBe(1);
+});
+
+it('warms the admin Google Sheets cache so the inbox is served from cache', function (): void {
+    fakeGoogleSheet([completeHeaders(), completeRow()]);
+
+    $this->artisan('app:warm-admin-cache')->assertSuccessful();
+
+    Http::fake();
+    $this->withToken(googleAdminToken())
+        ->getJson('/api/admin/gform/inbox?status=Baru&cache_only=1')
+        ->assertOk()
+        ->assertJsonPath('data.meta.total', 1);
+    Http::assertNothingSent();
+});

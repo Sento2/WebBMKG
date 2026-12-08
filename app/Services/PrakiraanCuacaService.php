@@ -46,6 +46,41 @@ class PrakiraanCuacaService
     }
 
     /**
+     * Ambil seluruh daftar kelurahan Palu beserta cache prakiraan cuacanya dalam 1 request.
+     *
+     * @return array{regions: array<int, array{adm4: string, desa: string, kecamatan: string}>, forecasts: array<string, array<string, mixed>>}|null
+     */
+    public function getAllCachedPaluForecasts(): ?array
+    {
+        $regions = $this->getCachedPaluRegions();
+
+        if (! is_array($regions) || $regions === []) {
+            return null;
+        }
+
+        $forecasts = [];
+
+        foreach ($regions as $region) {
+            $adm4 = (string) ($region['adm4'] ?? '');
+
+            if ($adm4 === '') {
+                continue;
+            }
+
+            $cached = $this->getCachedForecast($adm4);
+
+            if (is_array($cached)) {
+                $forecasts[$adm4] = $cached;
+            }
+        }
+
+        return [
+            'regions' => $regions,
+            'forecasts' => $forecasts,
+        ];
+    }
+
+    /**
      * Ambil snapshot cuaca terkini per kecamatan di Kota Palu dari cache resmi BMKG.
      *
      * @return array<int, array<string, mixed>>

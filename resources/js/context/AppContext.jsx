@@ -5,7 +5,15 @@ const AppContext = createContext();
 
 export function AppProvider({ children }) {
     const initialPath = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/';
-    const [activeTab, setActiveTab] = useState(initialPath === '/publikasi' || initialPath.startsWith('/publikasi/') ? 'berita' : initialPath === '/profil' ? 'profil' : 'beranda'); // 'beranda', 'cuaca', 'penerbangan', 'maritim', 'satelit', 'peringatan', 'berita', 'ptsp', 'kritik', 'profil'
+    const [activeTab, setActiveTab] = useState(
+        initialPath === '/publikasi' || initialPath.startsWith('/publikasi/')
+            ? 'berita'
+            : initialPath === '/profil/struktur-organisasi'
+                ? 'struktur-organisasi'
+                : initialPath === '/profil'
+                    ? 'profil'
+                    : 'beranda'
+    ); // 'beranda', 'cuaca', 'penerbangan', 'maritim', 'satelit', 'peringatan', 'berita', 'ptsp', 'kritik', 'profil', 'struktur-organisasi'
     const [profil, setProfil] = useState(null);
     const [berandaData, setBerandaData] = useState(null);
     const [cuacaPenerbangan, setCuacaPenerbangan] = useState([]);
@@ -16,18 +24,12 @@ export function AppProvider({ children }) {
     const [isAdminOpen, setIsAdminOpen] = useState(() => window.location.pathname.replace(/\/+$/, '') === '/bmkg-portal-sulteng');
     const [selectedBerita, setSelectedBerita] = useState(null);
 
-    // Initial fetch of core data. Each request is independent so one slow
-    // service cannot keep the whole public shell on its skeleton forever.
+    // Initial fetch of core data. Prioritise /api/beranda first so the above-the-fold
+    // weather slider renders immediately, and never discard data if a slow local server
+    // takes longer than the shell skeleton timeout.
     useEffect(() => {
         let active = true;
-        const timeoutMs = 5000;
-
-        const withTimeout = (request, label) => Promise.race([
-            request,
-            new Promise((_, reject) => {
-                window.setTimeout(() => reject(new Error(`${label} timeout setelah ${timeoutMs}ms`)), timeoutMs);
-            }),
-        ]);
+        const shellTimeoutMs = 4000;
 
         const loadResource = (request, setter, label) => request
             .then((data) => {
@@ -39,28 +41,28 @@ export function AppProvider({ children }) {
 
         setLoading(true);
 
-        const profilRequest = withTimeout(fetchProfil(), 'profil');
-        const berandaRequest = withTimeout(fetchBeranda(), 'beranda');
-        const penerbanganRequest = withTimeout(fetchCuacaPenerbangan(), 'cuaca penerbangan');
-        const maritimRequest = withTimeout(fetchCuacaMaritim(), 'cuaca maritim');
-        const satelitRequest = withTimeout(fetchCitraSatelit(), 'citra satelit');
-
-        loadResource(profilRequest, setProfil, 'profil');
+        const berandaRequest = fetchBeranda();
         loadResource(berandaRequest, setBerandaData, 'beranda');
-        loadResource(penerbanganRequest, setCuacaPenerbangan, 'cuaca penerbangan');
-        loadResource(maritimRequest, setCuacaMaritim, 'cuaca maritim');
-        loadResource(satelitRequest, setCitraSatelit, 'citra satelit');
 
-        // Beranda only needs its own data to leave the global shell skeleton.
-        // Other sections have their own loading states and can finish later.
-        berandaRequest
-            .then(() => undefined, () => undefined)
-            .finally(() => {
-                if (active) setLoading(false);
-            });
+        const secondaryTimer = window.setTimeout(() => {
+            if (!active) return;
+            loadResource(fetchProfil(), setProfil, 'profil');
+            loadResource(fetchCuacaPenerbangan(), setCuacaPenerbangan, 'cuaca penerbangan');
+            loadResource(fetchCuacaMaritim(), setCuacaMaritim, 'cuaca maritim');
+            loadResource(fetchCitraSatelit(), setCitraSatelit, 'citra satelit');
+        }, 120);
+
+        // Leave the global skeleton as soon as beranda responds (or after shellTimeoutMs).
+        Promise.race([
+            berandaRequest.then(() => undefined, () => undefined),
+            new Promise((resolve) => window.setTimeout(resolve, shellTimeoutMs)),
+        ]).finally(() => {
+            if (active) setLoading(false);
+        });
 
         return () => {
             active = false;
+            window.clearTimeout(secondaryTimer);
         };
     }, []);
 
@@ -83,6 +85,12 @@ export function AppProvider({ children }) {
 
             if (path === '/publikasi') {
                 setActiveTab('berita');
+                setSelectedBerita(null);
+                return;
+            }
+
+            if (path === '/profil/struktur-organisasi') {
+                setActiveTab('struktur-organisasi');
                 setSelectedBerita(null);
                 return;
             }
@@ -113,7 +121,9 @@ export function AppProvider({ children }) {
             window.history.pushState({}, '', '/publikasi');
         } else if (tab === 'profil') {
             window.history.pushState({}, '', '/profil');
-        } else if (window.location.pathname.startsWith('/publikasi') || window.location.pathname === '/profil') {
+        } else if (tab === 'struktur-organisasi') {
+            window.history.pushState({}, '', '/profil/struktur-organisasi');
+        } else if (window.location.pathname.startsWith('/publikasi') || window.location.pathname.startsWith('/profil')) {
             window.history.pushState({}, '', '/');
         }
 

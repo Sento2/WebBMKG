@@ -206,7 +206,7 @@ class StrukturOrganisasiService
 
     private function normalizeCategory(mixed $category, ?string $jabatan = null): string
     {
-        if (in_array($category, ['kepala_stasiun', 'kepala_tata_usaha', 'jabatan_fungsional'], true)) {
+        if (in_array($category, ['kepala_stasiun', 'kepala_tata_usaha', 'jabatan_fungsional', 'kelompok_ppnpn'], true)) {
             return $category;
         }
 
@@ -216,6 +216,9 @@ class StrukturOrganisasiService
         }
         if (str_contains($jabatan, 'kepala tata usaha') || str_contains($jabatan, 'kepala sub bagian tata usaha')) {
             return 'kepala_tata_usaha';
+        }
+        if (str_contains($jabatan, 'ppnpn')) {
+            return 'kelompok_ppnpn';
         }
 
         return 'jabatan_fungsional';
@@ -333,7 +336,9 @@ class StrukturOrganisasiService
         return match ($this->normalizeCategory($node->kategori, $node->jabatan)) {
             'kepala_stasiun' => 0,
             'kepala_tata_usaha' => 1,
-            default => 2,
+            'jabatan_fungsional' => 2,
+            'kelompok_ppnpn' => 3,
+            default => 4,
         };
     }
 

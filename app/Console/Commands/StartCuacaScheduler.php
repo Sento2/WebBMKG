@@ -16,6 +16,8 @@ class StartCuacaScheduler extends Command
     private const INITIAL_SYNC_COMMANDS = [
         'app:cek-peringatan-sulteng',
         'app:refresh-palu-weather-cache',
+        'app:tarik-observasi-aviation',
+        'app:warm-admin-cache',
     ];
 
     /**

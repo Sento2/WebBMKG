@@ -167,7 +167,7 @@ export default function HeroPublicationSlider() {
                         aria-roledescription="slide"
                         aria-label={`${index + 1} dari ${publications.length}: ${publication.judul}`}
                     >
-                        <Container className="publication-hero-copy absolute inset-x-0 top-0 flex h-full flex-col justify-center pb-36 pt-20 sm:pb-24">
+                        <Container className="publication-hero-copy absolute inset-x-0 top-0 flex h-full flex-col justify-center pb-44 pt-20 sm:pb-36">
                             <div className="publication-hero-enter mb-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold sm:text-xs">
                                 <span className="rounded-full border border-cyan-200/25 bg-cyan-300/10 px-3 py-1.5 uppercase tracking-wider text-cyan-200">{publication.kategori || 'Publikasi'}</span>
                                 <span className="flex items-center gap-1.5 text-slate-200"><CalendarDays className="size-3.5" aria-hidden="true" />{publicationDate(publication.published_at)}</span>
@@ -202,7 +202,7 @@ export default function HeroPublicationSlider() {
             )}
 
             {publications.length > 0 && (
-                <Container className="absolute inset-x-0 bottom-0 z-10 pb-4 sm:pb-5">
+                <Container className="absolute inset-x-0 bottom-0 z-10 pb-14 sm:pb-20">
                     <div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-white/20 pt-4 sm:pt-5">
                         <div className="flex min-w-0 flex-col gap-1">
                             <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-sky-100/70">Publikasi<span className="hidden sm:inline"> terbaru</span></span>

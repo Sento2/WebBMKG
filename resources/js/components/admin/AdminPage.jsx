@@ -111,7 +111,7 @@ function DashboardStatCard({ card, dashboardLoading, metrics, onOpenPtsp, onOpen
 export default function AdminPage() {
     const [token, setToken] = useState(() => localStorage.getItem('bmkg_admin_token') || '');
     const [user, setUser] = useState(() => readStoredUser());
-    const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(() => new URLSearchParams(window.location.search).get('session') === 'expired' ? 'Sesi Anda berakhir, silakan login kembali' : ''); const [active, setActive] = useState('dashboard'); const [menu, setMenu] = useState(false); const [dashboard, setDashboard] = useState(null); const [dashboardLoading, setDashboardLoading] = useState(false); const [dashboardError, setDashboardError] = useState(''); const [authChecking, setAuthChecking] = useState(Boolean(token)); const [newGformCount, setNewGformCount] = useState(0);
+    const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(() => new URLSearchParams(window.location.search).get('session') === 'expired' ? 'Sesi Anda berakhir, silakan login kembali' : ''); const [active, setActive] = useState('dashboard'); const [menu, setMenu] = useState(false); const [dashboard, setDashboard] = useState(null); const [dashboardLoading, setDashboardLoading] = useState(false); const [dashboardError, setDashboardError] = useState(''); const [authChecking, setAuthChecking] = useState(() => Boolean(localStorage.getItem('bmkg_admin_token') && !readStoredUser())); const [newGformCount, setNewGformCount] = useState(0);
 
     const permissions = useMemo(() => user?.permissions || ['dashboard', 'akun'], [user]);
     const mustChangePassword = Boolean(user?.must_change_password);
@@ -146,23 +146,38 @@ export default function AdminPage() {
         if (!token) { setAuthChecking(false); return; }
 
         let cancelled = false;
-        let sessionValidated = false;
-        setAuthChecking(true);
+        const hasCachedUser = Boolean(readStoredUser());
+        if (!hasCachedUser) {
+            setAuthChecking(true);
+        }
         setDashboardLoading(true);
         setDashboardError('');
-        checkAdminAuth(token)
+
+        const authPromise = checkAdminAuth(token);
+        const dashboardPromise = fetchAdminDashboard(token);
+
+        authPromise
             .then((freshUser) => {
-                sessionValidated = true;
                 if (!cancelled && freshUser && typeof freshUser === 'object') {
                     setUser(freshUser);
                     localStorage.setItem('bmkg_admin_user', JSON.stringify(freshUser));
                     if (freshUser.must_change_password) {
                         setActive('akun');
-                        return null;
                     }
                 }
-                return fetchAdminDashboard(token);
             })
+            .catch((exception) => {
+                if (!cancelled && [401, 403].includes(exception.status)) {
+                    clearAdminSession(exception.message || 'Sesi Anda berakhir, silakan login kembali');
+                }
+            })
+            .finally(() => {
+                if (!cancelled) {
+                    setAuthChecking(false);
+                }
+            });
+
+        dashboardPromise
             .then((result) => {
                 if (!cancelled && result) {
                     setDashboard(result.data || result);
@@ -172,14 +187,10 @@ export default function AdminPage() {
                 if (!cancelled) {
                     setDashboard(null);
                     setDashboardError(exception.message || 'Gagal memuat ringkasan admin');
-                    if (!sessionValidated && [401, 403].includes(exception.status)) {
-                        clearAdminSession(exception.message || 'Sesi Anda berakhir, silakan login kembali');
-                    }
                 }
             })
             .finally(() => {
                 if (!cancelled) {
-                    setAuthChecking(false);
                     setDashboardLoading(false);
                 }
             });
@@ -205,7 +216,7 @@ export default function AdminPage() {
             return;
         }
         let cancelled = false;
-        fetchAdminGformInbox(token, { status: 'Baru' })
+        fetchAdminGformInbox(token, { status: 'Baru', cache_only: 1 })
             .then((result) => {
                 if (!cancelled) setNewGformCount(result.meta?.total || 0);
             })
@@ -214,6 +225,23 @@ export default function AdminPage() {
             });
         return () => { cancelled = true; };
     }, [token, authChecking, mustChangePassword, canViewPtspGform]);
+
+    const [visited, setVisited] = useState(() => new Set());
+    useEffect(() => {
+        setVisited((current) => (current.has(active) ? current : new Set(current).add(active)));
+    }, [active]);
+
+    // Panel yang sudah pernah dibuka tetap ter-mount (disembunyikan) agar pindah menu instan tanpa memuat ulang data.
+    const keepAlivePanels = [
+        { key: 'publikasi', permission: 'publikasi', render: () => <AdminBeritaPanel token={token} /> },
+        { key: 'ptsp', permission: 'ptsp', render: () => <AdminPtspPanel token={token} /> },
+        { key: 'masukan', permission: 'masukan', render: () => <AdminFeedbackPanel token={token} /> },
+        { key: 'ptsp-gform', permission: 'ptsp-gform', render: () => <AdminGoogleFormPanel token={token} onNewCountChange={setNewGformCount} /> },
+        { key: 'analitik-bi', permission: 'analitik-bi', render: () => <AdminBiAnalyticsPanel token={token} /> },
+        { key: 'profil', permission: 'profil', render: () => <AdminProfilPanel token={token} /> },
+        { key: 'struktur-organisasi', permission: 'struktur-organisasi', render: () => <AdminStrukturOrganisasiPanel token={token} /> },
+        { key: 'manajemen-akun', permission: 'manajemen-akun', render: () => <AdminUsersPanel token={token} currentUser={user} /> },
+    ];
 
     const handleUserUpdated = (nextUser) => {
         setUser(nextUser);
@@ -370,16 +398,19 @@ export default function AdminPage() {
                                 </div>
                             </>
                         )}
-                        {active === 'publikasi' && !mustChangePassword && hasPermission('publikasi') && <AdminBeritaPanel token={token} />}
-                        {active === 'ptsp' && !mustChangePassword && hasPermission('ptsp') && <AdminPtspPanel token={token} />}
-                        {active === 'masukan' && !mustChangePassword && hasPermission('masukan') && <AdminFeedbackPanel token={token} />}
-                        {active === 'ptsp-gform' && !mustChangePassword && hasPermission('ptsp-gform') && <AdminGoogleFormPanel token={token} />}
-                        {active === 'analitik-bi' && !mustChangePassword && hasPermission('analitik-bi') && <AdminBiAnalyticsPanel token={token} />}
-                        {active === 'profil' && !mustChangePassword && hasPermission('profil') && <AdminProfilPanel token={token} />}
-                        {active === 'struktur-organisasi' && !mustChangePassword && hasPermission('struktur-organisasi') && <AdminStrukturOrganisasiPanel token={token} />}
-                        {active === 'manajemen-akun' && !mustChangePassword && hasPermission('manajemen-akun') && <AdminUsersPanel token={token} currentUser={user} />}
-                        {active === 'akun' && <AdminAccountPanel token={token} user={user} onUserUpdated={handleUserUpdated} onTokenRotated={handleTokenRotated} />}
                     </AdminErrorBoundary>
+                    {!mustChangePassword && keepAlivePanels.map(({ key, permission, render }) => (
+                        visited.has(key) && hasPermission(permission) ? (
+                            <div key={key} hidden={active !== key}>
+                                <AdminErrorBoundary>{render()}</AdminErrorBoundary>
+                            </div>
+                        ) : null
+                    ))}
+                    {active === 'akun' && (
+                        <AdminErrorBoundary>
+                            <AdminAccountPanel token={token} user={user} onUserUpdated={handleUserUpdated} onTokenRotated={handleTokenRotated} />
+                        </AdminErrorBoundary>
+                    )}
                 </div>
             </div>
         </main>

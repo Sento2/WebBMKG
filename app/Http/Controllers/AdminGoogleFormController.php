@@ -34,12 +34,20 @@ class AdminGoogleFormController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
             'refresh' => ['nullable', 'boolean'],
+            'cache_only' => ['nullable', 'boolean'],
         ]);
 
         try {
             return response()->json([
                 'status' => 'success',
-                'data' => $googleSheetsService->inbox($validated['layanan'] ?? null, $validated['status'] ?? null, $validated['q'] ?? null, (int) ($validated['page'] ?? 1), (bool) ($validated['refresh'] ?? false)),
+                'data' => $googleSheetsService->inbox(
+                    $validated['layanan'] ?? null,
+                    $validated['status'] ?? null,
+                    $validated['q'] ?? null,
+                    (int) ($validated['page'] ?? 1),
+                    (bool) ($validated['refresh'] ?? false),
+                    (bool) ($validated['cache_only'] ?? false),
+                ),
             ]);
         } catch (GoogleSheetsException $exception) {
             return response()->json(['status' => 'error', 'message' => $exception->getMessage()], $exception->status);

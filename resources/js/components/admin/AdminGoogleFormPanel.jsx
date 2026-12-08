@@ -663,7 +663,7 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
     );
 }
 
-export default function AdminGoogleFormPanel({ token }) {
+export default function AdminGoogleFormPanel({ token, onNewCountChange }) {
     const [config, setConfig] = useState({ tabs: [], templates: {}, show_diagnostics: false });
     const [diagnostics, setDiagnostics] = useState(null);
     const [data, setData] = useState(null);
@@ -678,7 +678,7 @@ export default function AdminGoogleFormPanel({ token }) {
     const [lastVisit] = useState(() => { try { return Number(localStorage.getItem('bmkg_gform_last_visit') || 0); } catch { return 0; } });
 
     const loadConfig = async () => { try { const result = await fetchAdminGoogleFormConfig(token); setConfig(result.data || result); } catch (exception) { setError(exception.message || 'Gagal memuat konfigurasi Google Sheet.'); } };
-    const load = async (params = {}) => { setLoading(true); setError(''); try { const result = await fetchAdminGformInbox(token, { ...filters, ...params }); setData(result); } catch (exception) { setError(exception.message || 'Gagal memuat kotak masuk.'); } finally { setLoading(false); } };
+    const load = async (params = {}) => { setLoading(true); setError(''); try { const result = await fetchAdminGformInbox(token, { ...filters, ...params }); setData(result); if (typeof result?.summary?.statuses?.Baru === 'number') { onNewCountChange?.(result.summary.statuses.Baru); } } catch (exception) { setError(exception.message || 'Gagal memuat kotak masuk.'); } finally { setLoading(false); } };
     useEffect(() => { loadConfig(); load(); try { localStorage.setItem('bmkg_gform_last_visit', String(Date.now())); } catch { /* localStorage may be disabled */ } }, []);
     useEffect(() => { if (config.show_diagnostics) fetch('/api/admin/gform/diagnostics', { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }).then((response) => response.ok ? response.json() : null).then((result) => setDiagnostics(result?.data || null)).catch(() => setDiagnostics(null)); }, [config.show_diagnostics]);
     const tabs = useMemo(() => SERVICE_ORDER.map((key) => config.tabs?.find((tab) => tab.key === key) || ptspConfig.serviceLinks.find((tab) => tab.key === key)).filter(Boolean), [config.tabs]);

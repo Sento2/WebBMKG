@@ -52,6 +52,20 @@ class PrakiraanCuacaController extends Controller
         }
     }
 
+    public function mapAll(): JsonResponse
+    {
+        $bundle = $this->prakiraanCuacaService->getAllCachedPaluForecasts();
+
+        if ($bundle === null) {
+            return response()->json(['status' => 'error', 'message' => 'Cache prakiraan BMKG belum tersedia.'], 503);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $bundle,
+        ]);
+    }
+
     public function regions(): JsonResponse
     {
         try {

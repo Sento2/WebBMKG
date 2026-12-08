@@ -14,6 +14,9 @@ Schedule::command('app:cek-peringatan-sulteng')->everyTenMinutes()->withoutOverl
 // Jadwal pembaruan cache prakiraan cuaca Kota Palu (API JSON resmi BMKG) setiap jam
 Schedule::command('app:refresh-palu-weather-cache')->hourly()->withoutOverlapping();
 
+// Segarkan cache Google Sheets panel admin di latar belakang agar admin tidak menunggu Google
+Schedule::command('app:warm-admin-cache')->everyTwoMinutes()->withoutOverlapping()->runInBackground();
+
 // Pemeliharaan server berkala
 Schedule::command('app:backup-database')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('app:cleanup-unused-files')->weeklyOn(0, '03:00')->withoutOverlapping();

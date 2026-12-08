@@ -70,7 +70,7 @@ function formatRupiah(amount) {
 }
 
 function formatCompactRupiah(amount) {
-    const value = Number(amount || 0);
+    const value = Math.round(Number(amount || 0));
     if (value >= 1_000_000_000) return `Rp ${(value / 1_000_000_000).toFixed(1)}M`;
     if (value >= 1_000_000) return `Rp ${(value / 1_000_000).toFixed(1)}jt`;
     if (value >= 1_000) return `Rp ${Math.round(value / 1_000)}rb`;
@@ -90,128 +90,7 @@ function GrowthBadge({ value, previousYear }) {
     );
 }
 
-function MonthlyTrendChart({ data }) {
-    const [hovered, setHovered] = useState(null);
-    const items = data || [];
-    const maxReq = Math.max(1, ...items.map((item) => item.requests || 0));
-    const maxPnbp = Math.max(1, ...items.map((item) => item.realized_pnbp || 0));
-
-    const width = 760;
-    const height = 250;
-    const padLeft = 44;
-    const padRight = 56;
-    const padTop = 22;
-    const padBottom = 34;
-    const plotW = width - padLeft - padRight;
-    const plotH = height - padTop - padBottom;
-    const slotW = items.length > 0 ? plotW / items.length : plotW;
-    const barW = Math.min(28, Math.max(12, slotW * 0.48));
-
-    const points = items.map((item, idx) => {
-        const cx = padLeft + slotW * idx + slotW / 2;
-        const barH = ((item.requests || 0) / maxReq) * plotH;
-        const barY = padTop + plotH - barH;
-        const lineY = padTop + plotH - ((item.realized_pnbp || 0) / maxPnbp) * plotH;
-        return { ...item, cx, barH, barY, lineY };
-    });
-
-    const linePath = points
-        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.cx.toFixed(1)} ${pt.lineY.toFixed(1)}`)
-        .join(' ');
-
-    const activePoint = hovered !== null ? points[hovered] : null;
-
-    return (
-        <div className="relative">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                <div className="flex items-center gap-4">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                        <span className="inline-block size-2.5 rounded-sm bg-blue-500" />
-                        Jumlah Permohonan
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                        <span className="inline-block h-0.5 w-4 rounded bg-emerald-600" />
-                        Realisasi PNBP (Rp)
-                    </span>
-                </div>
-                {activePoint ? (
-                    <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-slate-800">
-                        <strong>{activePoint.label}</strong>: {activePoint.requests} permohonan ({activePoint.paid_requests} berbayar, {activePoint.free_requests} Rp 0) · PNBP <strong className="text-emerald-700">{formatRupiah(activePoint.realized_pnbp)}</strong>
-                    </div>
-                ) : (
-                    <span>Arahkan kursor ke batang/titik untuk detail bulanan</span>
-                )}
-            </div>
-
-            <div className="overflow-x-auto">
-                <svg viewBox={`0 0 ${width} ${height}`} className="min-w-[560px] w-full select-none">
-                    {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                        const y = padTop + plotH * (1 - ratio);
-                        return (
-                            <g key={ratio}>
-                                <line x1={padLeft} x2={width - padRight} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray={ratio === 0 ? undefined : '4 4'} />
-                                <text x={padLeft - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#64748b">
-                                    {Math.round(maxReq * ratio)}
-                                </text>
-                                <text x={width - padRight + 8} y={y + 4} textAnchor="start" fontSize="10" fill="#059669">
-                                    {formatCompactRupiah(maxPnbp * ratio)}
-                                </text>
-                            </g>
-                        );
-                    })}
-
-                    {points.map((pt, idx) => (
-                        <g
-                            key={pt.period}
-                            onMouseEnter={() => setHovered(idx)}
-                            onMouseLeave={() => setHovered(null)}
-                            className="cursor-pointer"
-                        >
-                            <rect
-                                x={pt.cx - slotW / 2}
-                                y={padTop}
-                                width={slotW}
-                                height={plotH}
-                                fill={hovered === idx ? '#f1f5f9' : 'transparent'}
-                                rx="6"
-                            />
-                            <rect
-                                x={pt.cx - barW / 2}
-                                y={pt.barY}
-                                width={barW}
-                                height={Math.max(2, pt.barH)}
-                                rx="5"
-                                fill={hovered === idx ? '#2563eb' : '#60a5fa'}
-                            />
-                            <text x={pt.cx} y={height - 10} textAnchor="middle" fontSize="10" fontWeight={hovered === idx ? '700' : '500'} fill={hovered === idx ? '#0f172a' : '#64748b'}>
-                                {pt.label}
-                            </text>
-                        </g>
-                    ))}
-
-                    {points.length > 1 && (
-                        <path d={linePath} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-                    )}
-
-                    {points.map((pt, idx) => (
-                        <circle
-                            key={`dot-${pt.period}`}
-                            cx={pt.cx}
-                            cy={pt.lineY}
-                            r={hovered === idx ? 5.5 : 3.5}
-                            fill="#ffffff"
-                            stroke="#059669"
-                            strokeWidth="2.5"
-                            onMouseEnter={() => setHovered(idx)}
-                            onMouseLeave={() => setHovered(null)}
-                            className="cursor-pointer"
-                        />
-                    ))}
-                </svg>
-            </div>
-        </div>
-    );
-}
+const biCache = new Map();
 
 const emptyRecordForm = {
     request_date: new Date().toISOString().slice(0, 10),
@@ -229,11 +108,13 @@ const emptyRecordForm = {
 };
 
 export default function AdminBiAnalyticsPanel({ token }) {
-    const [filters, setFilters] = useState({ year: '', service: '', source: '', status: '', q: '' });
-    const [summary, setSummary] = useState(null);
-    const [recordsData, setRecordsData] = useState({ items: [], meta: { page: 1, last_page: 1, total: 0 } });
-    const [loading, setLoading] = useState(true);
-    const [recordsLoading, setRecordsLoading] = useState(true);
+    const initialFilters = { year: '', service: '', source: '', status: '', q: '' };
+    const initialCache = biCache.get(JSON.stringify({ filters: initialFilters, page: 1 }));
+    const [filters, setFilters] = useState(initialFilters);
+    const [summary, setSummary] = useState(() => initialCache?.summary || null);
+    const [recordsData, setRecordsData] = useState(() => initialCache?.recordsData || { items: [], meta: { page: 1, last_page: 1, total: 0 } });
+    const [loading, setLoading] = useState(() => !initialCache);
+    const [recordsLoading, setRecordsLoading] = useState(() => !initialCache);
     const [syncing, setSyncing] = useState(false);
     const [notice, setNotice] = useState(null);
 
@@ -247,19 +128,32 @@ export default function AdminBiAnalyticsPanel({ token }) {
     const [recordForm, setRecordForm] = useState(emptyRecordForm);
     const [savingRecord, setSavingRecord] = useState(false);
 
-    const loadAll = async (nextFilters = filters, page = 1) => {
-        setLoading(true);
-        setRecordsLoading(true);
+    const loadAll = async (nextFilters = filters, page = 1, { force = false } = {}) => {
+        const cacheKey = JSON.stringify({ filters: nextFilters, page });
+        const cached = !force ? biCache.get(cacheKey) : null;
+        if (cached) {
+            setSummary(cached.summary);
+            setRecordsData(cached.recordsData);
+            setLoading(false);
+            setRecordsLoading(false);
+        } else {
+            if (!summary) setLoading(true);
+            setRecordsLoading(true);
+        }
+
         try {
             const [sumRes, recRes] = await Promise.all([
                 fetchAdminBiSummary(token, nextFilters),
                 fetchAdminBiRecords(token, { ...nextFilters, page }),
             ]);
-            setSummary(sumRes.data || sumRes);
-            setRecordsData({
+            const nextSummary = sumRes.data || sumRes;
+            const nextRecords = {
                 items: recRes.data || [],
                 meta: recRes.meta || { page: 1, last_page: 1, total: 0 },
-            });
+            };
+            biCache.set(cacheKey, { summary: nextSummary, recordsData: nextRecords });
+            setSummary(nextSummary);
+            setRecordsData(nextRecords);
         } catch (err) {
             setNotice({ type: 'error', text: err.message || 'Gagal memuat dashboard analitik BI.' });
         } finally {
@@ -298,8 +192,9 @@ export default function AdminBiAnalyticsPanel({ token }) {
         setNotice(null);
         try {
             const result = await syncAdminBiGoogleSheets(token);
+            biCache.clear();
             setNotice({ type: 'success', text: result.message || 'Sinkronisasi Google Sheet berhasil.' });
-            await loadAll(filters, 1);
+            await loadAll(filters, 1, { force: true });
         } catch (err) {
             setNotice({ type: 'error', text: err.message || 'Sinkronisasi Google Sheet gagal.' });
         } finally {
@@ -329,10 +224,11 @@ export default function AdminBiAnalyticsPanel({ token }) {
         setNotice(null);
         try {
             const result = await importAdminBiCsv(token, csvFile);
+            biCache.clear();
             setImportResult(result.data || null);
             setNotice({ type: 'success', text: result.message || 'Import CSV berhasil.' });
             setCsvFile(null);
-            await loadAll(filters, 1);
+            await loadAll(filters, 1, { force: true });
         } catch (err) {
             setNotice({ type: 'error', text: err.message || 'Import CSV gagal.' });
         } finally {
@@ -341,6 +237,7 @@ export default function AdminBiAnalyticsPanel({ token }) {
     };
 
     const catalog = summary?.catalog || [];
+    const availableYears = summary?.available_years || [new Date().getFullYear()];
     const catalogByKey = useMemo(() => Object.fromEntries(catalog.map((item) => [item.key, item])), [catalog]);
 
     const openCreateModal = () => {
@@ -397,9 +294,10 @@ export default function AdminBiAnalyticsPanel({ token }) {
                 const res = await createAdminBiRecord(token, payload);
                 setNotice({ type: 'success', text: res.message || 'Data transaksi ditambahkan.' });
             }
+            biCache.clear();
             setRecordModalOpen(false);
             setEditingRecord(null);
-            await loadAll(filters, recordsData.meta.page || 1);
+            await loadAll(filters, recordsData.meta.page || 1, { force: true });
         } catch (err) {
             setNotice({ type: 'error', text: err.message || 'Gagal menyimpan data transaksi.' });
         } finally {
@@ -413,8 +311,9 @@ export default function AdminBiAnalyticsPanel({ token }) {
         }
         try {
             await deleteAdminBiRecord(token, record.id);
+            biCache.clear();
             setNotice({ type: 'success', text: 'Data transaksi berhasil dihapus.' });
-            await loadAll(filters, 1);
+            await loadAll(filters, 1, { force: true });
         } catch (err) {
             setNotice({ type: 'error', text: err.message || 'Gagal menghapus data transaksi.' });
         }
@@ -508,7 +407,7 @@ export default function AdminBiAnalyticsPanel({ token }) {
                         className="min-h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700 outline-none focus:border-blue-500"
                     >
                         <option value="">Semua Tahun</option>
-                        {(summary?.available_years || []).map((year) => (
+                        {availableYears.map((year) => (
                             <option key={year} value={year}>Tahun {year}</option>
                         ))}
                     </select>
@@ -634,22 +533,6 @@ export default function AdminBiAnalyticsPanel({ token }) {
                     </div>
                 </div>
             )}
-
-            {/* Monthly Combo Chart */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Analisis Tren & Musiman</p>
-                        <h3 className="mt-0.5 text-lg font-black text-slate-900">Tren Bulanan Permohonan & Realisasi PNBP</h3>
-                    </div>
-                    {summary?.seasonality?.peak_month_label && (
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                            Puncak Permintaan: {summary.seasonality.peak_month_label} ({summary.seasonality.peak_month_requests})
-                        </span>
-                    )}
-                </div>
-                <MonthlyTrendChart data={summary?.monthly_trend || []} />
-            </div>
 
             {/* Product Volume vs PNBP + Funnel */}
             <div className="grid gap-6 lg:grid-cols-[1.35fr_0.95fr]">

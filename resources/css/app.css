@@ -1096,3 +1096,24 @@ html {
 ::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
 }
+
+/* Lightweight CSS shimmer for all loading skeletons */
+@keyframes bmkg-shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.skeleton,
+.bmkg-skeleton {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: bmkg-shimmer 1.5s ease-in-out infinite;
+    border-radius: 0.5rem;
+}
+
+.bmkg-skeleton-light {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 25%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.14) 75%);
+    background-size: 200% 100%;
+    animation: bmkg-shimmer 1.5s ease-in-out infinite;
+    border-radius: 0.5rem;
+}

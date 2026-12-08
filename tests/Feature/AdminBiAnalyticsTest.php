@@ -133,3 +133,83 @@ it('supports creating, updating real PNBP nominal, deleting, and downloading BI 
 
     expect(PtspAnalyticsRecord::count())->toBe(0);
 });
+
+it('always returns all 12 calendar months in monthly trend and supports year and month filters', function () {
+    $token = biToken(AdminRole::Layanan->value);
+
+    $this->withToken($token)
+        ->postJson('/api/admin/bi/records', [
+            'request_date' => '2026-02-14',
+            'service_key' => 'klimatologi',
+            'applicant_name' => 'Pemohon Februari',
+            'status' => 'Data dikirim',
+            'quantity' => 1,
+            'pnbp_amount' => 175000,
+        ])
+        ->assertCreated();
+
+    $this->withToken($token)
+        ->postJson('/api/admin/bi/records', [
+            'request_date' => '2026-09-10',
+            'service_key' => 'cuaca-pelayaran',
+            'applicant_name' => 'Pemohon September',
+            'status' => 'Lunas',
+            'quantity' => 1,
+            'pnbp_amount' => 250000,
+        ])
+        ->assertCreated();
+
+    $allSummary = $this->withToken($token)
+        ->getJson('/api/admin/bi/summary')
+        ->assertOk();
+
+    expect($allSummary->json('data.monthly_trend'))->toHaveCount(12)
+        ->and($allSummary->json('data.monthly_trend.0.label'))->toBe('Jan')
+        ->and($allSummary->json('data.monthly_trend.11.label'))->toBe('Des')
+        ->and($allSummary->json('data.monthly_trend.1.requests'))->toBe(1)
+        ->and($allSummary->json('data.monthly_trend.8.requests'))->toBe(1)
+        ->and($allSummary->json('data.months'))->toHaveCount(12);
+
+    $monthFiltered = $this->withToken($token)
+        ->getJson('/api/admin/bi/summary?year=2026&month=9')
+        ->assertOk();
+
+    $monthFiltered
+        ->assertJsonPath('data.filters.year', 2026)
+        ->assertJsonPath('data.filters.month', 9)
+        ->assertJsonPath('data.kpis.total_requests', 1)
+        ->assertJsonPath('data.kpis.realized_pnbp', 250000)
+        ->assertJsonPath('data.monthly_trend.8.is_selected', true)
+        ->assertJsonPath('data.monthly_trend.1.is_selected', false)
+        ->assertJsonPath('data.monthly_trend.1.requests', 1);
+
+    $records = $this->withToken($token)
+        ->getJson('/api/admin/bi/records?year=2026&month=9')
+        ->assertOk();
+
+    expect($records->json('data'))->toHaveCount(1)
+        ->and($records->json('data.0.applicant_name'))->toBe('Pemohon September');
+});
+
+it('parses US-formatted Google Form timestamps like 10/21/2026 without overflowing into 2027', function () {
+    $token = biToken(AdminRole::Layanan->value);
+
+    $csv = implode("\n", [
+        'tanggal,layanan,nama_pemohon,status,nominal_pnbp',
+        '10/21/2026 14:30:00,Klaim Asuransi,Pemohon Oktober,Data dikirim,175000',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('us-date.csv', $csv);
+
+    $this->withToken($token)
+        ->post('/api/admin/bi/import-csv', ['file' => $file])
+        ->assertOk()
+        ->assertJsonPath('data.inserted', 1);
+
+    $record = PtspAnalyticsRecord::first();
+
+    expect($record)->not->toBeNull()
+        ->and($record->year)->toBe(2026)
+        ->and($record->month)->toBe(10)
+        ->and($record->request_date?->format('Y-m-d'))->toBe('2026-10-21');
+});

@@ -15,6 +15,7 @@ import PeringatanKarhutlaSection from './components/sections/PeringatanKarhutlaS
 import LayananPtspSection from './components/sections/LayananPtspSection';
 import BeritaSection from './components/sections/BeritaSection';
 import ProfilSection from './components/sections/ProfilSection';
+import StrukturOrganisasiSection from './components/sections/StrukturOrganisasiSection';
 import AdminPortalModal from './components/sections/AdminPortalModal';
 import BeritaDetail from './components/sections/BeritaDetail';
 import AdminPage from './components/admin/AdminPage';
@@ -62,7 +63,7 @@ function MainContent() {
                 <>
                     <HeroPublicationSlider />
                     <Container>
-                    <div className="pt-4 sm:pt-6 lg:pt-8">
+                    <div className="relative z-20 -mt-10 sm:-mt-14 lg:-mt-16">
                         <HeroWeather />
                     </div>
                     <PrakiraanCuacaSection showWeatherGuide={false} />
@@ -105,6 +106,13 @@ function MainContent() {
             {(activeTab === 'ptsp' || activeTab === 'kritik') && <LayananPtspSection initialServiceTab={activeTab === 'kritik' ? 'feedback' : 'ptsp'} />}
             {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection />)}
             {activeTab === 'profil' && <ProfilSection />}
+            {activeTab === 'struktur-organisasi' && (
+                <section className="profile-page min-h-screen bg-slate-50 pb-12 pt-10 sm:pb-16 sm:pt-12">
+                    <Container>
+                        <StrukturOrganisasiSection standalone />
+                    </Container>
+                </section>
+            )}
             </main>
         </>
     );

@@ -4,6 +4,8 @@ import StrukturOrganisasiDirectory from './StrukturOrganisasiDirectory';
 
 const view = String(import.meta.env.VITE_STRUKTUR_VIEW || 'daftar').toLowerCase();
 
-export default function StrukturOrganisasiSection() {
-    return view === 'bagan' ? <StrukturOrganisasiChart /> : <StrukturOrganisasiDirectory />;
+export default function StrukturOrganisasiSection({ standalone = false }) {
+    return view === 'bagan'
+        ? <StrukturOrganisasiChart standalone={standalone} />
+        : <StrukturOrganisasiDirectory standalone={standalone} />;
 }

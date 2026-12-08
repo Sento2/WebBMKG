@@ -90,6 +90,15 @@ class PtspAnalyticsService
     ];
 
     /**
+     * @var array<int, string>
+     */
+    private const MONTH_FULL_LABELS = [
+        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+        5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+        9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+    ];
+
+    /**
      * @var array<string, int>
      */
     private const INDONESIAN_MONTHS = [
@@ -148,25 +157,44 @@ class PtspAnalyticsService
         $currentYear = (int) now('Asia/Makassar')->year;
 
         if (! in_array($currentYear, $availableYears, true)) {
-            array_unshift($availableYears, $currentYear);
+            $availableYears[] = $currentYear;
         }
 
+        rsort($availableYears);
+
+        $trendFilters = $filters;
+        unset($trendFilters['month']);
+        $trendRecords = ! empty($filters['month'])
+            ? $this->applyFilters(PtspAnalyticsRecord::query(), $trendFilters)->get()
+            : $records;
+
         $kpis = $this->computeKpis($records, $filters);
-        $monthlyTrend = $this->computeMonthlyTrend($records, $filters);
+        $monthlyTrend = $this->computeMonthlyTrend($trendRecords, $filters);
         $byService = $this->computeByService($records);
         $bySegment = $this->computeBySegment($records);
         $funnel = $this->computeFunnel($records);
         $seasonality = $this->computeSeasonality($records);
         $insights = $this->buildInsights($kpis, $byService, $funnel, $seasonality);
 
+        $months = [];
+        foreach (self::MONTH_FULL_LABELS as $number => $fullLabel) {
+            $months[] = [
+                'value' => $number,
+                'label' => $fullLabel,
+                'short' => self::MONTH_LABELS[$number],
+            ];
+        }
+
         return [
             'filters' => [
                 'year' => isset($filters['year']) && $filters['year'] !== '' ? (int) $filters['year'] : null,
+                'month' => isset($filters['month']) && $filters['month'] !== '' ? (int) $filters['month'] : null,
                 'service' => $filters['service'] ?? null,
                 'source' => $filters['source'] ?? null,
                 'status' => $filters['status'] ?? null,
             ],
             'available_years' => $availableYears,
+            'months' => $months,
             'catalog' => $this->catalog(),
             'segments' => self::SEGMENTS,
             'statuses' => self::STATUSES,
@@ -409,7 +437,7 @@ class PtspAnalyticsService
         $skipped = 0;
 
         foreach ($rows as $row) {
-            $requestDate = $this->parseDate((string) ($row['waktu_masuk'] ?? ''));
+            $requestDate = $this->parseDate((string) ($row['waktu_masuk'] ?? ''), true);
 
             if ($requestDate === null) {
                 $skipped++;
@@ -425,7 +453,7 @@ class PtspAnalyticsService
             $completedAt = null;
 
             if (in_array($status, ['Data dikirim', 'Lunas'], true) && ! empty($row['diubah_pada'])) {
-                $completedAt = $this->parseDate((string) $row['diubah_pada'])?->format('Y-m-d');
+                $completedAt = $this->parseDate((string) $row['diubah_pada'], true)?->format('Y-m-d');
             }
 
             // Pertahankan nominal riil jika admin sudah pernah menginputnya secara manual di modul BI
@@ -518,6 +546,10 @@ class PtspAnalyticsService
     {
         if (! empty($filters['year'])) {
             $query->where('year', (int) $filters['year']);
+        }
+
+        if (! empty($filters['month'])) {
+            $query->where('month', (int) $filters['month']);
         }
 
         if (! empty($filters['from'])) {
@@ -613,56 +645,18 @@ class PtspAnalyticsService
      */
     private function computeMonthlyTrend(Collection $records, array $filters): array
     {
-        if (! empty($filters['year'])) {
-            $year = (int) $filters['year'];
-            $buckets = [];
-
-            for ($month = 1; $month <= 12; $month++) {
-                $monthRecords = $records->where('month', $month);
-                $buckets[] = [
-                    'period' => sprintf('%04d-%02d', $year, $month),
-                    'label' => self::MONTH_LABELS[$month],
-                    'requests' => $monthRecords->count(),
-                    'paid_requests' => $monthRecords->where('service_key', '!=', 'data-akademik')->count(),
-                    'free_requests' => $monthRecords->where('service_key', 'data-akademik')->count(),
-                    'realized_pnbp' => (int) $monthRecords->whereIn('status', ['Lunas', 'Data dikirim'])->sum('pnbp_amount'),
-                    'pending_pnbp' => (int) $monthRecords->where('status', 'Billing dikirim')->sum('pnbp_amount'),
-                ];
-            }
-
-            return $buckets;
-        }
-
-        // Jika "Semua Tahun", kelompokkan per Bulan (Jan-Des) jika rentang <= 1 tahun, atau per YYYY-MM (12 periode terakhir)
-        $grouped = $records
-            ->groupBy(static fn (PtspAnalyticsRecord $item): string => sprintf('%04d-%02d', $item->year, $item->month))
-            ->sortKeys();
-
-        if ($grouped->isEmpty()) {
-            $year = (int) now('Asia/Makassar')->year;
-
-            return array_map(
-                static fn (int $month): array => [
-                    'period' => sprintf('%04d-%02d', $year, $month),
-                    'label' => self::MONTH_LABELS[$month],
-                    'requests' => 0,
-                    'paid_requests' => 0,
-                    'free_requests' => 0,
-                    'realized_pnbp' => 0,
-                    'pending_pnbp' => 0,
-                ],
-                range(1, 12),
-            );
-        }
-
-        $recent = $grouped->slice(-12, 12, true);
+        $selectedMonth = ! empty($filters['month']) ? (int) $filters['month'] : null;
+        $yearLabel = ! empty($filters['year']) ? (int) $filters['year'] : null;
         $buckets = [];
 
-        foreach ($recent as $period => $monthRecords) {
-            [$y, $m] = explode('-', $period);
+        for ($month = 1; $month <= 12; $month++) {
+            $monthRecords = $records->where('month', $month);
             $buckets[] = [
-                'period' => $period,
-                'label' => (self::MONTH_LABELS[(int) $m] ?? $m).' '.substr($y, -2),
+                'period' => $yearLabel !== null ? sprintf('%04d-%02d', $yearLabel, $month) : sprintf('all-%02d', $month),
+                'month' => $month,
+                'label' => self::MONTH_LABELS[$month],
+                'full_label' => self::MONTH_FULL_LABELS[$month].($yearLabel !== null ? " {$yearLabel}" : ' (Semua Tahun)'),
+                'is_selected' => $selectedMonth !== null && $selectedMonth === $month,
                 'requests' => $monthRecords->count(),
                 'paid_requests' => $monthRecords->where('service_key', '!=', 'data-akademik')->count(),
                 'free_requests' => $monthRecords->where('service_key', 'data-akademik')->count(),
@@ -1187,7 +1181,7 @@ class PtspAnalyticsService
         return self::SERVICE_CATALOG[$serviceKey]['default_segment'] ?? 'Umum';
     }
 
-    private function parseDate(string $value): ?CarbonImmutable
+    private function parseDate(string $value, bool $preferMonthFirst = false): ?CarbonImmutable
     {
         $value = trim($value);
 
@@ -1199,29 +1193,44 @@ class PtspAnalyticsService
         if (preg_match('/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/', $value, $matches)) {
             $month = self::INDONESIAN_MONTHS[mb_strtolower($matches[2])] ?? null;
 
-            if ($month !== null) {
+            if ($month !== null && checkdate($month, (int) $matches[1], (int) $matches[3])) {
                 return CarbonImmutable::create((int) $matches[3], $month, (int) $matches[1], 0, 0, 0, 'Asia/Makassar');
             }
         }
 
-        $formats = [
-            'Y-m-d',
-            'Y-m-d H:i:s',
-            'Y-m-d H:i',
-            'd/m/Y',
+        $dayFirstFormats = [
             'd/m/Y H:i:s',
             'd/m/Y H:i',
-            'd-m-Y',
+            'd/m/Y',
             'd-m-Y H:i:s',
-            'm/d/Y',
+            'd-m-Y H:i',
+            'd-m-Y',
+        ];
+
+        $monthFirstFormats = [
             'm/d/Y H:i:s',
+            'm/d/Y H:i',
+            'm/d/Y',
+            'm-d-Y H:i:s',
+            'm-d-Y H:i',
+            'm-d-Y',
+        ];
+
+        $formats = [
+            'Y-m-d H:i:s',
+            'Y-m-d H:i',
+            'Y-m-d',
+            ...($preferMonthFirst ? $monthFirstFormats : $dayFirstFormats),
+            ...($preferMonthFirst ? $dayFirstFormats : $monthFirstFormats),
         ];
 
         foreach ($formats as $format) {
             try {
-                $parsed = CarbonImmutable::createFromFormat($format, $value, 'Asia/Makassar');
+                $parsed = CarbonImmutable::createFromFormat('!'.$format, $value, 'Asia/Makassar');
+                $errors = CarbonImmutable::getLastErrors();
+                $hasErrors = is_array($errors) && (($errors['warning_count'] ?? 0) > 0 || ($errors['error_count'] ?? 0) > 0);
 
-                if ($parsed !== false && $parsed->year >= 2000 && $parsed->year <= 2100) {
+                if ($parsed !== false && ! $hasErrors && $parsed->year >= 2000 && $parsed->year <= 2100) {
                     return $parsed;
                 }
             } catch (\Throwable) {

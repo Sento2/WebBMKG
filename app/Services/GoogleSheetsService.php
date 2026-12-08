@@ -20,9 +20,9 @@ class GoogleSheetsService
 
     private const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
-    private const READ_CACHE_SECONDS = 120;
+    private const READ_CACHE_SECONDS = 1800;
 
-    private const METADATA_CACHE_SECONDS = 600;
+    private const METADATA_CACHE_SECONDS = 3600;
 
     /** @return array<int, string> */
     public function tabTitles(?string $spreadsheetId = null): array
@@ -118,7 +118,7 @@ class GoogleSheetsService
     /**
      * @return array<string, mixed>
      */
-    public function inbox(?string $layanan = null, ?string $status = null, ?string $query = null, int $page = 1, bool $fresh = false): array
+    public function inbox(?string $layanan = null, ?string $status = null, ?string $query = null, int $page = 1, bool $fresh = false, bool $cacheOnly = false): array
     {
         $cacheKey = $this->inboxCacheKey($layanan);
         $cached = Cache::get($cacheKey);
@@ -126,6 +126,12 @@ class GoogleSheetsService
             $payload = $this->paginateInbox($cached['rows'] ?? [], $status, $query, $page);
 
             return [...$payload, 'cached_at' => $cached['cached_at'] ?? null, 'from_cache' => true];
+        }
+
+        if ($cacheOnly) {
+            $payload = $this->paginateInbox([], $status, $query, $page);
+
+            return [...$payload, 'cached_at' => null, 'from_cache' => true, 'cache_empty' => true];
         }
         try {
             $aggregate = $this->fetchInboxRows($layanan, $fresh);
@@ -144,6 +150,35 @@ class GoogleSheetsService
 
             throw $exception;
         }
+    }
+
+    /**
+     * Segarkan cache Google Sheets di latar belakang (dipanggil scheduler) agar panel admin
+     * selalu membaca dari cache tanpa menunggu Google.
+     *
+     * @return array{inbox_rows: int, kritik_rows: int|null, errors: array<int, string>}
+     */
+    public function warmCaches(): array
+    {
+        $errors = [];
+        $inboxRows = 0;
+        $kritikRows = null;
+
+        try {
+            $inboxRows = (int) ($this->inbox(null, null, null, 1, true)['meta']['total'] ?? 0);
+        } catch (GoogleSheetsException $exception) {
+            $errors[] = 'Kotak masuk: '.$exception->getMessage();
+        }
+
+        if (trim((string) config('services.google_sheets.kritik.gid', '')) !== '') {
+            try {
+                $kritikRows = count($this->kritikRows(true)['rows'] ?? []);
+            } catch (GoogleSheetsException $exception) {
+                $errors[] = 'Kritik & masukan: '.$exception->getMessage();
+            }
+        }
+
+        return ['inbox_rows' => $inboxRows, 'kritik_rows' => $kritikRows, 'errors' => $errors];
     }
 
     /** @return array<string, mixed> */
@@ -320,13 +355,14 @@ class GoogleSheetsService
     private function readRows(string $tab, bool $fresh = false, ?string $spreadsheetId = null): array
     {
         $spreadsheetId ??= $this->spreadsheetId();
-        $tabConfig = $this->resolveTab($tab, $spreadsheetId);
         $cacheKey = $this->cacheKey($tab, $spreadsheetId);
         $cached = Cache::get($cacheKey);
+        if (! $fresh && is_array($cached)) {
+            return $cached;
+        }
+
         try {
-            if (! $fresh && is_array($cached)) {
-                return $cached;
-            }
+            $tabConfig = $this->resolveTab($tab, $spreadsheetId);
 
             $response = $this->request(
                 fn (): Response => Http::withToken($this->accessToken())->acceptJson()->connectTimeout(5)->timeout(20)->retry(2, 300)->get(self::SHEETS_API_URL.'/'.rawurlencode($spreadsheetId).'/values/'.rawurlencode("'{$tabConfig['escaped_title']}'"), ['majorDimension' => 'ROWS', 'valueRenderOption' => 'FORMATTED_VALUE']),
@@ -738,6 +774,12 @@ class GoogleSheetsService
     private function accessToken(): string
     {
         $credentials = $this->credentials();
+        $tokenCacheKey = 'google-sheets:access-token:'.sha1($credentials['client_email']);
+        $cachedToken = Cache::get($tokenCacheKey);
+        if (is_string($cachedToken) && $cachedToken !== '') {
+            return $cachedToken;
+        }
+
         $issuedAt = time();
         $header = $this->base64UrlEncode(json_encode(['alg' => 'RS256', 'typ' => 'JWT'], JSON_THROW_ON_ERROR));
         $claims = $this->base64UrlEncode(json_encode(['iss' => $credentials['client_email'], 'scope' => self::SHEETS_SCOPE, 'aud' => self::TOKEN_URL, 'iat' => $issuedAt, 'exp' => $issuedAt + 3600], JSON_THROW_ON_ERROR));
@@ -757,6 +799,9 @@ class GoogleSheetsService
         if ($token === '') {
             throw new GoogleSheetsException('Respons token Google tidak berisi access_token.', 502);
         }
+
+        $expiresIn = (int) ($response->json('expires_in') ?? 3600);
+        Cache::put($tokenCacheKey, $token, now()->addSeconds(max(60, $expiresIn - 300)));
 
         return $token;
     }
