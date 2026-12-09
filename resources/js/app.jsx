@@ -59,60 +59,60 @@ function MainContent() {
     return (
         <>
             <main className="min-h-screen">
-            {activeTab === 'beranda' && (
-                <>
-                    <HeroPublicationSlider />
-                    <Container>
-                    <div className="relative z-20 -mt-10 sm:-mt-14 lg:-mt-16">
-                        <HeroWeather />
-                    </div>
-                    <PrakiraanCuacaSection showWeatherGuide={false} />
-                    <HomeServiceHighlights />
-                    </Container>
-
-                    <BeritaSection />
-                    
-                    {/* PTSP Call to Action Banner on Homepage */}
-                    <div className="py-12 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-950 text-white">
-                        <Container className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-                            <div className="max-w-2xl">
-                                <span className="text-amber-400 font-bold text-xs uppercase tracking-wider block mb-1">
-                                    Pelayanan Terpadu Satu Pintu (PTSP)
-                                </span>
-                                <h3 className="text-2xl font-black">
-                                    Membutuhkan Data Cuaca Resmi untuk Penelitian / Pekerjaan?
-                                </h3>
-                                <p className="text-xs sm:text-sm text-sky-100 mt-1">
-                                    Ajukan permohonan data cuaca historis, curah hujan, dan data klimatologi secara online dengan tarif resmi atau tarif Rp0 khusus tugas akhir mahasiswa.
-                                </p>
+                {activeTab === 'beranda' && (
+                    <>
+                        <HeroPublicationSlider />
+                        <Container>
+                            <div className="relative z-20 -mt-10 sm:-mt-14 lg:-mt-16">
+                                <HeroWeather />
                             </div>
-                            <button
-                                onClick={() => setActiveTab('ptsp')}
-                                className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow-xl transition shrink-0 transform hover:-translate-y-0.5"
-                            >
-                                Ajukan Data Sekarang (PTSP)
-                            </button>
+                            <PrakiraanCuacaSection showWeatherGuide={false} />
+                            <HomeServiceHighlights />
                         </Container>
-                    </div>
-                </>
-            )}
 
-            {activeTab === 'cuaca' && <PrakiraanCuacaSection />}
-            {activeTab === 'penerbangan' && <CuacaPenerbanganSection />}
-            {activeTab === 'maritim' && <CuacaMaritimSection />}
-            {activeTab === 'satelit' && <CitraSatelitSection />}
-            {activeTab === 'peringatan' && <PeringatanDiniSection />}
-            {activeTab === 'karhutla' && <PeringatanKarhutlaSection />}
-            {(activeTab === 'ptsp' || activeTab === 'kritik') && <LayananPtspSection initialServiceTab={activeTab === 'kritik' ? 'feedback' : 'ptsp'} />}
-            {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection />)}
-            {activeTab === 'profil' && <ProfilSection />}
-            {activeTab === 'struktur-organisasi' && (
-                <section className="profile-page min-h-screen bg-slate-50 pb-12 pt-10 sm:pb-16 sm:pt-12">
-                    <Container>
-                        <StrukturOrganisasiSection standalone />
-                    </Container>
-                </section>
-            )}
+                        <BeritaSection />
+
+                        {/* PTSP Call to Action Banner on Homepage */}
+                        <div className="py-12 bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-950 text-white">
+                            <Container className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+                                <div className="max-w-2xl">
+                                    <span className="text-amber-400 font-bold text-xs uppercase tracking-wider block mb-1">
+                                        Pelayanan Terpadu Satu Pintu (PTSP)
+                                    </span>
+                                    <h3 className="text-2xl font-black">
+                                        Membutuhkan Data Cuaca Resmi untuk Penelitian / Pekerjaan?
+                                    </h3>
+                                    <p className="text-xs sm:text-sm text-sky-100 mt-1">
+                                        Ajukan permohonan data cuaca historis, curah hujan, dan data klimatologi secara online dengan tarif resmi atau tarif Rp0 khusus tugas akhir mahasiswa.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={() => setActiveTab('ptsp')}
+                                    className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow-xl transition shrink-0 transform hover:-translate-y-0.5"
+                                >
+                                    Ajukan Data Sekarang (PTSP)
+                                </button>
+                            </Container>
+                        </div>
+                    </>
+                )}
+
+                {activeTab === 'cuaca' && <PrakiraanCuacaSection />}
+                {activeTab === 'penerbangan' && <CuacaPenerbanganSection />}
+                {activeTab === 'maritim' && <CuacaMaritimSection />}
+                {activeTab === 'satelit' && <CitraSatelitSection />}
+                {activeTab === 'peringatan' && <PeringatanDiniSection />}
+                {activeTab === 'karhutla' && <PeringatanKarhutlaSection />}
+                {(activeTab === 'ptsp' || activeTab === 'kritik') && <LayananPtspSection initialServiceTab={activeTab === 'kritik' ? 'feedback' : 'ptsp'} />}
+                {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection />)}
+                {activeTab === 'profil' && <ProfilSection />}
+                {activeTab === 'struktur-organisasi' && (
+                    <section className="profile-page min-h-screen bg-slate-50 pb-12 pt-10 sm:pb-16 sm:pt-12">
+                        <Container>
+                            <StrukturOrganisasiSection standalone />
+                        </Container>
+                    </section>
+                )}
             </main>
         </>
     );

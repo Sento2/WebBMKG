@@ -58,8 +58,8 @@ function KritikGformCard() {
 }
 
 const workflowSteps = [
-    { number: '1', title: 'Isi Formulir', text: "Pilih layanan di atas, klik 'Ajukan sekarang', dan lengkapi data diri serta berkas pendukung di Google Form." },
-    { number: '2', title: 'Verifikasi & Billing', text: 'Petugas memverifikasi berkas. Untuk layanan berbayar PNBP, Anda akan menerima Kode Billing via Email/WA.' },
+    { number: '1', title: 'Isi Formulir', text: "Pilih layanan di atas, klik 'Ajukan sekarang', lengkapi data diri & berkas di Google Form, lalu simpan email salinan pengajuan Anda." },
+    { number: '2', title: 'Verifikasi & Billing', text: 'Petugas memverifikasi berkas. Jika ada kekurangan berkas, petugas menghubungi via WA/Email; untuk layanan berbayar akan dikirim Kode Billing.' },
     { number: '3', title: 'Pembayaran', text: 'Khusus layanan berbayar, lakukan pembayaran via ATM/M-Banking (Simponi). Layanan Data Akademik (Rp 0) melewati tahap ini.' },
     { number: '4', title: 'Terima Data', text: 'Setelah verifikasi selesai atau pembayaran lunas, softcopy data akan dikirimkan ke Email/WhatsApp Anda.', complete: true },
 ];
@@ -80,7 +80,13 @@ function PtspWorkflow() {
                 <p className="mt-3 text-sm leading-6 text-slate-500">{step.text}</p>
             </div>)}
         </div>
-        <div className="mx-auto mt-20 max-w-4xl rounded-2xl border border-slate-200 bg-white px-7 py-9 text-center shadow-sm sm:px-12">
+        <div className="mx-auto mt-8 flex max-w-4xl items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 px-5 py-4 text-left text-xs leading-6 text-slate-700 sm:px-6 sm:text-sm">
+            <AlertCircle className="mt-0.5 size-5 shrink-0 text-blue-600" />
+            <p>
+                <strong className="text-slate-900">Perlu melengkapi atau memperbaiki berkas?</strong> Tidak perlu mengisi formulir ulang dari awal. Cukup buka tautan perbaikan yang dikirim petugas melalui WhatsApp/Email (atau klik <strong>Edit response</strong> pada email salinan Google Form Anda) untuk memperbarui berkas pada pengajuan yang sama.
+            </p>
+        </div>
+        <div className="mx-auto mt-12 max-w-4xl rounded-2xl border border-slate-200 bg-white px-7 py-9 text-center shadow-sm sm:px-12">
             <div className="mx-auto inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-500"><HelpCircle className="size-4 text-blue-600" /> Dasar Hukum & Regulasi</div>
             <p className="mt-7 text-base leading-7 text-slate-500 sm:text-lg">Tarif layanan yang tercantum di atas telah sesuai dengan <strong className="text-slate-900">Peraturan Pemerintah (PP) No. 47 Tahun 2018</strong> tentang Jenis dan Tarif Penerimaan Negara Bukan Pajak (PNBP) yang berlaku di BMKG.</p>
             <p className="mt-5 text-base leading-7 text-slate-500 sm:text-lg">Adapun ketentuan mengenai <strong className="text-blue-700">Tarif Rp 0,00 (Nol Rupiah)</strong> untuk kegiatan tertentu (seperti penelitian pendidikan/mahasiswa) diterapkan secara ketat sesuai dengan <strong className="text-slate-900">Perka BMKG No. 12 Tahun 2019</strong> tentang Persyaratan dan Tata Cara Pengenaan Tarif Nol Rupiah Atas Jenis PNBP.</p>

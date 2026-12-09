@@ -90,6 +90,174 @@ function GrowthBadge({ value, previousYear }) {
     );
 }
 
+function niceAxisMax(rawMax, fallbackMax) {
+    if (!rawMax || rawMax <= 0) return fallbackMax;
+    const rawStep = rawMax / 4;
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const normalized = rawStep / magnitude;
+    let niceStep = magnitude;
+    if (normalized > 5) niceStep = 10 * magnitude;
+    else if (normalized > 2) niceStep = 5 * magnitude;
+    else if (normalized > 1) niceStep = 2 * magnitude;
+    return Math.max(4, Math.ceil(rawMax / (niceStep * 4)) * niceStep * 4);
+}
+
+function roundedTopBarPath(x, y, width, height, radius = 8) {
+    const r = Math.min(radius, width / 2, height);
+    const right = x + width;
+    const bottom = y + height;
+    return `M ${x} ${bottom} L ${x} ${y + r} Q ${x} ${y} ${x + r} ${y} L ${right - r} ${y} Q ${right} ${y} ${right} ${y + r} L ${right} ${bottom} Z`;
+}
+
+function ServiceComparisonChart({ items, metric, selectedService, onSelectService }) {
+    const [hovered, setHovered] = useState(null);
+    const isPnbp = metric === 'pnbp';
+    const sorted = useMemo(() => {
+        const list = [...(items || [])];
+        if (isPnbp) {
+            return list.sort((a, b) => (b.realized_pnbp - a.realized_pnbp) || (b.requests - a.requests));
+        }
+        return list.sort((a, b) => (b.requests - a.requests) || (b.realized_pnbp - a.realized_pnbp));
+    }, [items, isPnbp]);
+
+    const rawMax = Math.max(0, ...sorted.map((item) => (isPnbp ? item.realized_pnbp : item.requests) || 0));
+    const maxVal = niceAxisMax(rawMax, isPnbp ? 400_000 : 4);
+    const hasAnyData = rawMax > 0;
+
+    const width = 760;
+    const height = 276;
+    const padLeft = isPnbp ? 68 : 42;
+    const padRight = 24;
+    const padTop = 32;
+    const padBottom = 56;
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+    const slotW = sorted.length > 0 ? plotW / sorted.length : plotW;
+    const barW = Math.min(54, Math.max(28, slotW * 0.48));
+    const baseY = padTop + plotH;
+
+    const bars = sorted.map((item, idx) => {
+        const value = Number((isPnbp ? item.realized_pnbp : item.requests) || 0);
+        const sharePct = isPnbp ? item.share_pnbp_pct : item.share_requests_pct;
+        const barH = (value / maxVal) * plotH;
+        const cx = padLeft + slotW * idx + slotW / 2;
+        const isSelected = Boolean(selectedService) && selectedService === item.service_key;
+        const words = String(item.service_label || '').split(' ');
+        const line1 = words.length > 1 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : item.service_label;
+        const line2 = words.length > 1 ? words.slice(Math.ceil(words.length / 2)).join(' ') : '';
+        return { ...item, value, sharePct, barH, cx, isSelected, line1, line2 };
+    });
+
+    const activeBar = hovered !== null
+        ? bars[hovered]
+        : (selectedService ? bars.find((b) => b.isSelected) || null : null);
+
+    return (
+        <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                    <span className={`inline-block size-2.5 rounded-sm ${isPnbp ? 'bg-emerald-500' : 'bg-blue-600'}`} />
+                    {isPnbp ? 'Realisasi PNBP per Layanan (Rp)' : 'Jumlah Permohonan per Layanan'}
+                </span>
+                {activeBar ? (
+                    <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-semibold text-slate-800">
+                        <strong>{activeBar.service_label}</strong>: {activeBar.requests} permohonan ({activeBar.share_requests_pct}%) · PNBP <strong className="text-emerald-700">{formatRupiah(activeBar.realized_pnbp)}</strong> ({activeBar.share_pnbp_pct}%)
+                    </div>
+                ) : (
+                    <span>Klik batang layanan untuk filter data sesuai layanan tersebut</span>
+                )}
+            </div>
+
+            <div className="relative overflow-x-auto">
+                <svg viewBox={`0 0 ${width} ${height}`} className="min-w-[560px] w-full select-none">
+                    {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                        const y = padTop + plotH * (1 - ratio);
+                        return (
+                            <g key={ratio}>
+                                <line x1={padLeft} x2={width - padRight} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray={ratio === 0 ? undefined : '4 4'} />
+                                <text x={padLeft - 10} y={y + 4} textAnchor="end" fontSize="10" fill={isPnbp ? '#059669' : '#64748b'}>
+                                    {isPnbp ? formatCompactRupiah(maxVal * ratio) : Math.round(maxVal * ratio)}
+                                </text>
+                            </g>
+                        );
+                    })}
+
+                    {bars.map((bar, idx) => {
+                        const isHovered = hovered === idx;
+                        const dimmed = Boolean(selectedService) && !bar.isSelected && !isHovered;
+                        const isLeader = idx === 0 && bar.value > 0;
+                        const fill = isPnbp
+                            ? (bar.isSelected || isHovered ? '#047857' : dimmed ? '#a7f3d0' : isLeader ? '#059669' : '#34d399')
+                            : (bar.isSelected || isHovered ? '#1d4ed8' : dimmed ? '#bfdbfe' : isLeader ? '#2563eb' : '#60a5fa');
+
+                        const barHeight = bar.value > 0 ? Math.max(6, bar.barH) : 0;
+                        const barTop = baseY - barHeight;
+
+                        return (
+                            <g
+                                key={bar.service_key}
+                                onMouseEnter={() => setHovered(idx)}
+                                onMouseLeave={() => setHovered(null)}
+                                onClick={() => onSelectService && onSelectService(bar.isSelected ? '' : bar.service_key)}
+                                className="cursor-pointer"
+                            >
+                                <rect
+                                    x={bar.cx - slotW / 2 + 6}
+                                    y={padTop}
+                                    width={Math.max(16, slotW - 12)}
+                                    height={plotH}
+                                    rx="10"
+                                    fill={bar.isSelected ? (isPnbp ? '#ecfdf5' : '#eff6ff') : isHovered ? '#f8fafc' : 'transparent'}
+                                />
+
+                                {barHeight > 0 && (
+                                    <path
+                                        d={roundedTopBarPath(bar.cx - barW / 2, barTop, barW, barHeight, 8)}
+                                        fill={fill}
+                                    />
+                                )}
+
+                                <text
+                                    x={bar.cx}
+                                    y={barHeight > 0 ? barTop - 8 : baseY - 8}
+                                    textAnchor="middle"
+                                    fontSize="11"
+                                    fontWeight="700"
+                                    fill={bar.value > 0 ? (isPnbp ? '#047857' : '#0f172a') : '#94a3b8'}
+                                >
+                                    {isPnbp
+                                        ? (bar.value > 0 ? formatCompactRupiah(bar.value) : 'Rp 0')
+                                        : (bar.value > 0 ? `${bar.value} (${bar.sharePct}%)` : '0')}
+                                </text>
+
+                                <text
+                                    x={bar.cx}
+                                    y={baseY + 20}
+                                    textAnchor="middle"
+                                    fontSize="11"
+                                    fontWeight={bar.isSelected || isHovered || isLeader ? '700' : '500'}
+                                    fill={bar.isSelected ? (isPnbp ? '#047857' : '#1d4ed8') : isHovered ? '#0f172a' : '#475569'}
+                                >
+                                    <tspan x={bar.cx} dy="0">{bar.line1}</tspan>
+                                    {bar.line2 && <tspan x={bar.cx} dy="14">{bar.line2}</tspan>}
+                                </text>
+                            </g>
+                        );
+                    })}
+                </svg>
+
+                {!hasAnyData && (
+                    <div className="pointer-events-none absolute inset-x-0 top-[42%] flex justify-center">
+                        <span className="rounded-full border border-slate-200 bg-white/95 px-3.5 py-1 text-xs font-semibold text-slate-500 shadow-sm">
+                            Belum ada data untuk dibandingkan pada filter ini
+                        </span>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
 const biCache = new Map();
 
 const emptyRecordForm = {
@@ -111,6 +279,7 @@ export default function AdminBiAnalyticsPanel({ token }) {
     const initialFilters = { year: '', service: '', source: '', status: '', q: '' };
     const initialCache = biCache.get(JSON.stringify({ filters: initialFilters, page: 1 }));
     const [filters, setFilters] = useState(initialFilters);
+    const [chartMetric, setChartMetric] = useState('requests');
     const [summary, setSummary] = useState(() => initialCache?.summary || null);
     const [recordsData, setRecordsData] = useState(() => initialCache?.recordsData || { items: [], meta: { page: 1, last_page: 1, total: 0 } });
     const [loading, setLoading] = useState(() => !initialCache);
@@ -355,7 +524,7 @@ export default function AdminBiAnalyticsPanel({ token }) {
                         className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700"
                     >
                         <UploadCloud className="size-4" />
-                        Import Rekap Excel (CSV)
+                        Import Excel (.xlsx / .csv)
                     </button>
                     <button
                         type="button"
@@ -531,6 +700,58 @@ export default function AdminBiAnalyticsPanel({ token }) {
                             </div>
                         ))}
                     </div>
+                </div>
+            )}
+
+            {/* Service Comparison Bar Chart */}
+            {byService.length > 0 && (
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Perbandingan Antar Layanan</p>
+                            <h3 className="mt-0.5 text-lg font-black text-slate-900">
+                                {chartMetric === 'pnbp' ? 'Perbandingan Kontribusi PNBP per Layanan' : 'Perbandingan Volume Permohonan per Layanan'}
+                            </h3>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 print:hidden">
+                            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1" role="tablist" aria-label="Pilih metrik perbandingan layanan">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={chartMetric === 'requests'}
+                                    onClick={() => setChartMetric('requests')}
+                                    className={`rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-blue-500 ${chartMetric === 'requests' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                >
+                                    Volume Permohonan
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={chartMetric === 'pnbp'}
+                                    onClick={() => setChartMetric('pnbp')}
+                                    className={`rounded-lg px-3 py-1.5 text-xs font-bold outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-500 ${chartMetric === 'pnbp' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                >
+                                    Kontribusi PNBP
+                                </button>
+                            </div>
+                            {filters.service && (
+                                <button
+                                    type="button"
+                                    onClick={() => applyFilterChange({ service: '' })}
+                                    className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100"
+                                >
+                                    <span>Layanan: {catalogByKey[filters.service]?.label || filters.service}</span>
+                                    <X className="size-3.5" />
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                    <ServiceComparisonChart
+                        items={byService}
+                        metric={chartMetric}
+                        selectedService={filters.service}
+                        onSelectService={(service) => applyFilterChange({ service })}
+                    />
                 </div>
             )}
 
@@ -763,17 +984,17 @@ export default function AdminBiAnalyticsPanel({ token }) {
                         <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                             <div className="flex items-center gap-2.5">
                                 <UploadCloud className="size-5 text-blue-600" />
-                                <h3 className="text-base font-black text-slate-900">Import Rekap Excel (CSV)</h3>
+                                <h3 className="text-base font-black text-slate-900">Import Rekap Excel (.xlsx / .csv)</h3>
                             </div>
                             <button type="button" onClick={() => setImportOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"><X className="size-4" /></button>
                         </div>
 
                         <div className="mt-4 space-y-4 text-sm">
                             <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-relaxed text-blue-900">
-                                <p className="font-bold">Cara memasukkan rekapan Excel lama:</p>
+                                <p className="font-bold">Cara memasukkan rekapan Excel layanan:</p>
                                 <ol className="mt-1.5 list-decimal space-y-1 pl-4">
-                                    <li>Unduh template CSV di bawah, atau simpan file Excel staf layanan sebagai <strong>CSV (Comma delimited / ;)</strong>.</li>
-                                    <li>Minimal harus ada kolom <code>tanggal</code> dan <code>layanan</code>. Kolom lain (<code>nama_pemohon</code>, <code>instansi</code>, <code>status</code>, <code>nominal_pnbp</code>, dll.) bersifat opsional dan akan dibersihkan otomatis.</li>
+                                    <li>Langsung unggah file Excel asli (<strong>.xlsx</strong>) milik staf layanan — format <em>Daftar Permintaan Pelayanan Jasa</em> BMKG Palu otomatis dikenali tanpa perlu diubah.</li>
+                                    <li>Atau gunakan file <strong>.csv</strong> dengan minimal kolom tanggal (<code>TANGGAL TERIMA SURAT</code> / <code>tanggal</code>) dan layanan (<code>JENIS DATA</code> / <code>layanan</code>).</li>
                                     <li>Data yang sama aman di-import ulang tanpa membuat duplikat.</li>
                                 </ol>
                                 <button
@@ -787,10 +1008,10 @@ export default function AdminBiAnalyticsPanel({ token }) {
                             </div>
 
                             <label className="block">
-                                <span className="text-xs font-bold text-slate-700">Pilih File CSV (.csv)</span>
+                                <span className="text-xs font-bold text-slate-700">Pilih File Excel (.xlsx) atau CSV (.csv)</span>
                                 <input
                                     type="file"
-                                    accept=".csv,text/csv,text/plain"
+                                    accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain"
                                     required
                                     onChange={(event) => setCsvFile(event.target.files?.[0] || null)}
                                     className="mt-2 block w-full rounded-xl border border-slate-300 p-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:font-bold file:text-blue-700 hover:file:bg-blue-100"

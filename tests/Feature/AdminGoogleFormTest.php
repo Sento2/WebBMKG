@@ -2,6 +2,7 @@
 
 use App\Models\AdminActivityLog;
 use App\Models\User;
+use App\Services\GoogleSheetsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
@@ -178,17 +179,19 @@ it('returns immediately without hitting Google Sheets when cache_only is request
 
 it('reuses the cached Google access token across sheet reads', function (): void {
     fakeGoogleSheet([completeHeaders(), completeRow()]);
-    $token = googleAdminToken();
+    $service = app(GoogleSheetsService::class);
 
-    $this->withToken($token)->getJson('/api/admin/gform/inbox?refresh=1')->assertOk();
-    $this->withToken($token)->getJson('/api/admin/gform/inbox?refresh=1')->assertOk();
+    $service->inbox(fresh: true);
+    $service->inbox(fresh: true);
 
-    Http::assertSentCount(collect(Http::recorded())->count());
-    $tokenRequests = collect(Http::recorded())->filter(fn (array $pair): bool => $pair[0]->url() === 'https://oauth2.googleapis.com/token')->count();
+    $tokenRequests = collect(Http::recorded())
+        ->filter(fn (array $pair): bool => $pair[0]->url() === 'https://oauth2.googleapis.com/token')
+        ->count();
     expect($tokenRequests)->toBe(1);
 });
 
 it('warms the admin Google Sheets cache so the inbox is served from cache', function (): void {
+    config()->set('services.google_sheets.kritik.gid', '');
     fakeGoogleSheet([completeHeaders(), completeRow()]);
 
     $this->artisan('app:warm-admin-cache')->assertSuccessful();
@@ -199,4 +202,17 @@ it('warms the admin Google Sheets cache so the inbox is served from cache', func
         ->assertOk()
         ->assertJsonPath('data.meta.total', 1);
     Http::assertNothingSent();
+});
+
+it('exposes the optional Link Edit column in submission detail for applicant revisions', function (): void {
+    $timestamp = '2026-10-21 08:00:00';
+    $headers = [...completeHeaders(), 'Link Edit'];
+    $row = [...completeRow($timestamp, 'Baru'), 'https://docs.google.com/forms/d/e/test-form/viewform?edit2=abc123'];
+    fakeGoogleSheet([$headers, $row]);
+
+    $rowKey = sha1($timestamp.'pemohon@example.com');
+    $this->withToken(googleAdminToken())
+        ->getJson("/api/admin/gform/data-akademik/{$rowKey}")
+        ->assertOk()
+        ->assertJsonPath('data.edit_url', 'https://docs.google.com/forms/d/e/test-form/viewform?edit2=abc123');
 });

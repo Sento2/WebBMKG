@@ -104,6 +104,7 @@ return [
             'tanggal_billing' => ['tanggal billing'],
             'diubah_oleh' => ['diubah oleh'],
             'diubah_pada' => ['diubah pada'],
+            'edit_url' => ['link edit', 'edit url', 'url edit', 'tautan edit', 'link perbaikan', 'edit response'],
         ],
         'log_tab' => env('GOOGLE_PTSP_LOG_TAB', 'Log Perubahan'),
         'log_columns' => [
@@ -135,6 +136,11 @@ return [
                 'label' => 'Data dikirim',
                 'subject' => 'Data permohonan {layanan} ({kode_tiket}) dikirim',
                 'body' => 'Halo {nama}, data untuk permohonan layanan {layanan} ({kode_tiket}) telah dikirimkan. Silakan periksa pesan/email Anda dan hubungi kami jika ada kendala.',
+            ],
+            'revision' => [
+                'label' => 'Minta kelengkapan berkas',
+                'subject' => 'Kelengkapan berkas permohonan {layanan} ({kode_tiket})',
+                'body' => 'Halo {nama}, permohonan layanan {layanan} ({kode_tiket}) masih memerlukan kelengkapan/perbaikan berkas. {catatan}{link_edit}',
             ],
             'rejected' => [
                 'label' => 'Permohonan tidak dapat diproses',

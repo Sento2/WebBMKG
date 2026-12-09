@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, ArrowDownToLine, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Copy, ExternalLink, FileSpreadsheet, Info, Mail, MessageCircle, Pencil, RefreshCw, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowDownToLine, Check, CheckCircle2, ChevronDown, ChevronRight, Clock3, Copy, ExternalLink, Eye, FileSpreadsheet, Info, Mail, MessageCircle, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { fetchAdminGformDetail, fetchAdminGformInbox, fetchAdminGoogleFormConfig, downloadAdminGformExport, updateAdminGoogleForm } from '../../services/api';
 import { maskPtspLink, ptspConfig } from '../../config/ptsp';
 
@@ -67,7 +67,108 @@ function answerLinks(value) {
 }
 
 function isFileAnswer(label) {
-    return /berkas|dokumen|file|lampiran|surat|unggah|upload/i.test(label);
+    return /berkas|dokumen|file|lampiran|surat|unggah|upload|ktp|scan|foto/i.test(label);
+}
+
+function isInternalAnswerColumn(label) {
+    const normalized = String(label || '').trim().toLowerCase();
+    return [
+        'status',
+        'catatan',
+        'keterangan',
+        'kode billing',
+        'billing',
+        'tanggal billing',
+        'diubah oleh',
+        'diubah pada',
+        'link edit',
+        'edit url',
+        'url edit',
+        'tautan edit',
+        'link perbaikan',
+        'edit response',
+    ].includes(normalized);
+}
+
+function googleDrivePreviewUrl(url) {
+    const safe = safeHttpUrl(url);
+    if (!safe) return '';
+    try {
+        const parsed = new URL(safe);
+        if (!parsed.hostname.includes('drive.google.com')) {
+            return safe;
+        }
+        const idFromQuery = parsed.searchParams.get('id');
+        if (idFromQuery) {
+            return `https://drive.google.com/file/d/${encodeURIComponent(idFromQuery)}/preview`;
+        }
+        const pathMatch = parsed.pathname.match(/\/file\/d\/([^/]+)/);
+        if (pathMatch?.[1]) {
+            return `https://drive.google.com/file/d/${encodeURIComponent(pathMatch[1])}/preview`;
+        }
+        return safe;
+    } catch {
+        return safe;
+    }
+}
+
+function FilePreviewModal({ file, onClose }) {
+    useEffect(() => {
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [onClose]);
+
+    if (!file) return null;
+    const previewUrl = googleDrivePreviewUrl(file.url);
+
+    return (
+        <div
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-6"
+            onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+        >
+            <div className="flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+                <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+                    <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Pratinjau Berkas</p>
+                        <h3 className="truncate text-sm font-black text-slate-900 sm:text-base">{file.label}</h3>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                        <a
+                            href={file.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                        >
+                            Buka di tab baru
+                            <ExternalLink className="size-3.5" />
+                        </a>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="flex size-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                            aria-label="Tutup pratinjau"
+                        >
+                            <X className="size-5" />
+                        </button>
+                    </div>
+                </header>
+                <div className="relative flex-1 bg-slate-100">
+                    <iframe
+                        src={previewUrl}
+                        title={file.label}
+                        className="h-full w-full border-0"
+                        allow="autoplay"
+                    />
+                </div>
+                <footer className="border-t border-slate-200 bg-slate-50 px-5 py-2.5 text-[11px] text-slate-500">
+                    Jika pratinjau tidak muncul atau meminta akses, pastikan folder upload Google Form di Drive sudah dibagikan ke akun Google yang aktif di browser Anda, atau klik <strong>Buka di tab baru</strong>.
+                </footer>
+            </div>
+        </div>
+    );
 }
 
 function statusBadge(status) {
@@ -97,12 +198,17 @@ function ContactButtons({ detail, templates, currentStatus, billingCode, note })
 
     const selectedTemplate = templates?.[template] || availableTemplates[0]?.[1] || {};
     const trimmedNote = String(note || '').trim();
+    const editUrl = safeHttpUrl(detail.edit_url);
+    const linkEditText = editUrl
+        ? `Silakan lengkapi atau perbaiki langsung melalui tautan formulir Anda berikut (tanpa mengisi ulang dari awal): ${editUrl}`
+        : 'Silakan lengkapi berkas dengan klik "Edit response" pada email salinan Google Form Anda, atau kirimkan berkas revisi melalui balasan pesan ini.';
     const fill = (value) => String(value || '')
         .replaceAll('{nama}', detail.nama || 'Pemohon')
         .replaceAll('{layanan}', detail.layanan_label || detail.layanan || '')
         .replaceAll('{kode_tiket}', detail.ticket_code || '')
         .replaceAll('{kode_billing}', billingCode || '[KODE BILLING]')
-        .replaceAll('{catatan}', trimmedNote ? `Catatan: ${trimmedNote}. ` : '');
+        .replaceAll('{catatan}', trimmedNote ? `Catatan: ${trimmedNote}. ` : '')
+        .replaceAll('{link_edit}', linkEditText);
 
     const subject = fill(selectedTemplate.subject);
     const body = fill(selectedTemplate.body);
@@ -155,6 +261,13 @@ function ContactButtons({ detail, templates, currentStatus, billingCode, note })
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-xs leading-5 text-slate-700">{body}</p>
             </div>
+
+            {template === 'revision' && editUrl && (
+                <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                    <CheckCircle2 className="size-3.5 shrink-0" />
+                    Tautan perbaikan Google Form (Link Edit) otomatis dilampirkan di pesan.
+                </p>
+            )}
 
             {missingBilling && (
                 <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-amber-700">
@@ -254,6 +367,7 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [saved, setSaved] = useState('');
+    const [previewFile, setPreviewFile] = useState(null);
 
     useEffect(() => {
         setForm({ status: detail.status || 'Baru', catatan: detail.catatan || '', kode_billing: detail.kode_billing || '' });
@@ -297,7 +411,15 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
 
     const reload = async () => { setError(''); await onSaved(); };
     const billingVisibleInManual = !isFree && (['Billing dikirim', 'Lunas', 'Data dikirim'].includes(form.status) || Boolean(detail.tanggal_billing) || Boolean(form.kode_billing));
-    const fileAnswers = Object.entries(detail.answers || {}).filter(([label, value]) => isFileAnswer(label) && answerLinks(value).length);
+    const answerEntries = Object.entries(detail.answers || {});
+    const fileAnswers = answerEntries.filter(([label, value]) => isFileAnswer(label) && answerLinks(value).length);
+    const hasFilledEmailColumn = answerEntries.some(([label, value]) => /e[-\s]?mail|surel/i.test(label) && String(value || '').trim() !== '');
+    const visibleAnswers = answerEntries.filter(([label, value]) => {
+        if (isInternalAnswerColumn(label)) return false;
+        if (isFileAnswer(label) && answerLinks(value).length > 0) return false;
+        if (/e[-\s]?mail|surel/i.test(label) && String(value || '').trim() === '' && hasFilledEmailColumn) return false;
+        return true;
+    });
     const hasUnsavedNote = String(form.catatan || '') !== String(detail.catatan || '');
 
     const stepGuide = {
@@ -339,20 +461,28 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
 
                     {fileAnswers.length > 0 && (
                         <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
-                            <p className="text-sm font-black text-slate-800">Berkas & dokumen</p>
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-sm font-black text-slate-800">Berkas &amp; dokumen</p>
+                                <span className="text-[11px] font-medium text-slate-500">Klik untuk pratinjau langsung</span>
+                            </div>
                             <div className="mt-3 flex flex-wrap gap-2">
-                                {fileAnswers.flatMap(([label, value]) => answerLinks(value).map((url) => (
-                                    <a key={`${label}-${url}`} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-100">
-                                        {label}
-                                        <ExternalLink className="size-4" />
-                                    </a>
+                                {fileAnswers.flatMap(([label, value]) => answerLinks(value).map((url, idx) => (
+                                    <button
+                                        key={`${label}-${url}`}
+                                        type="button"
+                                        onClick={() => setPreviewFile({ label: answerLinks(value).length > 1 ? `${label} (${idx + 1})` : label, url })}
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-3.5 text-sm font-bold text-blue-700 shadow-sm transition hover:bg-blue-100"
+                                    >
+                                        <Eye className="size-4 shrink-0" />
+                                        <span>{label}</span>
+                                    </button>
                                 )))}
                             </div>
                         </div>
                     )}
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                        {Object.entries(detail.answers || {}).map(([label, value]) => {
+                        {visibleAnswers.map(([label, value]) => {
                             const urls = answerLinks(value);
                             return (
                                 <div key={label} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
@@ -360,9 +490,15 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
                                     {urls.length ? (
                                         <div className="mt-1 flex flex-wrap gap-2">
                                             {urls.map((url) => (
-                                                <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-blue-50 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-100">
-                                                    Buka <ExternalLink className="size-3" />
-                                                </a>
+                                                <button
+                                                    key={url}
+                                                    type="button"
+                                                    onClick={() => setPreviewFile({ label, url })}
+                                                    className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-blue-50 px-3 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                                                >
+                                                    <Eye className="size-3.5" />
+                                                    Pratinjau
+                                                </button>
                                             ))}
                                         </div>
                                     ) : (
@@ -522,6 +658,18 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
                                             </span>
                                         )}
 
+                                        {currentStatus === 'Ditolak' && (
+                                            <button
+                                                type="button"
+                                                disabled={saving || !detail.editable}
+                                                onClick={() => save({ ...form, status: 'Baru' }, { skipJumpConfirm: true })}
+                                                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                            >
+                                                {saving ? <RefreshCw className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
+                                                Tinjau Ulang (Kembalikan ke Baru)
+                                            </button>
+                                        )}
+
                                         {canReject && (
                                             <button
                                                 type="button"
@@ -659,6 +807,7 @@ function DetailDrawer({ token, detail, config, onClose, onSaved }) {
                     </div>
                 </div>
             </section>
+            <FilePreviewModal file={previewFile} onClose={() => setPreviewFile(null)} />
         </div>
     );
 }

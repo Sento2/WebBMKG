@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use RuntimeException;
+use ZipArchive;
 
 class PtspAnalyticsService
 {
@@ -296,56 +297,51 @@ class PtspAnalyticsService
     }
 
     /**
-     * ETL: Import file CSV (hasil Save As CSV dari Excel rekapan staf layanan).
-     * Mendukung pemisah koma (,) maupun titik koma (;) khas Excel regional Indonesia.
+     * ETL: Import file Excel (.xlsx) atau CSV rekapan staf layanan BMKG.
+     * Mendukung file .xlsx langsung (termasuk baris judul di baris 1), maupun CSV koma (,) / titik koma (;).
      *
      * @return array{total_rows: int, inserted: int, updated: int, skipped: int, errors: array<int, string>}
      */
     public function importCsv(UploadedFile $file, ?User $actor = null): array
     {
-        $rawContent = file_get_contents($file->getRealPath());
+        $allRows = $this->extractTabularRows($file);
 
-        if ($rawContent === false || trim($rawContent) === '') {
-            throw new RuntimeException('File CSV kosong atau tidak dapat dibaca.');
+        if (count($allRows) < 2) {
+            throw new RuntimeException('File harus memiliki baris header dan minimal 1 baris data.');
         }
 
-        // Hapus UTF-8 BOM jika ada
-        $rawContent = preg_replace('/^\xEF\xBB\xBF/', '', $rawContent) ?? $rawContent;
-        $lines = preg_split('/\r\n|\n|\r/', $rawContent) ?: [];
-        $nonEmptyLines = array_values(array_filter($lines, static fn (string $line): bool => trim($line) !== ''));
+        [$headerRowIndex, $columnMap] = $this->detectHeaderRow($allRows);
 
-        if (count($nonEmptyLines) < 2) {
-            throw new RuntimeException('File CSV harus memiliki baris header dan minimal 1 baris data.');
-        }
-
-        $delimiter = $this->detectDelimiter($nonEmptyLines[0]);
-        $headers = array_map(
-            fn (mixed $header): string => $this->normaliseHeader((string) $header),
-            str_getcsv($nonEmptyLines[0], $delimiter)
-        );
-
-        $columnMap = $this->mapCsvHeaders($headers);
-
-        if ($columnMap['date'] === null || $columnMap['service'] === null) {
-            throw new RuntimeException('Header CSV wajib memiliki minimal kolom "tanggal" dan "layanan". Unduh template CSV untuk contoh format yang benar.');
+        if ($headerRowIndex === null || $columnMap['date'] === null || $columnMap['service'] === null) {
+            throw new RuntimeException('Header file wajib memiliki minimal kolom tanggal (mis. "tanggal" / "tanggal terima surat") dan layanan (mis. "layanan" / "jenis data").');
         }
 
         $inserted = 0;
         $updated = 0;
         $skipped = 0;
+        $totalRows = 0;
         $errors = [];
 
-        for ($lineIndex = 1; $lineIndex < count($nonEmptyLines); $lineIndex++) {
-            $rowNumber = $lineIndex + 1;
-            $cells = str_getcsv($nonEmptyLines[$lineIndex], $delimiter);
+        for ($rowIndex = $headerRowIndex + 1; $rowIndex < count($allRows); $rowIndex++) {
+            $rowNumber = $rowIndex + 1;
+            $cells = $allRows[$rowIndex];
 
             if (count(array_filter($cells, static fn (mixed $cell): bool => trim((string) $cell) !== '')) === 0) {
                 continue;
             }
 
+            $rawDate = $this->cellValue($cells, $columnMap['date']);
+            $rawService = $this->cellValue($cells, $columnMap['service']);
+            $applicantName = $this->cellValue($cells, $columnMap['applicant']);
+
+            // Lewati baris total/ringkasan kosong di bagian bawah Excel
+            if ($rawDate === '' && $rawService === '' && $applicantName === '') {
+                continue;
+            }
+
+            $totalRows++;
+
             try {
-                $rawDate = $this->cellValue($cells, $columnMap['date']);
-                $rawService = $this->cellValue($cells, $columnMap['service']);
                 $parsedDate = $this->parseDate($rawDate);
 
                 if ($parsedDate === null) {
@@ -353,11 +349,9 @@ class PtspAnalyticsService
                 }
 
                 if ($rawService === '') {
-                    throw new RuntimeException('Nama layanan kosong.');
+                    throw new RuntimeException('Nama layanan / jenis data kosong.');
                 }
 
-                $serviceKey = $this->normaliseServiceKey($rawService);
-                $applicantName = $this->cellValue($cells, $columnMap['applicant']);
                 $organization = $this->cellValue($cells, $columnMap['organization']);
                 $ticketCode = $this->cellValue($cells, $columnMap['ticket']);
                 $rawStatus = $this->cellValue($cells, $columnMap['status']);
@@ -366,11 +360,35 @@ class PtspAnalyticsService
                 $rawSegment = $this->cellValue($cells, $columnMap['segment']);
                 $billingCode = $this->cellValue($cells, $columnMap['billing_code']);
                 $rawCompleted = $this->cellValue($cells, $columnMap['completed_at']);
-                $notes = $this->cellValue($cells, $columnMap['notes']);
+                $rawNotes = $this->cellValue($cells, $columnMap['notes']);
+                $period = $this->cellValue($cells, $columnMap['period']);
+                $location = $this->cellValue($cells, $columnMap['location']);
+
+                $parsedAmount = $this->parseCurrency($rawAmount);
+                $serviceKey = $this->resolveServiceKeyForImport($rawService, $parsedAmount);
 
                 $quantity = max(1, (int) ($this->parseCurrency($rawQuantity) ?? 1));
-                $parsedAmount = $this->parseCurrency($rawAmount);
+                if ($rawQuantity === '' && $parsedAmount !== null && $parsedAmount > 0 && $serviceKey === 'klimatologi' && $parsedAmount % 175000 === 0) {
+                    $quantity = max(1, (int) ($parsedAmount / 175000));
+                }
+
                 $completedAt = $rawCompleted !== '' ? $this->parseDate($rawCompleted) : null;
+
+                $noteParts = [];
+                $cleanedService = preg_replace('/\s+/', ' ', trim($rawService)) ?? trim($rawService);
+                if ($cleanedService !== '' && mb_strtolower($cleanedService) !== mb_strtolower(self::SERVICE_CATALOG[$serviceKey]['label'] ?? '')) {
+                    $noteParts[] = "Jenis data: {$cleanedService}";
+                }
+                if ($period !== '') {
+                    $noteParts[] = "Periode: {$period}";
+                }
+                if ($location !== '') {
+                    $noteParts[] = "Lokasi: {$location}";
+                }
+                if ($rawNotes !== '') {
+                    $noteParts[] = $rawNotes;
+                }
+                $combinedNotes = implode(' | ', $noteParts);
 
                 $fingerprint = implode('|', [
                     $parsedDate->format('Y-m-d'),
@@ -384,7 +402,7 @@ class PtspAnalyticsService
                 $attributes = $this->prepareAttributes([
                     'request_date' => $parsedDate->format('Y-m-d'),
                     'service_key' => $serviceKey,
-                    'service_label_override' => $serviceKey === 'lainnya' ? $rawService : null,
+                    'service_label_override' => $serviceKey === 'lainnya' ? $cleanedService : null,
                     'ticket_code' => $ticketCode !== '' ? $ticketCode : null,
                     'applicant_name' => $applicantName !== '' ? $applicantName : null,
                     'organization' => $organization !== '' ? $organization : null,
@@ -395,7 +413,7 @@ class PtspAnalyticsService
                     'is_estimated_amount' => $parsedAmount === null && $serviceKey !== 'data-akademik',
                     'billing_code' => $billingCode !== '' ? $billingCode : null,
                     'completed_at' => $completedAt?->format('Y-m-d'),
-                    'notes' => $notes !== '' ? $notes : null,
+                    'notes' => $combinedNotes !== '' ? $combinedNotes : null,
                 ], 'csv_import', $sourceKey, $actor);
 
                 $existing = PtspAnalyticsRecord::where('source_key', $sourceKey)->first();
@@ -416,7 +434,7 @@ class PtspAnalyticsService
         }
 
         return [
-            'total_rows' => count($nonEmptyLines) - 1,
+            'total_rows' => $totalRows,
             'inserted' => $inserted,
             'updated' => $updated,
             'skipped' => $skipped,
@@ -1018,6 +1036,250 @@ class PtspAnalyticsService
         ];
     }
 
+    /**
+     * Ekstrak seluruh baris dari file Excel (.xlsx) atau CSV.
+     *
+     * @return array<int, array<int, string>>
+     */
+    private function extractTabularRows(UploadedFile $file): array
+    {
+        $realPath = $file->getRealPath();
+
+        if ($realPath === false) {
+            throw new RuntimeException('File tidak dapat dibaca.');
+        }
+
+        $extension = mb_strtolower($file->getClientOriginalExtension());
+        $headerBytes = file_get_contents($realPath, false, null, 0, 4);
+        $isZip = $headerBytes === "PK\x03\x04";
+
+        if ($extension === 'xlsx' || $isZip) {
+            return $this->parseXlsxRows($realPath);
+        }
+
+        $rawContent = file_get_contents($realPath);
+
+        if ($rawContent === false || trim($rawContent) === '') {
+            throw new RuntimeException('File CSV kosong atau tidak dapat dibaca.');
+        }
+
+        $rawContent = preg_replace('/^\xEF\xBB\xBF/', '', $rawContent) ?? $rawContent;
+        $lines = preg_split('/\r\n|\n|\r/', $rawContent) ?: [];
+        $nonEmptyLines = array_values(array_filter($lines, static fn (string $line): bool => trim($line) !== ''));
+
+        if ($nonEmptyLines === []) {
+            return [];
+        }
+
+        $sampleLine = $nonEmptyLines[min(1, count($nonEmptyLines) - 1)];
+        $delimiter = $this->detectDelimiter($nonEmptyLines[0]."\n".$sampleLine);
+
+        return array_map(
+            static fn (string $line): array => array_map(
+                static fn (mixed $cell): string => trim((string) $cell),
+                str_getcsv($line, $delimiter),
+            ),
+            $nonEmptyLines,
+        );
+    }
+
+    /**
+     * Baca sheet pertama dari file Excel (.xlsx) secara native tanpa dependensi eksternal.
+     *
+     * @return array<int, array<int, string>>
+     */
+    private function parseXlsxRows(string $filePath): array
+    {
+        $zip = new ZipArchive;
+
+        if ($zip->open($filePath) !== true) {
+            throw new RuntimeException('File Excel (.xlsx) tidak valid atau rusak.');
+        }
+
+        try {
+            $sharedStrings = [];
+            $sharedXmlRaw = $zip->getFromName('xl/sharedStrings.xml');
+
+            if ($sharedXmlRaw !== false) {
+                $sharedXml = simplexml_load_string($sharedXmlRaw, 'SimpleXMLElement', LIBXML_NONET);
+
+                if ($sharedXml !== false) {
+                    foreach ($sharedXml->si as $si) {
+                        if (isset($si->t)) {
+                            $sharedStrings[] = (string) $si->t;
+                        } elseif (isset($si->r)) {
+                            $text = '';
+                            foreach ($si->r as $run) {
+                                $text .= (string) $run->t;
+                            }
+                            $sharedStrings[] = $text;
+                        } else {
+                            $sharedStrings[] = '';
+                        }
+                    }
+                }
+            }
+
+            $sheetTarget = $this->resolveFirstWorksheetPath($zip);
+            $sheetXmlRaw = $zip->getFromName($sheetTarget);
+
+            if ($sheetXmlRaw === false) {
+                throw new RuntimeException('Worksheet tidak ditemukan di dalam file Excel (.xlsx).');
+            }
+
+            $sheetXml = simplexml_load_string($sheetXmlRaw, 'SimpleXMLElement', LIBXML_NONET);
+
+            if ($sheetXml === false || ! isset($sheetXml->sheetData)) {
+                throw new RuntimeException('Struktur XML file Excel (.xlsx) tidak dapat dibaca.');
+            }
+
+            $rows = [];
+
+            foreach ($sheetXml->sheetData->row as $row) {
+                $cells = [];
+                $maxCol = -1;
+
+                foreach ($row->c as $cell) {
+                    $ref = (string) $cell['r'];
+                    $colLetters = preg_replace('/[^A-Z]/', '', strtoupper($ref)) ?? '';
+                    $colIndex = $colLetters !== '' ? $this->excelColumnToIndex($colLetters) : ($maxCol + 1);
+                    $type = (string) $cell['t'];
+                    $value = '';
+
+                    if ($type === 's') {
+                        $value = $sharedStrings[(int) $cell->v] ?? '';
+                    } elseif ($type === 'inlineStr') {
+                        if (isset($cell->is->t)) {
+                            $value = (string) $cell->is->t;
+                        } elseif (isset($cell->is->r)) {
+                            foreach ($cell->is->r as $run) {
+                                $value .= (string) $run->t;
+                            }
+                        }
+                    } elseif (isset($cell->v)) {
+                        $value = (string) $cell->v;
+                    }
+
+                    $cells[$colIndex] = trim($value);
+                    if ($colIndex > $maxCol) {
+                        $maxCol = $colIndex;
+                    }
+                }
+
+                if ($maxCol >= 0) {
+                    $denseRow = [];
+                    for ($i = 0; $i <= $maxCol; $i++) {
+                        $denseRow[] = $cells[$i] ?? '';
+                    }
+                    $rows[] = $denseRow;
+                }
+            }
+
+            return $rows;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private function resolveFirstWorksheetPath(ZipArchive $zip): string
+    {
+        $wbRaw = $zip->getFromName('xl/workbook.xml');
+        $relsRaw = $zip->getFromName('xl/_rels/workbook.xml.rels');
+
+        if ($wbRaw !== false && $relsRaw !== false) {
+            $wbXml = simplexml_load_string($wbRaw, 'SimpleXMLElement', LIBXML_NONET);
+            $relsXml = simplexml_load_string($relsRaw, 'SimpleXMLElement', LIBXML_NONET);
+
+            if ($wbXml !== false && $relsXml !== false && isset($wbXml->sheets->sheet[0])) {
+                $rels = [];
+                foreach ($relsXml->Relationship as $rel) {
+                    $rels[(string) $rel['Id']] = (string) $rel['Target'];
+                }
+
+                $rid = (string) $wbXml->sheets->sheet[0]
+                    ->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+
+                if ($rid !== '' && isset($rels[$rid])) {
+                    $target = ltrim($rels[$rid], '/');
+
+                    return str_starts_with($target, 'xl/') ? $target : 'xl/'.$target;
+                }
+            }
+        }
+
+        return 'xl/worksheets/sheet1.xml';
+    }
+
+    private function excelColumnToIndex(string $letters): int
+    {
+        $index = 0;
+        $length = strlen($letters);
+
+        for ($i = 0; $i < $length; $i++) {
+            $index = $index * 26 + (ord($letters[$i]) - ord('A') + 1);
+        }
+
+        return max(0, $index - 1);
+    }
+
+    /**
+     * Cari baris header di 10 baris pertama agar baris judul Excel (mis. "DAFTAR PERMINTAAN PELAYANAN JASA") otomatis dilewati.
+     *
+     * @param  array<int, array<int, string>>  $rows
+     * @return array{0: ?int, 1: array<string, ?int>}
+     */
+    private function detectHeaderRow(array $rows): array
+    {
+        $limit = min(10, count($rows));
+
+        for ($i = 0; $i < $limit; $i++) {
+            $headers = array_map(
+                fn (mixed $header): string => $this->normaliseHeader((string) $header),
+                $rows[$i],
+            );
+            $map = $this->mapCsvHeaders($headers);
+
+            if ($map['date'] !== null && $map['service'] !== null) {
+                return [$i, $map];
+            }
+        }
+
+        return [null, $this->mapCsvHeaders([])];
+    }
+
+    private function resolveServiceKeyForImport(string $rawService, ?int $parsedAmount): string
+    {
+        $normalized = preg_replace('/\s+/', ' ', mb_strtolower(trim($rawService))) ?? mb_strtolower(trim($rawService));
+
+        if ($parsedAmount !== null && $parsedAmount === 0) {
+            return 'data-akademik';
+        }
+
+        if ($parsedAmount !== null && $parsedAmount >= 3_000_000) {
+            return 'jasa-konsultasi';
+        }
+
+        if ($parsedAmount !== null && $parsedAmount > 0) {
+            if (str_contains($normalized, 'pelayar') || str_contains($normalized, 'maritim') || str_contains($normalized, 'kapal')) {
+                return 'cuaca-pelayaran';
+            }
+            if (str_contains($normalized, 'pelabuh')) {
+                return 'cuaca-pelabuhan';
+            }
+            if (str_contains($normalized, 'konsultasi')) {
+                return 'jasa-konsultasi';
+            }
+            if (str_contains($normalized, 'hujan')) {
+                return 'analisis-hujan';
+            }
+            if (str_contains($normalized, 'cuaca') || str_contains($normalized, 'klimatologi') || str_contains($normalized, 'asuransi')) {
+                return 'klimatologi';
+            }
+        }
+
+        return $this->normaliseServiceKey($normalized);
+    }
+
     private function detectDelimiter(string $headerLine): string
     {
         return substr_count($headerLine, ';') > substr_count($headerLine, ',') ? ';' : ',';
@@ -1035,18 +1297,20 @@ class PtspAnalyticsService
     private function mapCsvHeaders(array $headers): array
     {
         $patterns = [
-            'date' => ['tanggal', 'tgl', 'tanggal_permohonan', 'waktu_masuk', 'timestamp', 'date'],
-            'service' => ['layanan', 'jenis_layanan', 'produk', 'produk_data', 'service', 'service_key'],
+            'date' => ['tanggal', 'tgl', 'tanggal_permohonan', 'tanggal_terima_surat', 'tgl_terima_surat', 'tanggal_terima', 'tgl_terima', 'waktu_masuk', 'timestamp', 'date'],
+            'service' => ['layanan', 'jenis_layanan', 'jenis_data', 'jenis_permintaan', 'produk', 'produk_data', 'service', 'service_key'],
             'applicant' => ['nama', 'nama_pemohon', 'pemohon', 'applicant_name', 'name'],
-            'organization' => ['instansi', 'perusahaan', 'universitas', 'asal_instansi', 'organization', 'lembaga'],
+            'organization' => ['instansi', 'nama_perusahaan_instansi', 'perusahaan_instansi', 'nama_perusahaan', 'nama_instansi', 'perusahaan', 'universitas', 'asal_instansi', 'organization', 'lembaga'],
             'segment' => ['segmen', 'segmen_pemohon', 'kategori_pemohon', 'segment'],
             'status' => ['status', 'status_permohonan'],
             'quantity' => ['jumlah', 'jumlah_unit', 'qty', 'quantity', 'hari', 'unit'],
             'amount' => ['nominal', 'nominal_pnbp', 'pnbp', 'tarif', 'biaya', 'harga', 'total', 'revenue', 'pnbp_amount'],
             'billing_code' => ['kode_billing', 'billing', 'billing_code', 'simponi'],
-            'completed_at' => ['tanggal_selesai', 'tgl_selesai', 'selesai', 'completed_at'],
-            'ticket' => ['kode_tiket', 'tiket', 'no_tiket', 'ticket_code', 'nomor'],
-            'notes' => ['catatan', 'keterangan', 'notes', 'deskripsi'],
+            'completed_at' => ['tanggal_selesai', 'tgl_selesai', 'tanggal_pengambilan', 'tgl_pengambilan', 'tanggal_ambil', 'selesai', 'completed_at'],
+            'ticket' => ['kode_tiket', 'tiket', 'no_tiket', 'ticket_code', 'nota_dinas', 'no_nota_dinas', 'nomor_nota_dinas', 'nomor'],
+            'notes' => ['catatan', 'keterangan', 'ket', 'notes', 'deskripsi'],
+            'period' => ['periode', 'periode_data'],
+            'location' => ['lokasi_wilayah', 'lokasi', 'wilayah'],
         ];
 
         $map = [];
@@ -1157,7 +1421,7 @@ class PtspAnalyticsService
         if ($organization !== null) {
             $normalized = mb_strtolower($organization);
 
-            if (preg_match('/univ|kampus|mahasiswa|institut|politeknik|fakultas|sekolah|untad|uindatokarama/i', $normalized)) {
+            if (preg_match('/univ|kampus|mahasiswa|institut|politeknik|fakultas|sekolah|untad|stmkg|uindatokarama/i', $normalized)) {
                 return 'Akademik / Mahasiswa';
             }
 
@@ -1169,11 +1433,11 @@ class PtspAnalyticsService
                 return 'Pelayaran & Logistik';
             }
 
-            if (preg_match('/dinas|pemda|pemkot|pemprov|kementerian|bmkg|bpbd|polri|polres|tni|bappeda|pupr|balai/i', $normalized)) {
+            if (preg_match('/dinas|pemda|pemkot|pemprov|kementerian|bmkg|bpbd|bps|polri|polres|tni|bappeda|pupr|balai/i', $normalized)) {
                 return 'Pemerintah / Instansi';
             }
 
-            if (preg_match('/\b(pt|cv|tbk|persero|corp|contractor|konsultan)\b/i', $normalized)) {
+            if (preg_match('/\b(pt|cv|tbk|persero|corp|contractor|konsultan|indomaret)\b/i', $normalized)) {
                 return 'Perusahaan / Swasta';
             }
         }
@@ -1189,12 +1453,28 @@ class PtspAnalyticsService
             return null;
         }
 
-        // Ganti nama bulan Indonesia ke angka (mis. "12 Januari 2025")
-        if (preg_match('/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/', $value, $matches)) {
-            $month = self::INDONESIAN_MONTHS[mb_strtolower($matches[2])] ?? null;
+        // Angka serial tanggal Excel (mis. 46035 => 2026-01-13)
+        if (is_numeric($value)) {
+            $serial = (float) $value;
+            if ($serial >= 36526 && $serial <= 73050) {
+                return CarbonImmutable::create(1899, 12, 30, 0, 0, 0, 'Asia/Makassar')
+                    ->addDays((int) floor($serial));
+            }
+        }
 
-            if ($month !== null && checkdate($month, (int) $matches[1], (int) $matches[3])) {
-                return CarbonImmutable::create((int) $matches[3], $month, (int) $matches[1], 0, 0, 0, 'Asia/Makassar');
+        // Ganti nama bulan Indonesia ke angka (mis. "12 Januari 2025", typo tahun "26 Maret 026", atau typo bulan "06 Agusts 2026")
+        if (preg_match('/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{3,4})/', $value, $matches)) {
+            $monthWord = mb_strtolower($matches[2]);
+            $month = self::INDONESIAN_MONTHS[$monthWord]
+                ?? self::INDONESIAN_MONTHS[substr($monthWord, 0, 3)]
+                ?? null;
+            $yearRaw = $matches[3];
+            $year = strlen($yearRaw) === 3 && str_starts_with($yearRaw, '0')
+                ? 2000 + (int) substr($yearRaw, 1)
+                : (int) $yearRaw;
+
+            if ($month !== null && $year >= 2000 && $year <= 2100 && checkdate($month, (int) $matches[1], $year)) {
+                return CarbonImmutable::create($year, $month, (int) $matches[1], 0, 0, 0, 'Asia/Makassar');
             }
         }
 

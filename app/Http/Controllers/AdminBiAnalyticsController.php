@@ -111,10 +111,10 @@ class AdminBiAnalyticsController extends Controller
     public function importCsv(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:10240'],
         ], [
-            'file.mimes' => 'Format file harus CSV (.csv). Di Excel, pilih File → Save As → CSV (Comma delimited).',
-            'file.max' => 'Ukuran file CSV maksimal 5 MB.',
+            'file.mimes' => 'Format file harus Excel (.xlsx) atau CSV (.csv).',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
         ]);
 
         try {
