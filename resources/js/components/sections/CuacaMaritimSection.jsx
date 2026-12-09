@@ -35,6 +35,18 @@ function waveColor(category) {
     return '#94a3b8';
 }
 
+function marineRegionStyle(category, isSelected, isHovered = false) {
+    if (isSelected) {
+        return { color: '#c2410c', weight: 3, fillColor: '#facc15', fillOpacity: 0.75 };
+    }
+
+    if (isHovered) {
+        return { color: '#0e7490', weight: 3, fillColor: '#22d3ee', fillOpacity: 0.68 };
+    }
+
+    return { color: '#0369a1', weight: 2, fillColor: waveColor(category), fillOpacity: 0.45 };
+}
+
 function locationTypeLabel(type) {
     return type === 'pelabuhan' ? 'Info Cuaca Pelabuhan' : 'Info Cuaca Perairan';
 }
@@ -94,11 +106,32 @@ export default function CuacaMaritimSection() {
     const [refreshKey, setRefreshKey] = useState(0);
     const [locationGroup, setLocationGroup] = useState('perairan');
     const [query, setQuery] = useState('');
+    const [hoveredLocationId, setHoveredLocationId] = useState(null);
     const [detailOpen, setDetailOpen] = useState(true);
     const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1024);
+    const initialBoundsSetRef = useRef(false);
 
     const selectedLocation = useMemo(() => locations.find((location) => location.code === selectedLocationId) || locations[0], [locations, selectedLocationId]);
     const selected = selectedLocation?.forecast[selectedIndex];
+
+    const focusMapLocation = (location) => {
+        const map = mapRef.current;
+        if (!map || !location) return;
+
+        const feature = regionFeatures.find((item) => item.properties?.ID_MAR === location.code);
+
+        if (feature) {
+            const bounds = window.L.geoJSON(feature).getBounds();
+            if (bounds.isValid()) {
+                map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 9, duration: 0.6 });
+                return;
+            }
+        }
+
+        if (location.coordinates) {
+            map.flyTo([location.coordinates[1], location.coordinates[0]], 11, { animate: true, duration: 0.6 });
+        }
+    };
 
     useEffect(() => {
         const controller = new AbortController();
@@ -239,12 +272,21 @@ export default function CuacaMaritimSection() {
             const areaLocation = areaLocations.find((location) => location.code === feature.properties?.ID_MAR);
             const period = areaLocation?.forecast[selectedIndex] || areaLocation?.forecast[0];
             const regionLayer = window.L.geoJSON(feature, {
-                style: { color: '#0369a1', weight: 2, fillColor: waveColor(period?.wave_cat), fillOpacity: 0.45 },
+                style: marineRegionStyle(period?.wave_cat, areaLocation?.code === selectedLocationId, areaLocation?.code === hoveredLocationId),
                 onEachFeature: (_, layer) => {
                     layer.bindTooltip(`<strong>${areaLocation?.name}</strong><br />${period?.weather || 'Prakiraan belum tersedia'}<br />Gelombang: ${period?.wave_cat || '--'} (${period?.wave_height ?? '--'} m)`, { sticky: true });
+                    layer.on('mouseover', () => {
+                        layer.setStyle(marineRegionStyle(period?.wave_cat, areaLocation?.code === selectedLocationId, true));
+                        layer.bringToFront();
+                    });
+                    layer.on('mouseout', () => {
+                        layer.setStyle(marineRegionStyle(period?.wave_cat, areaLocation?.code === selectedLocationId));
+                    });
                     layer.on('click', () => {
                         setSelectedLocationId(areaLocation.code);
                         setDetailOpen(true);
+                        const bounds = layer.getBounds();
+                        if (bounds.isValid()) map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 9, duration: 0.6 });
                     });
                 },
             }).addTo(map);
@@ -261,26 +303,28 @@ export default function CuacaMaritimSection() {
             marker.on('click', () => {
                 setSelectedLocationId(port.code);
                 setDetailOpen(true);
+                map.flyTo([port.coordinates[1], port.coordinates[0]], 11, { animate: true, duration: 0.6 });
             });
             layers.push(marker);
         });
 
-        if (layers.length > 0) {
+        if (!initialBoundsSetRef.current && locations.length > 0 && (regionFeatures.length > 0 || mapError) && layers.length > 0) {
             const allLayers = window.L.featureGroup(layers);
-            if (allLayers.getBounds().isValid()) map.fitBounds(allLayers.getBounds(), { padding: [30, 30] });
+            if (allLayers.getBounds().isValid()) {
+                map.fitBounds(allLayers.getBounds(), { padding: [30, 30] });
+                initialBoundsSetRef.current = true;
+            }
         }
 
         return () => layers.forEach((layer) => layer.remove());
-    }, [mapReady, regionFeatures, locations, selected, selectedIndex, selectedLocationId]);
+    }, [mapReady, regionFeatures, locations, selectedIndex, selectedLocationId, hoveredLocationId, mapError]);
 
     const selectLocation = (code) => {
         setSelectedLocationId(code);
         setSelectedIndex(0);
         setDetailOpen(true);
         const location = locations.find((item) => item.code === code);
-        if (location?.coordinates && mapRef.current) {
-            mapRef.current.setView([location.coordinates[1], location.coordinates[0]], 10, { animate: true });
-        }
+        focusMapLocation(location);
     };
 
     const visibleLocations = locations.filter((location) => {
@@ -348,15 +392,18 @@ export default function CuacaMaritimSection() {
                         <div className="max-h-[470px] space-y-2 overflow-y-auto px-3 pb-4">{visibleLocations.map((location) => {
                             const period = location.forecast[Math.min(selectedIndex, location.forecast.length - 1)] || location.forecast[0];
 
-                            return <button key={location.code} type="button" onClick={() => selectLocation(location.code)} className={`w-full rounded-xl border p-3 text-left transition ${selectedLocation?.code === location.code ? 'border-cyan-600 bg-cyan-50 shadow-sm' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}><div className="flex items-center justify-between gap-2"><p className="text-sm font-black text-slate-900">{location.name.replace('Perairan ', '').replace('Pelabuhan ', '')}</p><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold text-white ${location.type === 'pelabuhan' ? 'bg-indigo-600' : 'bg-cyan-600'}`}>{location.type === 'pelabuhan' ? 'PORT' : 'AREA'}</span></div><p className="mt-1 text-[11px] text-slate-500">{location.code} · {period?.weather || 'Prakiraan tersedia'}</p><p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-600"><span className="size-2 rounded-full" style={{ backgroundColor: waveColor(period?.wave_cat) }} />{period?.wave_cat || 'Belum tersedia'} {period?.wave_height !== undefined ? `(${period.wave_height} m)` : ''}</p></button>;
+                            const isSelected = selectedLocation?.code === location.code;
+                            const isHovered = hoveredLocationId === location.code;
+
+                            return <button key={location.code} type="button" onClick={() => selectLocation(location.code)} onMouseEnter={() => setHoveredLocationId(location.code)} onMouseLeave={() => setHoveredLocationId(null)} onFocus={() => setHoveredLocationId(location.code)} onBlur={() => setHoveredLocationId(null)} className={`w-full rounded-xl border p-3 text-left transition ${isSelected ? 'border-amber-500 bg-amber-50 shadow-sm' : isHovered ? 'border-cyan-500 bg-cyan-50 shadow-sm' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'}`}><div className="flex items-center justify-between gap-2"><p className="text-sm font-black text-slate-900">{location.name.replace('Perairan ', '').replace('Pelabuhan ', '')}</p><span className={`rounded px-1.5 py-0.5 text-[10px] font-bold text-white ${location.type === 'pelabuhan' ? 'bg-indigo-600' : 'bg-cyan-600'}`}>{location.type === 'pelabuhan' ? 'PORT' : 'AREA'}</span></div><p className="mt-1 text-[11px] text-slate-500">{location.code} · {period?.weather || 'Prakiraan tersedia'}</p><p className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-600"><span className="size-2 rounded-full" style={{ backgroundColor: waveColor(period?.wave_cat) }} />{period?.wave_cat || 'Belum tersedia'} {period?.wave_height !== undefined ? `(${period.wave_height} m)` : ''}</p></button>;
                         })}{visibleLocations.length === 0 && <p className="p-4 text-center text-sm text-slate-400">Lokasi tidak ditemukan.</p>}</div>
-                        <div className="m-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="flex items-center gap-2 text-sm font-bold text-slate-700"><Info className="size-4 text-cyan-600" />Petunjuk</div><p className="mt-2 text-xs leading-5 text-slate-500">Pilih lokasi dari daftar atau klik polygon perairan/marker pelabuhan pada peta untuk membuka detail prakiraan.</p></div>
+                        <div className="m-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="flex items-center gap-2 text-sm font-bold text-slate-700"><Info className="size-4 text-cyan-600" />Petunjuk</div><p className="mt-2 text-xs leading-5 text-slate-500">Klik lokasi hasil pencarian atau polygon/marker pada peta untuk memperbesar peta, memilih lokasi, dan membuka detail prakiraan.</p></div>
                     </aside>}
                     <button type="button" onClick={() => setSidebarOpen((open) => !open)} className={`absolute top-4 z-[40] rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-lg transition hover:text-cyan-600 ${sidebarOpen ? 'left-[304px]' : 'left-4'}`} aria-label={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'} title={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'}>{sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}<span className="mobile-drawer-label">{sidebarOpen ? 'Tutup daftar lokasi' : `Daftar lokasi (${visibleLocations.length})`}</span></button>
                     <div className="marine-map-canvas relative min-h-[650px] self-stretch bg-sky-100">
                         <div ref={mapElementRef} className="marine-map-element h-full min-h-[650px] w-full" aria-label="Peta cuaca maritim Sulawesi Tengah" />
                         <div className="absolute left-4 top-4 z-[20] rounded-xl bg-white/95 px-3 py-2 shadow-md"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Wilayah pemantauan</p><p className="text-sm font-bold text-slate-800">Sulawesi Tengah</p><span className="mt-0.5 block text-[10px] text-slate-500 lg:hidden">Gunakan dua jari untuk menggeser</span></div>
-                        <div className="absolute bottom-4 left-4 z-[20] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl"><p className="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-500">Legenda gelombang</p><div className="space-y-1.5 text-[10px] text-slate-600">{WAVE_LEGEND.map((item) => <p key={item.label}><span className="mr-2 inline-block size-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</p>)}</div></div>
+                        <div className="absolute bottom-4 left-4 z-[20] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl"><p className="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-500">Legenda gelombang</p><div className="space-y-1.5 text-[10px] text-slate-600">{WAVE_LEGEND.map((item) => <p key={item.label}><span className="mr-2 inline-block size-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</p>)}<p className="border-t border-slate-100 pt-1.5 font-bold text-amber-800"><span className="mr-2 inline-block size-2.5 rounded-sm bg-amber-400 ring-1 ring-amber-700" />Lokasi dipilih</p></div></div>
                         {detailOpen && selectedLocation && selected && <div className="marine-detail-card absolute bottom-4 right-4 z-[20] w-[calc(100%-2rem)] max-w-[430px] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl backdrop-blur-md sm:p-5" aria-live="polite">
                             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                                 <div className="min-w-0"><div className="flex items-center gap-2"><span className={`rounded-lg px-2 py-1 text-[10px] font-black text-white ${selectedLocation.type === 'pelabuhan' ? 'bg-indigo-600' : 'bg-cyan-600'}`}>{selectedLocation.type === 'pelabuhan' ? 'PORT' : 'AREA'}</span><h3 className="truncate text-sm font-black text-slate-900">{selectedLocation.name}</h3></div><p className="mt-2 text-[11px] text-slate-500"><Calendar className="mr-1 inline size-3" />{formatMarineDate(selected.time)} · <span className="font-bold text-emerald-600">BMKG RESMI</span></p></div>

@@ -18,6 +18,7 @@ import ProfilSection from './components/sections/ProfilSection';
 import StrukturOrganisasiSection from './components/sections/StrukturOrganisasiSection';
 import AdminPortalModal from './components/sections/AdminPortalModal';
 import BeritaDetail from './components/sections/BeritaDetail';
+import PublicationNoticePopup from './components/sections/PublicationNoticePopup';
 import AdminPage from './components/admin/AdminPage';
 import Container from './components/layout/Container';
 import { ArticleDetailSkeleton, PublicPageSkeleton } from './components/layout/LoadingSkeleton';
@@ -131,6 +132,7 @@ export default function App() {
                     <MainContent />
                 </div>
                 <Footer />
+                <PublicationNoticePopup />
                 <AdminPortalModal />
             </div>
         </AppProvider>
