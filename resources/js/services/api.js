@@ -295,8 +295,12 @@ export async function fetchAdminBerita(token, params = {}) {
 }
 
 export async function saveAdminBerita(token, payload, id = null) {
+    const isFormData = payload instanceof FormData;
+    if (id && isFormData && !payload.has('_method')) {
+        payload.append('_method', 'PUT');
+    }
     const res = await fetch(`${API_BASE}/admin/berita${id ? `/${id}` : ''}`, {
-        method: id ? 'PUT' : 'POST',
+        method: id && !isFormData ? 'PUT' : 'POST',
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
         body: payload,
     });
