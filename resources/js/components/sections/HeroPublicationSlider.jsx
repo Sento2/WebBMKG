@@ -168,20 +168,20 @@ export default function HeroPublicationSlider() {
                         aria-roledescription="slide"
                         aria-label={`${index + 1} dari ${publications.length}: ${publication.judul}`}
                     >
-                        <Container className="publication-hero-copy absolute inset-x-0 top-0 flex h-full flex-col justify-center pb-44 pt-20 sm:pb-36">
-                            <div className="publication-hero-enter mb-4 flex flex-wrap items-center gap-3 text-[11px] font-semibold sm:text-xs">
+                        <Container className="publication-hero-copy absolute inset-x-0 top-0 flex h-full flex-col justify-center pb-40 pt-16 sm:pb-32 sm:pt-20">
+                            <div className="publication-hero-enter mb-3 flex shrink-0 flex-wrap items-center gap-3 text-[11px] font-semibold sm:mb-4 sm:text-xs">
                                 <span className="rounded-full border border-cyan-200/25 bg-cyan-300/10 px-3 py-1.5 uppercase tracking-wider text-cyan-200">
                                     {publication.kategori || 'Publikasi'}
                                     {getPeraturanSubCategoryLabel(publication) ? ` · ${getPeraturanSubCategoryLabel(publication)}` : ''}
                                 </span>
                                 <span className="flex items-center gap-1.5 text-slate-200"><CalendarDays className="size-3.5" aria-hidden="true" />{publicationDate(publication.published_at)}</span>
                             </div>
-                            <h1 className="publication-hero-enter publication-hero-title max-w-3xl text-2xl font-black leading-tight tracking-tight sm:text-4xl">{publication.judul}</h1>
-                            <p className="publication-hero-enter publication-hero-summary mt-4 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">{(publication.ringkasan || publication.isi || publication.konten || '').replace(/<[^>]+>/g, '')}</p>
+                            <h1 className="publication-hero-enter publication-hero-title max-w-3xl shrink-0 text-2xl font-black leading-tight tracking-tight sm:text-4xl">{publication.judul}</h1>
+                            <p className="publication-hero-enter publication-hero-summary mt-3 max-w-2xl shrink-0 text-sm leading-relaxed text-slate-200 sm:mt-4 sm:text-base">{(publication.ringkasan || publication.isi || publication.konten || '').replace(/<[^>]+>/g, '')}</p>
                             <a
                                 href={`/publikasi/berita-kegiatan/${publication.slug}`}
                                 onClick={(event) => openPublication(event, publication)}
-                                className="publication-hero-enter mt-6 inline-flex min-h-11 w-fit items-center gap-3 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/25 transition-colors hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300"
+                                className="publication-hero-enter mt-5 inline-flex min-h-11 w-fit shrink-0 items-center gap-3 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/25 transition-colors hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-300 sm:mt-6"
                             >
                                 Baca publikasi <ArrowRight className="size-4" aria-hidden="true" />
                             </a>
