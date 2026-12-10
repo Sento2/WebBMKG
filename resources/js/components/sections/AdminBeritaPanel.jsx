@@ -1,11 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { FileText, ImagePlus, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import { ExternalLink, FileText, FileUp, ImagePlus, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import RichTextEditor from '../admin/RichTextEditor';
 import { deleteAdminBerita, fetchAdminBerita, saveAdminBerita } from '../../services/api';
 import { getPeraturanSubCategoryLabel, PERATURAN_SUB_CATEGORIES, PUBLICATION_CATEGORIES } from '../../config/publikasi';
 import { AdminListSkeleton } from '../layout/LoadingSkeleton';
 
-const emptyForm = { judul: '', kategori: 'berita', sub_kategori: '', ringkasan: '', isi: '', status: 'draft', gambar_sampul_url: '' };
+const currentYear = String(new Date().getFullYear());
+const emptyForm = {
+    judul: '',
+    kategori: 'berita',
+    sub_kategori: '',
+    tahun_dokumen: currentYear,
+    ringkasan: '',
+    isi: '',
+    status: 'draft',
+    gambar_sampul_url: '',
+    dokumen_url: '',
+    dokumen_nama: '',
+};
 const statusLabels = { draft: 'Draft', published: 'Terbit' };
 
 export default function AdminBeritaPanel({ token }) {
@@ -13,7 +25,9 @@ export default function AdminBeritaPanel({ token }) {
     const [meta, setMeta] = useState({ current_page: 1, last_page: 1 });
     const [form, setForm] = useState(emptyForm);
     const [file, setFile] = useState(null);
+    const [pdfFile, setPdfFile] = useState(null);
     const [removeCover, setRemoveCover] = useState(false);
+    const [removeDocument, setRemoveDocument] = useState(false);
     const [editing, setEditing] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -70,7 +84,9 @@ export default function AdminBeritaPanel({ token }) {
         setEditing(null);
         setForm(emptyForm);
         setFile(null);
+        setPdfFile(null);
         setRemoveCover(false);
+        setRemoveDocument(false);
     };
 
     const edit = (item) => {
@@ -79,13 +95,18 @@ export default function AdminBeritaPanel({ token }) {
             judul: item.judul || '',
             kategori: item.kategori || 'berita',
             sub_kategori: item.kategori === 'peraturan' ? (item.sub_kategori || '') : '',
+            tahun_dokumen: item.tahun_dokumen || currentYear,
             ringkasan: item.ringkasan || '',
             isi: item.isi || item.konten || '',
             status: item.status?.value || item.status || 'draft',
-            gambar_sampul_url: item.gambar_sampul_url || item.thumbnail_url || '',
+            gambar_sampul_url: item.gambar_sampul_url || '',
+            dokumen_url: item.dokumen_url || '',
+            dokumen_nama: item.dokumen_nama || '',
         });
         setFile(null);
+        setPdfFile(null);
         setRemoveCover(false);
+        setRemoveDocument(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -94,18 +115,41 @@ export default function AdminBeritaPanel({ token }) {
             ...current,
             kategori: nextCategory,
             sub_kategori: nextCategory === 'peraturan' ? current.sub_kategori : '',
+            tahun_dokumen: nextCategory === 'peraturan' ? (current.tahun_dokumen || currentYear) : current.tahun_dokumen,
         }));
     };
 
     const chooseCover = (event) => { setFile(event.target.files?.[0] || null); setRemoveCover(false); };
     const clearCover = () => { setFile(null); setForm((current) => ({ ...current, gambar_sampul_url: '' })); setRemoveCover(Boolean(editing)); };
+    const choosePdf = (event) => {
+        const picked = event.target.files?.[0] || null;
+        if (picked && picked.size > 20 * 1024 * 1024) {
+            setNotice({ type: 'error', text: 'Ukuran file PDF maksimal 20 MB.' });
+            return;
+        }
+        setPdfFile(picked);
+        setRemoveDocument(false);
+    };
+    const clearPdf = () => {
+        setPdfFile(null);
+        setForm((current) => ({ ...current, dokumen_url: '', dokumen_nama: '' }));
+        setRemoveDocument(Boolean(editing));
+    };
+
+    const isPeraturan = form.kategori === 'peraturan';
+    const hasAttachedPdf = Boolean(pdfFile || (form.dokumen_url && !removeDocument));
 
     const save = async (status) => {
-        if (form.kategori === 'peraturan' && !form.sub_kategori) {
+        if (isPeraturan && !form.sub_kategori) {
             setNotice({ type: 'error', text: 'Sub kategori peraturan wajib dipilih.' });
             return;
         }
-        if (!form.isi.replace(/<[^>]+>/g, '').trim()) {
+        const plainBody = form.isi.replace(/<[^>]+>/g, '').trim();
+        if (isPeraturan && !hasAttachedPdf && !plainBody) {
+            setNotice({ type: 'error', text: 'Unggah file PDF peraturan atau isi keterangan artikel terlebih dahulu.' });
+            return;
+        }
+        if (!isPeraturan && !plainBody) {
             setNotice({ type: 'error', text: 'Isi artikel wajib diisi.' });
             return;
         }
@@ -115,16 +159,26 @@ export default function AdminBeritaPanel({ token }) {
         const data = new FormData();
         data.append('judul', form.judul);
         data.append('kategori', form.kategori);
-        data.append('sub_kategori', form.kategori === 'peraturan' ? form.sub_kategori : '');
+        data.append('sub_kategori', isPeraturan ? form.sub_kategori : '');
+        if (isPeraturan) {
+            data.append('tahun_dokumen', form.tahun_dokumen || currentYear);
+        }
         data.append('ringkasan', form.ringkasan);
         data.append('isi', form.isi);
         data.append('status', status);
         data.append('penulis', 'Admin BMKG');
         if (file) data.append('gambar_sampul', file);
         if (removeCover) data.append('hapus_gambar_sampul', '1');
+        if (isPeraturan && pdfFile) data.append('file_pdf', pdfFile);
+        if (isPeraturan && removeDocument) data.append('hapus_dokumen', '1');
         try {
             await saveAdminBerita(token, data, editing);
-            setNotice({ type: 'success', text: editing ? 'Publikasi berhasil diperbarui.' : 'Publikasi berhasil disimpan.' });
+            setNotice({
+                type: 'success',
+                text: editing
+                    ? 'Publikasi berhasil diperbarui.'
+                    : (isPeraturan && pdfFile ? 'Peraturan berhasil diunggah ke Google Drive BMKG dan disimpan.' : 'Publikasi berhasil disimpan.'),
+            });
             resetForm();
             await load();
         } catch (exception) {
@@ -165,16 +219,18 @@ export default function AdminBeritaPanel({ token }) {
                     </div>
                 </div>
 
-                <label className="text-xs font-bold text-slate-500">Judul artikel</label>
+                <label className="text-xs font-bold text-slate-500">
+                    {isPeraturan ? 'Judul peraturan / dokumen' : 'Judul artikel'}
+                </label>
                 <input
                     required
                     value={form.judul}
                     onChange={(event) => setForm({ ...form, judul: event.target.value })}
-                    placeholder="Tulis judul publikasi"
+                    placeholder={isPeraturan ? 'Contoh: Peraturan Kepala BMKG Nomor 5 Tahun 2026 tentang ...' : 'Tulis judul publikasi'}
                     className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-50"
                 />
 
-                <div className={`mt-4 grid gap-3 ${form.kategori === 'peraturan' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
+                <div className={`mt-4 grid gap-3 ${isPeraturan ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
                     <div>
                         <label className="text-xs font-bold text-slate-500">Kategori</label>
                         <select
@@ -188,7 +244,7 @@ export default function AdminBeritaPanel({ token }) {
                         </select>
                     </div>
 
-                    {form.kategori === 'peraturan' && (
+                    {isPeraturan && (
                         <div>
                             <label className="text-xs font-bold text-slate-500">Sub Kategori Peraturan</label>
                             <select
@@ -205,21 +261,88 @@ export default function AdminBeritaPanel({ token }) {
                         </div>
                     )}
 
-                    <div>
-                        <label className="text-xs font-bold text-slate-500">Ringkasan</label>
-                        <input
-                            value={form.ringkasan}
-                            onChange={(event) => setForm({ ...form, ringkasan: event.target.value })}
-                            placeholder="Otomatis dari isi jika kosong"
-                            className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none"
-                        />
-                    </div>
+                    {isPeraturan ? (
+                        <div>
+                            <label className="text-xs font-bold text-slate-500">Tahun Dokumen</label>
+                            <input
+                                value={form.tahun_dokumen}
+                                onChange={(event) => setForm({ ...form, tahun_dokumen: event.target.value })}
+                                placeholder={currentYear}
+                                maxLength={20}
+                                className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none focus:border-blue-500 focus:bg-white"
+                            />
+                        </div>
+                    ) : (
+                        <div>
+                            <label className="text-xs font-bold text-slate-500">Ringkasan</label>
+                            <input
+                                value={form.ringkasan}
+                                onChange={(event) => setForm({ ...form, ringkasan: event.target.value })}
+                                placeholder="Otomatis dari isi jika kosong"
+                                className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none"
+                            />
+                        </div>
+                    )}
                 </div>
+
+                {isPeraturan && (
+                    <div className="mt-4 rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 p-4">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                                Dokumen PDF Peraturan (Otomatis tersimpan ke Google Drive BMKG)
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-500">Format PDF, maks. 20 MB</span>
+                        </div>
+                        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm text-slate-600 transition hover:border-blue-400 hover:text-blue-700">
+                            <FileUp className="size-5 shrink-0 text-blue-600" />
+                            <span className="flex-1 truncate font-semibold">
+                                {pdfFile
+                                    ? `${pdfFile.name} (${(pdfFile.size / (1024 * 1024)).toFixed(2)} MB)`
+                                    : (form.dokumen_url && !removeDocument
+                                        ? `PDF tersimpan: ${form.dokumen_nama || 'Dokumen Peraturan.pdf'} — klik untuk ganti`
+                                        : 'Pilih file PDF peraturan untuk diunggah ke Google Drive BMKG')}
+                            </span>
+                            <input type="file" accept="application/pdf,.pdf" onChange={choosePdf} className="hidden" />
+                        </label>
+                        {(pdfFile || (form.dokumen_url && !removeDocument)) && (
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                {form.dokumen_url && !pdfFile ? (
+                                    <a
+                                        href={form.dokumen_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1.5 font-bold text-blue-700 hover:underline"
+                                    >
+                                        <ExternalLink className="size-3.5" />
+                                        Lihat file di Google Drive
+                                    </a>
+                                ) : (
+                                    <span className="font-semibold text-emerald-700">
+                                        Siap diunggah ke Google Drive saat klik Simpan / Terbitkan.
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={clearPdf}
+                                    className="rounded-lg bg-white px-2.5 py-1.5 font-bold text-red-600 ring-1 ring-red-100 transition hover:bg-red-50"
+                                >
+                                    Hapus PDF
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 <div className="mt-4 rounded-xl border border-dashed border-slate-300 p-3">
                     <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-500 transition hover:text-blue-600">
                         <ImagePlus className="size-5 text-blue-500" />
-                        <span className="flex-1 truncate">{file ? file.name : 'Pilih gambar sampul (JPG, PNG, WEBP, maksimal 2 MB)'}</span>
+                        <span className="flex-1 truncate">
+                            {file
+                                ? file.name
+                                : (isPeraturan
+                                    ? 'Cover sampul (Opsional — jika kosong, otomatis pakai pratinjau halaman 1 PDF)'
+                                    : 'Pilih gambar sampul (JPG, PNG, WEBP, maksimal 2 MB)')}
+                        </span>
                         <input type="file" accept="image/jpeg,image/png,image/webp" onChange={chooseCover} className="hidden" />
                     </label>
                     {form.gambar_sampul_url && (
@@ -237,7 +360,9 @@ export default function AdminBeritaPanel({ token }) {
                     {file && !form.gambar_sampul_url && <p className="mt-2 text-xs text-emerald-600">Pratinjau gambar siap setelah dipilih.</p>}
                 </div>
 
-                <label className="mt-4 block text-xs font-bold text-slate-500">Isi artikel</label>
+                <label className="mt-4 block text-xs font-bold text-slate-500">
+                    {isPeraturan ? 'Keterangan tambahan (opsional jika PDF sudah diunggah)' : 'Isi artikel'}
+                </label>
                 <div className="mt-2"><RichTextEditor value={form.isi} onChange={(isi) => setForm({ ...form, isi })} token={token} /></div>
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -355,6 +480,11 @@ export default function AdminBeritaPanel({ token }) {
                                             {subLabel && (
                                                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-semibold text-indigo-700">
                                                     {subLabel}
+                                                </span>
+                                            )}
+                                            {item.dokumen_url && (
+                                                <span className="rounded-full bg-rose-50 px-2 py-0.5 font-bold text-rose-700">
+                                                    PDF {item.tahun_dokumen ? `• ${item.tahun_dokumen}` : ''}
                                                 </span>
                                             )}
                                             <span className={`rounded-full px-2 py-1 font-bold ${String(item.status?.value || item.status) === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>

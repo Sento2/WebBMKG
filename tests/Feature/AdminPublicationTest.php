@@ -2,6 +2,7 @@
 
 use App\Models\Berita;
 use App\Models\User;
+use App\Services\GoogleDriveService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -155,6 +156,74 @@ it('supports peraturan category with required sub-categories and filtering', fun
         ->assertJsonPath('data.kategori', 'berita')
         ->assertJsonPath('data.sub_kategori', null)
         ->assertJsonPath('data.sub_kategori_label', null);
+});
+
+it('uploads peraturan PDF to Google Drive without requiring article body and cleans up on delete', function () {
+    $token = publicationAdminToken();
+
+    $driveMock = Mockery::mock(GoogleDriveService::class);
+    $driveMock->shouldReceive('uploadPdf')
+        ->once()
+        ->andReturn([
+            'id' => '1AbCdEfGhIjKlMnOpQrStUvWxYz',
+            'name' => 'perka-bmkg-2026.pdf',
+            'url' => 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view',
+        ]);
+    $driveMock->shouldReceive('deleteFile')
+        ->once()
+        ->with('1AbCdEfGhIjKlMnOpQrStUvWxYz');
+    $this->app->instance(GoogleDriveService::class, $driveMock);
+
+    $pdf = UploadedFile::fake()->create('perka-bmkg-2026.pdf', 500, 'application/pdf');
+
+    $created = $this->withToken($token)->post('/api/admin/berita', [
+        'judul' => 'Peraturan Kepala BMKG Tahun 2026',
+        'kategori' => 'peraturan',
+        'sub_kategori' => 'penerbangan',
+        'tahun_dokumen' => '2026',
+        'status' => 'published',
+        'file_pdf' => $pdf,
+    ]);
+
+    $created->assertCreated()
+        ->assertJsonPath('data.dokumen_drive_id', '1AbCdEfGhIjKlMnOpQrStUvWxYz')
+        ->assertJsonPath('data.dokumen_preview_url', 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview')
+        ->assertJsonPath('data.dokumen_download_url', 'https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUvWxYz')
+        ->assertJsonPath('data.dokumen_thumbnail_url', 'https://drive.google.com/thumbnail?id=1AbCdEfGhIjKlMnOpQrStUvWxYz&sz=w800')
+        ->assertJsonPath('data.tahun_dokumen', '2026');
+
+    $this->getJson('/api/berita?kategori=peraturan&sub_kategori=penerbangan')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.dokumen_preview_url', 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview');
+
+    $id = $created->json('data.id');
+    $this->withToken($token)->deleteJson("/api/admin/berita/{$id}")->assertOk();
+});
+
+it('rejects non-PDF files and returns a clear error when Google Drive upload fails', function () {
+    $token = publicationAdminToken();
+
+    $this->withToken($token)->post('/api/admin/berita', [
+        'judul' => 'Bukan PDF',
+        'kategori' => 'peraturan',
+        'sub_kategori' => 'publik',
+        'status' => 'draft',
+        'file_pdf' => UploadedFile::fake()->create('dokumen.docx', 100, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+    ])->assertStatus(422)->assertJsonValidationErrors('file_pdf');
+
+    config()->set('services.google_drive.peraturan_folder_id', '');
+
+    $this->withToken($token)->post('/api/admin/berita', [
+        'judul' => 'Peraturan Gagal Drive',
+        'kategori' => 'peraturan',
+        'sub_kategori' => 'maritim',
+        'status' => 'draft',
+        'file_pdf' => UploadedFile::fake()->create('aturan.pdf', 100, 'application/pdf'),
+    ])->assertStatus(500)->assertJsonPath(
+        'message',
+        'GOOGLE_DRIVE_PERATURAN_FOLDER_ID belum diatur di .env. Atur ID folder Shared Drive BMKG terlebih dahulu.'
+    );
 });
 
 test('example', function () {

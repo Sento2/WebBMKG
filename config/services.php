@@ -73,6 +73,11 @@ return [
         ],
     ],
 
+    'google_drive' => [
+        'credentials' => env('GOOGLE_DRIVE_CREDENTIALS', env('GOOGLE_SHEETS_CREDENTIALS')),
+        'peraturan_folder_id' => env('GOOGLE_DRIVE_PERATURAN_FOLDER_ID'),
+    ],
+
     'google_sheets' => [
         'credentials' => env('GOOGLE_SHEETS_CREDENTIALS'),
         'spreadsheet_id' => env('GOOGLE_PTSP_SHEET_ID'),

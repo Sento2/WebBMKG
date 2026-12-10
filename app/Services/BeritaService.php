@@ -15,6 +15,10 @@ use Illuminate\Support\Str;
 
 class BeritaService
 {
+    public function __construct(
+        private GoogleDriveService $googleDriveService,
+    ) {}
+
     public function getAll(): LengthAwarePaginator
     {
         return Berita::latest()->paginate(25);
@@ -43,23 +47,30 @@ class BeritaService
     }
 
     /**
-     * @param  array{judul: string, kategori: string, sub_kategori?: string|null, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null}  $data
+     * @param  array{judul: string, kategori: string, sub_kategori?: string|null, tahun_dokumen?: string|null, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null, file_pdf?: UploadedFile|null, dokumen_url?: string|null}  $data
      */
     public function create(array $data): Berita
     {
         $isi = $this->sanitizeContent((string) ($data['isi'] ?? $data['konten'] ?? ''));
         $cover = $this->storeCover($data['gambar_sampul'] ?? $data['thumbnail'] ?? null);
         $status = $this->normalizeStatus((string) $data['status']);
-        $subKategori = $data['kategori'] === 'peraturan' ? ($data['sub_kategori'] ?? null) : null;
+        $isPeraturan = $data['kategori'] === 'peraturan';
+        $subKategori = $isPeraturan ? ($data['sub_kategori'] ?? null) : null;
+        $document = $isPeraturan ? $this->resolveDocument($data) : ['url' => null, 'drive_id' => null, 'name' => null];
+        $tahunDokumen = $isPeraturan ? (trim((string) ($data['tahun_dokumen'] ?? '')) ?: now()->format('Y')) : null;
 
         return Berita::create([
             'judul' => $data['judul'],
             'ringkasan' => $this->summary($data['ringkasan'] ?? '', $isi),
             'kategori' => $data['kategori'],
             'sub_kategori' => $subKategori,
+            'tahun_dokumen' => $tahunDokumen,
             'slug' => $this->uniqueSlug($data['judul']),
             'thumbnail' => $cover,
             'gambar_sampul' => $cover,
+            'dokumen_url' => $document['url'],
+            'dokumen_drive_id' => $document['drive_id'],
+            'dokumen_nama' => $document['name'],
             'konten' => $isi,
             'isi' => $isi,
             'status' => $status,
@@ -69,7 +80,7 @@ class BeritaService
     }
 
     /**
-     * @param  array{judul: string, kategori: string, sub_kategori?: string|null, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null}  $data
+     * @param  array{judul: string, kategori: string, sub_kategori?: string|null, tahun_dokumen?: string|null, ringkasan?: string|null, isi?: string|null, konten?: string|null, status: string, penulis?: string|null, gambar_sampul?: UploadedFile|null, thumbnail?: UploadedFile|null, file_pdf?: UploadedFile|null, dokumen_url?: string|null, hapus_gambar_sampul?: bool|null, hapus_dokumen?: bool|null}  $data
      */
     public function update(int $id, array $data): ?Berita
     {
@@ -84,13 +95,18 @@ class BeritaService
         $newCover = $this->storeCover($data['gambar_sampul'] ?? $data['thumbnail'] ?? null);
         $oldCover = $berita->gambar_sampul ?: $berita->thumbnail;
         $removeCover = (bool) ($data['hapus_gambar_sampul'] ?? false);
-        $subKategori = $data['kategori'] === 'peraturan' ? ($data['sub_kategori'] ?? null) : null;
+        $removeDocument = (bool) ($data['hapus_dokumen'] ?? false);
+        $isPeraturan = $data['kategori'] === 'peraturan';
+        $subKategori = $isPeraturan ? ($data['sub_kategori'] ?? null) : null;
+        $oldDriveId = $berita->dokumen_drive_id;
+        $shouldDeleteOldDrive = false;
 
         $berita->fill([
             'judul' => $data['judul'],
             'ringkasan' => $this->summary($data['ringkasan'] ?? '', $isi),
             'kategori' => $data['kategori'],
             'sub_kategori' => $subKategori,
+            'tahun_dokumen' => $isPeraturan ? (trim((string) ($data['tahun_dokumen'] ?? '')) ?: ($berita->tahun_dokumen ?: now()->format('Y'))) : null,
             'slug' => $this->uniqueSlug($data['judul'], $berita->id),
             'konten' => $isi,
             'isi' => $isi,
@@ -107,10 +123,34 @@ class BeritaService
             $berita->gambar_sampul = null;
         }
 
+        if (! $isPeraturan || $removeDocument) {
+            $berita->dokumen_url = null;
+            $berita->dokumen_drive_id = null;
+            $berita->dokumen_nama = null;
+            $shouldDeleteOldDrive = $oldDriveId !== null;
+        } elseif (($data['file_pdf'] ?? null) instanceof UploadedFile) {
+            $uploaded = $this->googleDriveService->uploadPdf($data['file_pdf'], $data['judul']);
+            $berita->dokumen_url = $uploaded['url'];
+            $berita->dokumen_drive_id = $uploaded['id'];
+            $berita->dokumen_nama = $uploaded['name'];
+            $shouldDeleteOldDrive = $oldDriveId !== null && $oldDriveId !== $uploaded['id'];
+        } elseif (array_key_exists('dokumen_url', $data) && trim((string) $data['dokumen_url']) !== '') {
+            $manualUrl = trim((string) $data['dokumen_url']);
+            $newDriveId = GoogleDriveService::extractFileId($manualUrl);
+            $berita->dokumen_url = $manualUrl;
+            $berita->dokumen_drive_id = $newDriveId;
+            $berita->dokumen_nama = $berita->dokumen_nama ?: Str::slug($data['judul']).'.pdf';
+            $shouldDeleteOldDrive = $oldDriveId !== null && $oldDriveId !== $newDriveId;
+        }
+
         $berita->save();
 
         if (($newCover || $removeCover) && $oldCover && $oldCover !== $newCover) {
             Storage::disk($this->disk())->delete($oldCover);
+        }
+
+        if ($shouldDeleteOldDrive && $oldDriveId) {
+            $this->googleDriveService->deleteFile($oldDriveId);
         }
 
         return $berita->refresh();
@@ -126,9 +166,43 @@ class BeritaService
 
         $paths = array_unique(array_filter([$berita->gambar_sampul, $berita->thumbnail]));
         Storage::disk($this->disk())->delete($paths);
+
+        if ($berita->dokumen_drive_id) {
+            $this->googleDriveService->deleteFile($berita->dokumen_drive_id);
+        }
+
         $berita->delete();
 
         return $berita;
+    }
+
+    /**
+     * @param  array{judul: string, file_pdf?: UploadedFile|null, dokumen_url?: string|null}  $data
+     * @return array{url: string|null, drive_id: string|null, name: string|null}
+     */
+    private function resolveDocument(array $data): array
+    {
+        if (($data['file_pdf'] ?? null) instanceof UploadedFile) {
+            $uploaded = $this->googleDriveService->uploadPdf($data['file_pdf'], $data['judul']);
+
+            return [
+                'url' => $uploaded['url'],
+                'drive_id' => $uploaded['id'],
+                'name' => $uploaded['name'],
+            ];
+        }
+
+        $manualUrl = trim((string) ($data['dokumen_url'] ?? ''));
+
+        if ($manualUrl !== '') {
+            return [
+                'url' => $manualUrl,
+                'drive_id' => GoogleDriveService::extractFileId($manualUrl),
+                'name' => (Str::slug($data['judul']) ?: 'peraturan-bmkg').'.pdf',
+            ];
+        }
+
+        return ['url' => null, 'drive_id' => null, 'name' => null];
     }
 
     private function disk(): string

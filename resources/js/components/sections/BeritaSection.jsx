@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Calendar, ChevronDown, Search } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronDown, Download, FileText, Search, X } from 'lucide-react';
 import { fetchBerita, FALLBACK_BERITA } from '../../services/api';
 import { useApp } from '../../context/AppContext';
 import { getPeraturanSubCategoryLabel, PERATURAN_SUB_CATEGORIES, PUBLICATION_CATEGORIES } from '../../config/publikasi';
@@ -9,6 +9,48 @@ import { ArticleCardsSkeleton } from '../layout/LoadingSkeleton';
 const categories = [{ value: 'semua', label: 'Semua' }, ...PUBLICATION_CATEGORIES];
 const subCategories = [{ value: 'semua', label: 'Semua Peraturan' }, ...PERATURAN_SUB_CATEGORIES];
 
+function PeraturanCover({ item, subLabel }) {
+    const [imgFailed, setImgFailed] = useState(false);
+    const src = item.gambar_sampul_url || item.dokumen_thumbnail_url || item.thumbnail_url;
+    const year = item.tahun_dokumen || (item.published_at ? new Date(item.published_at).getFullYear() : '');
+
+    return (
+        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-slate-100 bg-slate-50 shadow-xs">
+            {src && !imgFailed ? (
+                <img
+                    src={src}
+                    alt={item.judul}
+                    onError={() => setImgFailed(true)}
+                    className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+                />
+            ) : (
+                <div className="flex h-full w-full flex-col items-center justify-between bg-gradient-to-br from-blue-50 via-white to-sky-100 p-5 text-center">
+                    <div className="flex w-full items-center justify-between text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                        <span>BMKG Palu</span>
+                        <span className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-800">PDF</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-3">
+                        <div className="flex size-14 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-md shadow-blue-600/20">
+                            <FileText className="size-7" />
+                        </div>
+                        <p className="line-clamp-4 text-xs font-extrabold uppercase leading-snug text-slate-800">
+                            {item.judul}
+                        </p>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                        {subLabel || 'Dokumen Peraturan'}
+                    </span>
+                </div>
+            )}
+            {year && (
+                <span className="absolute right-2.5 top-2.5 rounded-md bg-white/95 px-2.5 py-1 text-xs font-extrabold text-slate-800 shadow-sm ring-1 ring-slate-200/70">
+                    {year}
+                </span>
+            )}
+        </div>
+    );
+}
+
 export default function BeritaSection() {
     const { openBerita } = useApp();
     const [items, setItems] = useState([]);
@@ -17,6 +59,23 @@ export default function BeritaSection() {
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(true);
     const [usingFallback, setUsingFallback] = useState(false);
+    const [activePdf, setActivePdf] = useState(null);
+
+    useEffect(() => {
+        if (!activePdf) return undefined;
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                setActivePdf(null);
+            }
+        };
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [activePdf]);
 
     useEffect(() => {
         let active = true;
@@ -66,7 +125,14 @@ export default function BeritaSection() {
 
     const date = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value)) : 'Terbaru';
     const list = items;
-    const openArticle = (item) => openBerita(item);
+    const isPeraturanView = category === 'peraturan';
+    const openArticle = (item) => {
+        if (item.kategori === 'peraturan' && item.dokumen_preview_url) {
+            setActivePdf(item);
+            return;
+        }
+        openBerita(item);
+    };
 
     return (
         <section className="berita-section min-h-screen bg-slate-50 pb-12 pt-8 sm:pt-12">
@@ -147,7 +213,32 @@ export default function BeritaSection() {
                         Belum ada publikasi pada kategori ini.
                     </div>
                 )}
-                {!loading && list.length > 0 && (
+                {!loading && list.length > 0 && isPeraturanView && (
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                        {list.map((item) => {
+                            const subLabel = getPeraturanSubCategoryLabel(item);
+
+                            return (
+                                <article
+                                    key={item.id}
+                                    onClick={() => openArticle(item)}
+                                    className="group flex cursor-pointer flex-col items-center rounded-2xl border border-slate-200/90 bg-white p-5 text-center shadow-xs transition-[transform,box-shadow,border-color] duration-150 ease-out hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
+                                >
+                                    <PeraturanCover item={item} subLabel={subLabel} />
+                                    <h2 className="mt-4 line-clamp-2 text-sm font-black uppercase leading-snug text-slate-900 group-hover:text-blue-700">
+                                        {item.judul}
+                                    </h2>
+                                    <div className="mt-auto pt-3">
+                                        <span className="inline-block rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                            {subLabel || 'Peraturan'}
+                                        </span>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                )}
+                {!loading && list.length > 0 && !isPeraturanView && (
                     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {list.map((item) => {
                             const subLabel = getPeraturanSubCategoryLabel(item);
@@ -159,11 +250,17 @@ export default function BeritaSection() {
                                     className="group cursor-pointer overflow-hidden rounded-2xl border bg-white shadow-sm transition-[transform,box-shadow,border-color] duration-150 ease-out will-change-transform hover:scale-[1.01] hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg"
                                 >
                                     <div className="h-52 overflow-hidden bg-slate-100">
-                                        <img
-                                            src={item.thumbnail_url}
-                                            alt={item.judul}
-                                            className="h-full w-full object-cover transition-transform duration-150 ease-out group-hover:scale-105"
-                                        />
+                                        {item.thumbnail_url ? (
+                                            <img
+                                                src={item.thumbnail_url}
+                                                alt={item.judul}
+                                                className="h-full w-full object-cover transition-transform duration-150 ease-out group-hover:scale-105"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center bg-blue-50 text-blue-600">
+                                                <FileText className="size-10" />
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="p-5">
                                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -187,7 +284,8 @@ export default function BeritaSection() {
                                             {(item.ringkasan || item.konten || item.isi || '').replace(/<[^>]+>/g, '')}
                                         </p>
                                         <span className="mt-5 flex items-center gap-2 text-xs font-bold uppercase text-blue-700">
-                                            Baca selengkapnya <ArrowRight className="size-4" />
+                                            {item.kategori === 'peraturan' && item.dokumen_preview_url ? 'Lihat Dokumen PDF' : 'Baca selengkapnya'}
+                                            <ArrowRight className="size-4" />
                                         </span>
                                     </div>
                                 </article>
@@ -201,6 +299,74 @@ export default function BeritaSection() {
                     </p>
                 )}
             </Container>
+
+            {activePdf && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={activePdf.judul}
+                    onClick={() => setActivePdf(null)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-xs sm:p-6"
+                >
+                    <div
+                        onClick={(event) => event.stopPropagation()}
+                        className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                    >
+                        <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+                            <div className="flex min-w-0 items-center gap-3">
+                                <div className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded border border-slate-200 bg-blue-50 text-blue-600">
+                                    {(activePdf.gambar_sampul_url || activePdf.dokumen_thumbnail_url) ? (
+                                        <img
+                                            src={activePdf.gambar_sampul_url || activePdf.dokumen_thumbnail_url}
+                                            alt={activePdf.judul}
+                                            className="h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        <FileText className="size-5" />
+                                    )}
+                                </div>
+                                <div className="min-w-0">
+                                    <h3 className="truncate text-sm font-black uppercase text-slate-900 sm:text-base">
+                                        {activePdf.judul}
+                                    </h3>
+                                    <p className="truncate text-xs font-semibold uppercase text-slate-400">
+                                        {[getPeraturanSubCategoryLabel(activePdf), activePdf.tahun_dokumen].filter(Boolean).join(' • ') || 'Peraturan BMKG'}
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                                {activePdf.dokumen_download_url && (
+                                    <a
+                                        href={activePdf.dokumen_download_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-xs transition hover:bg-blue-700"
+                                    >
+                                        <Download className="size-4" />
+                                        <span className="hidden sm:inline">Unduh PDF</span>
+                                    </a>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => setActivePdf(null)}
+                                    aria-label="Tutup pratinjau dokumen"
+                                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                                >
+                                    <X className="size-5" />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="relative flex-1 bg-slate-800">
+                            <iframe
+                                src={activePdf.dokumen_preview_url}
+                                title={activePdf.judul}
+                                className="h-full w-full border-0"
+                                allow="autoplay"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

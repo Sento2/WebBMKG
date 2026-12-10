@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\GoogleDriveException;
 use App\Http\Requests\StoreBeritaRequest;
 use App\Http\Requests\UpdateBeritaRequest;
 use App\Http\Resources\BeritaResource;
@@ -23,9 +24,17 @@ class AdminBeritaController extends Controller
 
     public function store(StoreBeritaRequest $request): JsonResponse
     {
-        $berita = $this->beritaService->create($request->validated() + [
-            'thumbnail' => $request->file('thumbnail'),
-        ]);
+        try {
+            $berita = $this->beritaService->create($request->validated() + [
+                'thumbnail' => $request->file('thumbnail'),
+                'file_pdf' => $request->file('file_pdf'),
+            ]);
+        } catch (GoogleDriveException $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], $exception->statusCode);
+        }
 
         return (new BeritaResource($berita))
             ->additional(['status' => 'success', 'message' => 'Berita berhasil ditambahkan'])
@@ -35,9 +44,17 @@ class AdminBeritaController extends Controller
 
     public function update(UpdateBeritaRequest $request, int $id): JsonResponse
     {
-        $berita = $this->beritaService->update($id, $request->validated() + [
-            'thumbnail' => $request->file('thumbnail'),
-        ]);
+        try {
+            $berita = $this->beritaService->update($id, $request->validated() + [
+                'thumbnail' => $request->file('thumbnail'),
+                'file_pdf' => $request->file('file_pdf'),
+            ]);
+        } catch (GoogleDriveException $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], $exception->statusCode);
+        }
 
         if (! $berita) {
             return response()->json([
