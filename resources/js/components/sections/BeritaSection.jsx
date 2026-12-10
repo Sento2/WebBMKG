@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowRight, Calendar, ChevronDown, Download, FileText, Search, X } from 'lucide-react';
 import { fetchBerita, FALLBACK_BERITA } from '../../services/api';
 import { useApp } from '../../context/AppContext';
@@ -300,21 +301,21 @@ export default function BeritaSection() {
                 )}
             </Container>
 
-            {activePdf && (
+            {activePdf && createPortal(
                 <div
                     role="dialog"
                     aria-modal="true"
                     aria-label={activePdf.judul}
                     onClick={() => setActivePdf(null)}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-2 backdrop-blur-xs sm:p-6"
+                    className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-6"
                 >
                     <div
                         onClick={(event) => event.stopPropagation()}
-                        className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+                        className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-white/15"
                     >
-                        <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-                            <div className="flex min-w-0 items-center gap-3">
-                                <div className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded border border-slate-200 bg-blue-50 text-blue-600">
+                        <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
+                            <div className="flex min-w-0 items-center gap-3.5">
+                                <div className="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-blue-50 text-blue-600 shadow-2xs">
                                     {(activePdf.gambar_sampul_url || activePdf.dokumen_thumbnail_url) ? (
                                         <img
                                             src={activePdf.gambar_sampul_url || activePdf.dokumen_thumbnail_url}
@@ -326,12 +327,19 @@ export default function BeritaSection() {
                                     )}
                                 </div>
                                 <div className="min-w-0">
-                                    <h3 className="truncate text-sm font-black uppercase text-slate-900 sm:text-base">
+                                    <h3 className="truncate text-sm font-black uppercase tracking-tight text-slate-900 sm:text-base">
                                         {activePdf.judul}
                                     </h3>
-                                    <p className="truncate text-xs font-semibold uppercase text-slate-400">
-                                        {[getPeraturanSubCategoryLabel(activePdf), activePdf.tahun_dokumen].filter(Boolean).join(' • ') || 'Peraturan BMKG'}
-                                    </p>
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase text-slate-500">
+                                        {getPeraturanSubCategoryLabel(activePdf) && (
+                                            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                                                {getPeraturanSubCategoryLabel(activePdf)}
+                                            </span>
+                                        )}
+                                        {activePdf.tahun_dokumen && (
+                                            <span>{activePdf.tahun_dokumen}</span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
@@ -340,7 +348,7 @@ export default function BeritaSection() {
                                         href={activePdf.dokumen_download_url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-xs transition hover:bg-blue-700"
+                                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700"
                                     >
                                         <Download className="size-4" />
                                         <span className="hidden sm:inline">Unduh PDF</span>
@@ -350,13 +358,13 @@ export default function BeritaSection() {
                                     type="button"
                                     onClick={() => setActivePdf(null)}
                                     aria-label="Tutup pratinjau dokumen"
-                                    className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                                    className="flex size-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
                                 >
                                     <X className="size-5" />
                                 </button>
                             </div>
                         </div>
-                        <div className="relative flex-1 bg-slate-800">
+                        <div className="relative flex-1 bg-slate-900">
                             <iframe
                                 src={activePdf.dokumen_preview_url}
                                 title={activePdf.judul}
@@ -365,7 +373,8 @@ export default function BeritaSection() {
                             />
                         </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </section>
     );

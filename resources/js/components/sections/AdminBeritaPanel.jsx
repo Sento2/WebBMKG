@@ -26,6 +26,7 @@ export default function AdminBeritaPanel({ token }) {
     const [form, setForm] = useState(emptyForm);
     const [file, setFile] = useState(null);
     const [pdfFile, setPdfFile] = useState(null);
+    const [pdfError, setPdfError] = useState('');
     const [removeCover, setRemoveCover] = useState(false);
     const [removeDocument, setRemoveDocument] = useState(false);
     const [editing, setEditing] = useState(null);
@@ -85,6 +86,7 @@ export default function AdminBeritaPanel({ token }) {
         setForm(emptyForm);
         setFile(null);
         setPdfFile(null);
+        setPdfError('');
         setRemoveCover(false);
         setRemoveDocument(false);
     };
@@ -123,15 +125,32 @@ export default function AdminBeritaPanel({ token }) {
     const clearCover = () => { setFile(null); setForm((current) => ({ ...current, gambar_sampul_url: '' })); setRemoveCover(Boolean(editing)); };
     const choosePdf = (event) => {
         const picked = event.target.files?.[0] || null;
-        if (picked && picked.size > 20 * 1024 * 1024) {
-            setNotice({ type: 'error', text: 'Ukuran file PDF maksimal 20 MB.' });
+        if (!picked) {
             return;
         }
+        const isPdfType = picked.type === 'application/pdf' || picked.name.toLowerCase().endsWith('.pdf');
+        if (!isPdfType) {
+            const msg = `Format file "${picked.name}" tidak didukung. Hanya file PDF (.pdf) yang diperbolehkan.`;
+            setPdfError(msg);
+            setNotice({ type: 'error', text: msg });
+            event.target.value = '';
+            return;
+        }
+        if (picked.size > 20 * 1024 * 1024) {
+            const sizeMb = (picked.size / (1024 * 1024)).toFixed(2);
+            const msg = `Ukuran file "${picked.name}" terlalu besar (${sizeMb} MB). Maksimal ukuran file PDF adalah 20 MB.`;
+            setPdfError(msg);
+            setNotice({ type: 'error', text: msg });
+            event.target.value = '';
+            return;
+        }
+        setPdfError('');
         setPdfFile(picked);
         setRemoveDocument(false);
     };
     const clearPdf = () => {
         setPdfFile(null);
+        setPdfError('');
         setForm((current) => ({ ...current, dokumen_url: '', dokumen_nama: '' }));
         setRemoveDocument(Boolean(editing));
     };
@@ -145,8 +164,8 @@ export default function AdminBeritaPanel({ token }) {
             return;
         }
         const plainBody = form.isi.replace(/<[^>]+>/g, '').trim();
-        if (isPeraturan && !hasAttachedPdf && !plainBody) {
-            setNotice({ type: 'error', text: 'Unggah file PDF peraturan atau isi keterangan artikel terlebih dahulu.' });
+        if (isPeraturan && !hasAttachedPdf) {
+            setNotice({ type: 'error', text: 'Dokumen PDF peraturan wajib diunggah.' });
             return;
         }
         if (!isPeraturan && !plainBody) {
@@ -304,6 +323,11 @@ export default function AdminBeritaPanel({ token }) {
                             </span>
                             <input type="file" accept="application/pdf,.pdf" onChange={choosePdf} className="hidden" />
                         </label>
+                        {pdfError && (
+                            <p role="alert" className="mt-2.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                                {pdfError}
+                            </p>
+                        )}
                         {(pdfFile || (form.dokumen_url && !removeDocument)) && (
                             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 {form.dokumen_url && !pdfFile ? (
@@ -360,10 +384,12 @@ export default function AdminBeritaPanel({ token }) {
                     {file && !form.gambar_sampul_url && <p className="mt-2 text-xs text-emerald-600">Pratinjau gambar siap setelah dipilih.</p>}
                 </div>
 
-                <label className="mt-4 block text-xs font-bold text-slate-500">
-                    {isPeraturan ? 'Keterangan tambahan (opsional jika PDF sudah diunggah)' : 'Isi artikel'}
-                </label>
-                <div className="mt-2"><RichTextEditor value={form.isi} onChange={(isi) => setForm({ ...form, isi })} token={token} /></div>
+                {!isPeraturan && (
+                    <>
+                        <label className="mt-4 block text-xs font-bold text-slate-500">Isi artikel</label>
+                        <div className="mt-2"><RichTextEditor value={form.isi} onChange={(isi) => setForm({ ...form, isi })} token={token} /></div>
+                    </>
+                )}
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                     <button

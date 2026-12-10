@@ -197,6 +197,10 @@ it('uploads peraturan PDF to Google Drive without requiring article body and cle
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.dokumen_preview_url', 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/preview');
 
+    $this->getJson('/api/berita?exclude_kategori=peraturan')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
     $id = $created->json('data.id');
     $this->withToken($token)->deleteJson("/api/admin/berita/{$id}")->assertOk();
 });

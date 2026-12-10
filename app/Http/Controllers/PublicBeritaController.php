@@ -16,6 +16,7 @@ class PublicBeritaController extends Controller
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now())
             ->when($request->filled('kategori') && $request->kategori !== 'semua', fn ($query) => $query->where('kategori', $request->kategori))
+            ->when($request->filled('exclude_kategori'), fn ($query) => $query->where('kategori', '!=', $request->string('exclude_kategori')->toString()))
             ->when($request->filled('sub_kategori') && $request->sub_kategori !== 'semua', fn ($query) => $query->where('sub_kategori', $request->sub_kategori))
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $query->where(function ($query) use ($request): void {
