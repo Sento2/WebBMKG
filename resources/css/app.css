@@ -648,8 +648,15 @@ html {
 .bmkg-marine-port-marker__pin.is-active {
     width: 48px;
     height: 48px;
-    transform: translate(-3px, -3px) scale(1.08);
-    box-shadow: 0 0 0 5px rgb(14 165 233 / 0.2), 0 6px 18px rgba(15, 23, 42, 0.3);
+    color: #c2410c;
+    background: #facc15;
+    border: 3px solid #c2410c;
+    transform: translate(-3px, -3px) scale(1.1);
+    box-shadow: 0 0 0 6px rgb(250 204 21 / 0.38), 0 8px 20px rgba(15, 23, 42, 0.35);
+}
+
+.bmkg-marine-port-marker__pin.is-active svg path[stroke="white"] {
+    stroke: #7c2d12;
 }
 
 .bmkg-district-marker {

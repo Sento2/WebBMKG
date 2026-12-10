@@ -284,6 +284,7 @@ export default function CuacaMaritimSection() {
                     });
                     layer.on('click', () => {
                         setSelectedLocationId(areaLocation.code);
+                        setLocationGroup((group) => (group === 'pelabuhan' ? 'perairan' : group));
                         setDetailOpen(true);
                         const bounds = layer.getBounds();
                         if (bounds.isValid()) map.flyToBounds(bounds, { padding: [40, 40], maxZoom: 9, duration: 0.6 });
@@ -295,13 +296,16 @@ export default function CuacaMaritimSection() {
 
         ports.forEach((port) => {
             const portForecast = port.forecast[selectedIndex] || port.forecast[0];
+            const isSelected = port.code === selectedLocationId;
             const marker = window.L.marker([port.coordinates[1], port.coordinates[0]], {
-                icon: marinePortIcon(port.code === selectedLocationId, portForecast?.wave_cat),
+                icon: marinePortIcon(isSelected, portForecast?.wave_cat),
+                zIndexOffset: isSelected ? 1000 : 0,
             }).addTo(map);
 
             marker.bindTooltip(`<strong>${port.name}</strong><br />${portForecast?.weather || 'Prakiraan belum tersedia'}<br />Gelombang: ${portForecast?.wave_cat || '--'}`, { sticky: true });
             marker.on('click', () => {
                 setSelectedLocationId(port.code);
+                setLocationGroup((group) => (group === 'perairan' ? 'pelabuhan' : group));
                 setDetailOpen(true);
                 map.flyTo([port.coordinates[1], port.coordinates[0]], 11, { animate: true, duration: 0.6 });
             });
