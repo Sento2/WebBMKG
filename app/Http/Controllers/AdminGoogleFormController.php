@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\GoogleDriveException;
 use App\Exceptions\GoogleSheetsException;
 use App\Http\Requests\UpdateGoogleSheetRequest;
+use App\Services\GoogleDriveService;
 use App\Services\GoogleSheetsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Validation\Rule;
 
@@ -107,6 +110,28 @@ class AdminGoogleFormController extends Controller
             }
             fclose($handle);
         }, 'permohonan-gform.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function driveFile(Request $request, string $fileId, GoogleDriveService $googleDriveService): HttpResponse|JsonResponse
+    {
+        try {
+            $file = $googleDriveService->fetchFile($fileId);
+        } catch (GoogleDriveException $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], $exception->statusCode);
+        }
+
+        $safeName = str_replace(['"', '\\', "\r", "\n"], '', $file['name']) ?: 'berkas-pemohon';
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+
+        return response($file['content'], 200, [
+            'Content-Type' => $file['mime_type'],
+            'Content-Disposition' => "{$disposition}; filename=\"{$safeName}\"",
+            'Cache-Control' => 'private, max-age=300',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     private function neutraliseCsv(mixed $value): string

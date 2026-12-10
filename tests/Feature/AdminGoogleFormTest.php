@@ -2,6 +2,7 @@
 
 use App\Models\AdminActivityLog;
 use App\Models\User;
+use App\Services\GoogleDriveService;
 use App\Services\GoogleSheetsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -215,4 +216,30 @@ it('exposes the optional Link Edit column in submission detail for applicant rev
         ->getJson("/api/admin/gform/data-akademik/{$rowKey}")
         ->assertOk()
         ->assertJsonPath('data.edit_url', 'https://docs.google.com/forms/d/e/test-form/viewform?edit2=abc123');
+});
+
+it('proxies private Google Drive applicant files for authenticated admins only', function (): void {
+    $fileId = '1AbCdEfGhIjKlMnOpQrStUvWxYz';
+
+    // Guest is rejected
+    $this->getJson("/api/admin/gform/drive-file/{$fileId}")->assertUnauthorized();
+
+    $driveMock = Mockery::mock(GoogleDriveService::class);
+    $driveMock->shouldReceive('fetchFile')
+        ->once()
+        ->with($fileId)
+        ->andReturn([
+            'name' => 'ktp-pemohon.jpg',
+            'mime_type' => 'image/jpeg',
+            'content' => 'fake-jpeg-bytes',
+        ]);
+    $this->app->instance(GoogleDriveService::class, $driveMock);
+
+    $response = $this->withToken(googleAdminToken())
+        ->get("/api/admin/gform/drive-file/{$fileId}");
+
+    $response->assertOk()
+        ->assertHeader('Content-Type', 'image/jpeg')
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+    expect($response->getContent())->toBe('fake-jpeg-bytes');
 });

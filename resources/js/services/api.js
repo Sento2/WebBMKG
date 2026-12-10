@@ -927,6 +927,25 @@ export function fetchHeroPublications() {
         return res.blob();
     }
 
+    export async function fetchAdminDriveFile(token, fileId) {
+        const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/drive-file/${encodeURIComponent(fileId)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) {
+            let message = 'Gagal memuat berkas dari Google Drive.';
+            try { message = (await res.json()).message || message; } catch { /* response is not JSON */ }
+            const error = new Error(message);
+            error.status = res.status;
+            throw error;
+        }
+        const contentType = res.headers.get('Content-Type') || 'application/octet-stream';
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const filenameMatch = disposition.match(/filename="?([^";\n]+)"?/i);
+        const filename = filenameMatch?.[1] || 'berkas-pemohon';
+        const blob = await res.blob();
+        return { blob, contentType, filename };
+    }
+
     export async function updateAdminGoogleForm(token, tab, key, payload) {
         const res = await fetch(`${API_BASE}/${ADMIN_PREFIX}/gform/${encodeURIComponent(tab)}/${encodeURIComponent(key)}`, {
             method: 'PATCH',

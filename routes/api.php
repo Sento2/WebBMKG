@@ -100,6 +100,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/gform/diagnostics', [AdminGoogleFormController::class, 'diagnostics'])->middleware('throttle:admin-gsheet-read')->name('gform.diagnostics');
             Route::get('/gform/inbox', [AdminGoogleFormController::class, 'inbox'])->middleware('throttle:admin-gsheet-refresh')->name('gform.inbox');
             Route::get('/gform/export.csv', [AdminGoogleFormController::class, 'export'])->middleware('throttle:admin-gsheet-read')->name('gform.export');
+            Route::get('/gform/drive-file/{fileId}', [AdminGoogleFormController::class, 'driveFile'])
+                ->middleware('throttle:admin-gsheet-read')
+                ->where('fileId', '[a-zA-Z0-9_-]{10,128}')
+                ->name('gform.drive-file');
             Route::get('/gform/{layanan}/{row_key}', [AdminGoogleFormController::class, 'detail'])
                 ->middleware('throttle:admin-gsheet-read')
                 ->where('row_key', '[a-f0-9]{40}')

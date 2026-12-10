@@ -92,6 +92,86 @@ class GoogleDriveService
     }
 
     /**
+     * Fetch a private Google Drive file using the Service Account so authenticated admin users
+     * can preview/download applicant attachments without making the Drive folder public.
+     *
+     * @return array{name: string, mime_type: string, content: string}
+     */
+    public function fetchFile(string $fileId): array
+    {
+        $cleanId = trim($fileId);
+
+        if (preg_match('/^[a-zA-Z0-9_-]{10,128}$/', $cleanId) !== 1) {
+            throw new GoogleDriveException('ID file Google Drive tidak valid.', 422);
+        }
+
+        $token = $this->accessToken();
+
+        try {
+            $metaResponse = Http::withToken($token)
+                ->acceptJson()
+                ->connectTimeout(8)
+                ->timeout(20)
+                ->get(self::FILES_API_URL.'/'.rawurlencode($cleanId), [
+                    'fields' => 'id,name,mimeType,size',
+                    'supportsAllDrives' => 'true',
+                ]);
+        } catch (ConnectionException $exception) {
+            throw new GoogleDriveException('Tidak dapat terhubung ke Google Drive. Coba lagi.', 503, $exception);
+        }
+
+        if ($metaResponse->failed()) {
+            $this->throwReadError($metaResponse->status());
+        }
+
+        $name = trim((string) $metaResponse->json('name')) ?: 'berkas-pemohon';
+        $mimeType = trim((string) $metaResponse->json('mimeType')) ?: 'application/octet-stream';
+        $size = (int) ($metaResponse->json('size') ?? 0);
+
+        if ($size > 25 * 1024 * 1024) {
+            throw new GoogleDriveException('Ukuran berkas melebihi batas pratinjau 25 MB.', 413);
+        }
+
+        $isGoogleNative = str_starts_with($mimeType, 'application/vnd.google-apps.');
+
+        try {
+            $downloadResponse = $isGoogleNative
+                ? Http::withToken($token)
+                    ->connectTimeout(10)
+                    ->timeout(60)
+                    ->get(self::FILES_API_URL.'/'.rawurlencode($cleanId).'/export', [
+                        'mimeType' => 'application/pdf',
+                    ])
+                : Http::withToken($token)
+                    ->connectTimeout(10)
+                    ->timeout(60)
+                    ->get(self::FILES_API_URL.'/'.rawurlencode($cleanId), [
+                        'alt' => 'media',
+                        'supportsAllDrives' => 'true',
+                    ]);
+        } catch (ConnectionException $exception) {
+            throw new GoogleDriveException('Gagal mengunduh berkas dari Google Drive. Coba lagi.', 503, $exception);
+        }
+
+        if ($downloadResponse->failed()) {
+            $this->throwReadError($downloadResponse->status());
+        }
+
+        if ($isGoogleNative) {
+            $mimeType = 'application/pdf';
+            if (! str_ends_with(strtolower($name), '.pdf')) {
+                $name .= '.pdf';
+            }
+        }
+
+        return [
+            'name' => $name,
+            'mime_type' => $mimeType,
+            'content' => $downloadResponse->body(),
+        ];
+    }
+
+    /**
      * Best-effort delete of a Google Drive file when a regulation PDF is replaced or removed.
      */
     public function deleteFile(string $fileId): void
@@ -184,6 +264,22 @@ class GoogleDriveService
         } catch (Throwable) {
             // If parent Shared Drive folder already inherits public viewing, continue gracefully.
         }
+    }
+
+    private function throwReadError(int $status): never
+    {
+        if ($status === 401) {
+            throw new GoogleDriveException('Token Google Drive tidak valid atau kedaluwarsa.', 401);
+        }
+
+        if ($status === 403 || $status === 404) {
+            throw new GoogleDriveException(
+                'Berkas belum dapat diakses oleh sistem. Pastikan folder upload Google Form di Google Drive sudah dibagikan ke email Service Account sebagai Pelihat (Viewer).',
+                $status
+            );
+        }
+
+        throw new GoogleDriveException("Gagal memuat berkas dari Google Drive (HTTP {$status}).", 502);
     }
 
     private function throwUploadError(int $status, string $body): never
