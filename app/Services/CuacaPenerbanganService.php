@@ -21,12 +21,14 @@ class CuacaPenerbanganService
     public const SULTENG_ICAOS = ['WAFF', 'WAFW', 'WAFO', 'WAMP', 'WAMI', 'WAFU'];
 
     /**
-     * Alias kode ICAO historis/alternatif untuk bandara tertentu di API BMKG.
+     * Alias kode ICAO historis/alternatif untuk bandara Sulawesi Tengah di API BMKG.
      *
      * @var array<string, string>
      */
     private const ICAO_ALIASES = [
         'WAFW' => 'WAMW',
+        'WAMP' => 'WAFP',
+        'WAMI' => 'WAFI',
     ];
 
     /**
@@ -95,6 +97,12 @@ class CuacaPenerbanganService
 
         $icaoParam = implode(',', $queryIcaos);
         $baseUrl = rtrim((string) config('services.bmkg.aviation_url', 'https://web-aviation.bmkg.go.id/api/v1'), '/');
+        $nowUtc = now('UTC');
+        $metarQuery = [
+            'from' => $nowUtc->copy()->subHours(24)->format('Y-m-d H:i:s'),
+            'to' => $nowUtc->copy()->addMinutes(5)->format('Y-m-d H:i:s'),
+            'format' => 'json',
+        ];
 
         $rawByType = [
             'metar' => [],
@@ -106,12 +114,13 @@ class CuacaPenerbanganService
 
         foreach (['metar', 'speci', 'taf'] as $type) {
             try {
+                $params = $type === 'metar' ? $metarQuery : ['format' => 'json'];
                 $response = Http::withToken($token)
                     ->acceptJson()
                     ->connectTimeout(5)
                     ->timeout(12)
                     ->retry(1, 300, static fn (\Exception $exception): bool => $exception instanceof ConnectionException)
-                    ->get("{$baseUrl}/{$type}/{$icaoParam}", ['format' => 'json']);
+                    ->get("{$baseUrl}/{$type}/{$icaoParam}", $params);
 
                 if ($response->successful()) {
                     $json = $response->json();
