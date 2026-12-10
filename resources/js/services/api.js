@@ -373,6 +373,24 @@ export async function fetchOfficialAviationWeather(icao) {
     }
 }
 
+export async function fetchOfficialAviationWeatherBulk(icaos = [], refresh = false) {
+    const param = Array.isArray(icaos) ? icaos.join(',') : String(icaos || '');
+    if (!param) return { data: {}, sigwxUrl: 'https://web-aviation.bmkg.go.id/web/sigwx_high_level.php' };
+    try {
+        const query = `icao=${encodeURIComponent(param)}${refresh ? '&refresh=1' : ''}`;
+        const response = await fetch(`${API_BASE}/cuaca-penerbangan/official?${query}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const json = await response.json();
+        return {
+            data: json.data || {},
+            sigwxUrl: json.sigwx_url || 'https://web-aviation.bmkg.go.id/web/sigwx_high_level.php',
+        };
+    } catch (error) {
+        console.warn(`API Aviation BMKG (${param}) tidak tersedia:`, error.message);
+        return { data: {}, sigwxUrl: 'https://web-aviation.bmkg.go.id/web/sigwx_high_level.php' };
+    }
+}
+
 export const OFFICIAL_MARINE_URL = 'https://maritim.bmkg.go.id/apidoc';
 const MARINE_API_BASE_URL = 'https://maritim.bmkg.go.id/marine2026-data';
 

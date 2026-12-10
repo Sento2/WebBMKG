@@ -50,6 +50,7 @@ return [
         'weather_forecast_url' => env('BMKG_WEATHER_FORECAST_URL', 'https://data.bmkg.go.id/DataMKG/MEWS/DigitalForecast/DigitalForecast-SulawesiTengah.xml'),
         'aviation_url' => env('BMKG_AVIATION_URL', 'https://web-aviation.bmkg.go.id/api/v1'),
         'aviation_token' => env('BMKG_AVIATION_API_TOKEN'),
+        'aviation_sigwx_url' => env('BMKG_AVIATION_SIGWX_URL', 'https://web-aviation.bmkg.go.id/web/sigwx_high_level.php'),
         'aviation_observation' => [
             'url' => env('BMKG_AVIATION_OBSERVATION_URL', 'https://web-aviation.bmkg.go.id/web/observation.php'),
             'airport_name' => env('BMKG_AVIATION_OBSERVATION_AIRPORT', 'Mutiara SIS Al-Jufri - Palu'),

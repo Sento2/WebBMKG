@@ -30,18 +30,31 @@ class LayananKhususController extends Controller
     }
 
     /**
-     * Proxy laporan aviation resmi BMKG berdasarkan kode ICAO.
+     * Proxy laporan aviation resmi BMKG berdasarkan 1 kode ICAO atau beberapa kode dipisahkan koma.
      */
     public function aviationWeather(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'icao' => ['required', 'string', 'regex:/^[A-Z]{4}$/'],
+            'icao' => ['required', 'string', 'regex:/^[A-Z]{4}(,[A-Z]{4})*$/'],
+            'refresh' => ['nullable', 'boolean'],
         ]);
 
+        $icaos = explode(',', $validated['icao']);
+        $fresh = (bool) ($validated['refresh'] ?? false);
+
         try {
+            if (count($icaos) === 1) {
+                return response()->json([
+                    'status' => 'success',
+                    'data' => $this->cuacaPenerbanganService->getOfficialWeather($icaos[0]),
+                    'sigwx_url' => config('services.bmkg.aviation_sigwx_url'),
+                ]);
+            }
+
             return response()->json([
                 'status' => 'success',
-                'data' => $this->cuacaPenerbanganService->getOfficialWeather($validated['icao']),
+                'data' => $this->cuacaPenerbanganService->getOfficialWeatherBulk($icaos, $fresh),
+                'sigwx_url' => config('services.bmkg.aviation_sigwx_url'),
             ]);
         } catch (RuntimeException $exception) {
             report($exception);
