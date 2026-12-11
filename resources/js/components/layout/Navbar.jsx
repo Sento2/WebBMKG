@@ -1,11 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { AlertTriangle, Building2, ChevronDown, ClipboardCheck, CloudRain, ExternalLink, FileSpreadsheet, Menu, Network, Plane, Radio, Ship, X } from 'lucide-react';
+import { AlertTriangle, Building2, ChevronDown, ClipboardCheck, CloudRain, ExternalLink, FileSpreadsheet, FileText, Menu, Network, Newspaper, Plane, Radio, Ship, X } from 'lucide-react';
 import Container from './Container';
 
 const profileItems = [
     { tab: 'profil', label: 'Tentang Stasiun', icon: Building2 },
     { tab: 'struktur-organisasi', label: 'Struktur Organisasi', icon: Network },
+];
+
+const publicationItems = [
+    { tab: 'berita', label: 'Berita & Kegiatan', icon: Newspaper },
+    { tab: 'peraturan', label: 'Peraturan', icon: FileText },
 ];
 
 const weatherItems = [
@@ -53,10 +58,12 @@ export default function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [cuacaDropdownOpen, setCuacaDropdownOpen] = useState(false);
+    const [publikasiDropdownOpen, setPublikasiDropdownOpen] = useState(false);
     const [layananDropdownOpen, setLayananDropdownOpen] = useState(false);
     const mobileButton = useRef(null);
     const profileCloseTimer = useRef(null);
     const dropdownCloseTimer = useRef(null);
+    const publikasiCloseTimer = useRef(null);
     const layananCloseTimer = useRef(null);
     const pendingProfileFocus = useRef(null);
     const pendingWeatherFocus = useRef(null);
@@ -65,10 +72,12 @@ export default function Navbar() {
     const stationParts = stationName.match(/^(Stasiun Meteorologi Kelas \S+)\s+(.+)$/);
     const isProfileActive = profileItems.some(({ tab }) => tab === activeTab);
     const isWeatherActive = weatherItems.some(({ tab }) => tab === activeTab);
+    const isPublicationActive = publicationItems.some(({ tab }) => tab === activeTab);
 
     useEffect(() => () => {
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(publikasiCloseTimer.current);
         window.clearTimeout(layananCloseTimer.current);
     }, []);
 
@@ -109,8 +118,10 @@ export default function Navbar() {
     const openProfileDropdown = () => {
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(publikasiCloseTimer.current);
         window.clearTimeout(layananCloseTimer.current);
         setCuacaDropdownOpen(false);
+        setPublikasiDropdownOpen(false);
         setLayananDropdownOpen(false);
         setProfileDropdownOpen(true);
     };
@@ -118,18 +129,33 @@ export default function Navbar() {
     const openWeatherDropdown = () => {
         window.clearTimeout(dropdownCloseTimer.current);
         window.clearTimeout(profileCloseTimer.current);
+        window.clearTimeout(publikasiCloseTimer.current);
         window.clearTimeout(layananCloseTimer.current);
         setProfileDropdownOpen(false);
+        setPublikasiDropdownOpen(false);
         setLayananDropdownOpen(false);
         setCuacaDropdownOpen(true);
+    };
+
+    const openPublikasiDropdown = () => {
+        window.clearTimeout(publikasiCloseTimer.current);
+        window.clearTimeout(profileCloseTimer.current);
+        window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(layananCloseTimer.current);
+        setProfileDropdownOpen(false);
+        setCuacaDropdownOpen(false);
+        setLayananDropdownOpen(false);
+        setPublikasiDropdownOpen(true);
     };
 
     const openLayananDropdown = () => {
         window.clearTimeout(layananCloseTimer.current);
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(publikasiCloseTimer.current);
         setProfileDropdownOpen(false);
         setCuacaDropdownOpen(false);
+        setPublikasiDropdownOpen(false);
         setLayananDropdownOpen(true);
     };
 
@@ -145,11 +171,13 @@ export default function Navbar() {
     const navigateTo = (tab) => {
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(publikasiCloseTimer.current);
         window.clearTimeout(layananCloseTimer.current);
         setActiveTab(tab);
         setMobileMenuOpen(false);
         setProfileDropdownOpen(false);
         setCuacaDropdownOpen(false);
+        setPublikasiDropdownOpen(false);
         setLayananDropdownOpen(false);
     };
     const navItemClass = (isActive, isMobile = false) => `flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 lg:gap-1.5 lg:rounded-lg lg:px-3 lg:py-2 lg:text-[13px] ${isMobile ? 'w-full' : ''
@@ -243,7 +271,41 @@ export default function Navbar() {
                     </div>
                 </div>
             </div>
-            <button type="button" onClick={() => navigateTo('berita')} className={navItemClass(activeTab === 'berita', isMobile)} aria-current={activeTab === 'berita' ? 'page' : undefined}>Publikasi</button>
+            <div className="relative" onPointerEnter={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') openPublikasiDropdown();
+            }} onPointerLeave={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') {
+                    window.clearTimeout(publikasiCloseTimer.current);
+                    publikasiCloseTimer.current = window.setTimeout(() => setPublikasiDropdownOpen(false), 200);
+                }
+            }} onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                    window.clearTimeout(publikasiCloseTimer.current);
+                    setPublikasiDropdownOpen(false);
+                }
+            }} onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    setPublikasiDropdownOpen(false);
+                    event.currentTarget.querySelector('button').focus();
+                }
+            }}>
+                <button type="button" onClick={() => { window.clearTimeout(publikasiCloseTimer.current); setProfileDropdownOpen(false); setCuacaDropdownOpen(false); setLayananDropdownOpen(false); setPublikasiDropdownOpen(!publikasiDropdownOpen); }} className={`${navItemClass(isPublicationActive || publikasiDropdownOpen, isMobile)} ${isMobile ? 'justify-between' : ''}`} aria-expanded={publikasiDropdownOpen} aria-controls={isMobile ? 'mobile-publikasi-navigation' : 'publikasi-navigation'}>
+                    Publikasi<ChevronDown className={`size-4 transition-transform lg:size-3.5 ${publikasiDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <div id={isMobile ? 'mobile-publikasi-navigation' : 'publikasi-navigation'} aria-hidden={!publikasiDropdownOpen} inert={!publikasiDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-60 pt-2'} ${publikasiDropdownOpen ? 'is-open' : ''}`}>
+                    <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
+                        <div className={isMobile ? 'mt-1 space-y-1 border-l-2 border-blue-100 pl-3 ml-2' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
+                            {publicationItems.map(({ tab, label, icon: Icon }) => (
+                                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab, isMobile)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}>
+                                    <Icon className="size-4 shrink-0 text-blue-600" />
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div className="relative" onPointerEnter={(event) => {
                 if (!isMobile && event.pointerType !== 'touch') openLayananDropdown();
             }} onPointerLeave={(event) => {

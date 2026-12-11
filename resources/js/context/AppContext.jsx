@@ -6,14 +6,16 @@ const AppContext = createContext();
 export function AppProvider({ children }) {
     const initialPath = typeof window === 'undefined' ? '/' : window.location.pathname.replace(/\/+$/, '') || '/';
     const [activeTab, setActiveTab] = useState(
-        initialPath === '/publikasi' || initialPath.startsWith('/publikasi/')
+    initialPath === '/publikasi/peraturan'
+        ? 'peraturan'
+        : initialPath === '/publikasi' || initialPath.startsWith('/publikasi/')
             ? 'berita'
             : initialPath === '/profil/struktur-organisasi'
                 ? 'struktur-organisasi'
                 : initialPath === '/profil'
                     ? 'profil'
                     : 'beranda'
-    ); // 'beranda', 'cuaca', 'penerbangan', 'maritim', 'satelit', 'peringatan', 'berita', 'ptsp', 'kritik', 'profil', 'struktur-organisasi'
+    ); // 'beranda', 'cuaca', 'penerbangan', 'maritim', 'satelit', 'peringatan', 'berita', 'peraturan', 'ptsp', 'kritik', 'profil', 'struktur-organisasi'
     const [profil, setProfil] = useState(null);
     const [berandaData, setBerandaData] = useState(null);
     const [cuacaPenerbangan, setCuacaPenerbangan] = useState([]);
@@ -83,42 +85,50 @@ export function AppProvider({ children }) {
                 return;
             }
 
-            if (path === '/publikasi') {
-                setActiveTab('berita');
-                setSelectedBerita(null);
-                return;
-            }
+                if (path === '/publikasi/peraturan') {
+                    setActiveTab('peraturan');
+                    setSelectedBerita(null);
+                    return;
+                }
 
-            if (path === '/profil/struktur-organisasi') {
-                setActiveTab('struktur-organisasi');
-                setSelectedBerita(null);
-                return;
-            }
+                if (path === '/publikasi' || path === '/publikasi/berita-kegiatan') {
+                    setActiveTab('berita');
+                    setSelectedBerita(null);
+                    return;
+                }
 
-            if (path === '/profil') {
-                setActiveTab('profil');
-                setSelectedBerita(null);
-                return;
-            }
+                if (path === '/profil/struktur-organisasi') {
+                    setActiveTab('struktur-organisasi');
+                    setSelectedBerita(null);
+                    return;
+                }
 
-            if (path === '/') {
-                setActiveTab('beranda');
-                setSelectedBerita(null);
-            }
-        };
+                if (path === '/profil') {
+                    setActiveTab('profil');
+                    setSelectedBerita(null);
+                    return;
+                }
 
-        syncPublicationRoute();
-        window.addEventListener('popstate', syncPublicationRoute);
+                if (path === '/') {
+                    setActiveTab('beranda');
+                    setSelectedBerita(null);
+                }
+            };
 
-        return () => {
-            active = false;
-            window.removeEventListener('popstate', syncPublicationRoute);
-        };
-    }, []);
+            syncPublicationRoute();
+            window.addEventListener('popstate', syncPublicationRoute);
+
+            return () => {
+                active = false;
+                window.removeEventListener('popstate', syncPublicationRoute);
+            };
+        }, []);
 
     const navigateTo = (tab) => {
         if (tab === 'berita') {
-            window.history.pushState({}, '', '/publikasi');
+            window.history.pushState({}, '', '/publikasi/berita-kegiatan');
+        } else if (tab === 'peraturan') {
+            window.history.pushState({}, '', '/publikasi/peraturan');
         } else if (tab === 'profil') {
             window.history.pushState({}, '', '/profil');
         } else if (tab === 'struktur-organisasi') {

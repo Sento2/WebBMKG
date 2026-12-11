@@ -105,7 +105,8 @@ function MainContent() {
                 {activeTab === 'peringatan' && <PeringatanDiniSection />}
                 {activeTab === 'karhutla' && <PeringatanKarhutlaSection />}
                 {(activeTab === 'ptsp' || activeTab === 'kritik') && <LayananPtspSection initialServiceTab={activeTab === 'kritik' ? 'feedback' : 'ptsp'} />}
-                {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection />)}
+                {activeTab === 'berita' && (selectedBerita ? <BeritaDetail berita={selectedBerita} /> : isBeritaDetail ? <ArticleDetailSkeleton /> : <BeritaSection mode="artikel" />)}
+                {activeTab === 'peraturan' && <BeritaSection mode="peraturan" />}
                 {activeTab === 'profil' && <ProfilSection />}
                 {activeTab === 'struktur-organisasi' && (
                     <section className="profile-page min-h-screen bg-slate-50 pb-12 pt-10 sm:pb-16 sm:pt-12">

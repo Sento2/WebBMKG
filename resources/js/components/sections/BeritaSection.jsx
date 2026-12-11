@@ -7,7 +7,10 @@ import { getPeraturanSubCategoryLabel, PERATURAN_SUB_CATEGORIES, PUBLICATION_CAT
 import Container from '../layout/Container';
 import { ArticleCardsSkeleton } from '../layout/LoadingSkeleton';
 
-const categories = [{ value: 'semua', label: 'Semua' }, ...PUBLICATION_CATEGORIES];
+const articleCategories = [
+    { value: 'semua', label: 'Semua' },
+    ...PUBLICATION_CATEGORIES.filter((item) => item.value !== 'peraturan'),
+];
 const subCategories = [{ value: 'semua', label: 'Semua Peraturan' }, ...PERATURAN_SUB_CATEGORIES];
 
 function PeraturanCover({ item, subLabel }) {
@@ -52,15 +55,22 @@ function PeraturanCover({ item, subLabel }) {
     );
 }
 
-export default function BeritaSection() {
+export default function BeritaSection({ mode = 'artikel' }) {
+    const isPeraturanMode = mode === 'peraturan';
     const { openBerita } = useApp();
     const [items, setItems] = useState([]);
-    const [category, setCategory] = useState('semua');
+    const [category, setCategory] = useState(isPeraturanMode ? 'peraturan' : 'semua');
     const [subCategory, setSubCategory] = useState('semua');
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(true);
     const [usingFallback, setUsingFallback] = useState(false);
     const [activePdf, setActivePdf] = useState(null);
+
+    useEffect(() => {
+        setCategory(isPeraturanMode ? 'peraturan' : 'semua');
+        setSubCategory('semua');
+        setQuery('');
+    }, [isPeraturanMode]);
 
     useEffect(() => {
         if (!activePdf) return undefined;
@@ -82,13 +92,16 @@ export default function BeritaSection() {
         let active = true;
         setLoading(true);
         const params = { kategori: category, q: query };
+        if (category === 'semua') {
+            params.exclude_kategori = 'peraturan';
+        }
         if (category === 'peraturan' && subCategory !== 'semua') {
             params.sub_kategori = subCategory;
         }
         fetchBerita(params)
             .then((result) => {
                 if (active) {
-                    setItems(result);
+                    setItems(category === 'semua' ? result.filter((item) => item.kategori !== 'peraturan') : result);
                     setUsingFallback(false);
                 }
             })
@@ -96,6 +109,9 @@ export default function BeritaSection() {
                 if (active) {
                     setItems(
                         FALLBACK_BERITA.filter((item) => {
+                            if (category === 'semua' && item.kategori === 'peraturan') {
+                                return false;
+                            }
                             if (category !== 'semua' && item.kategori !== category) {
                                 return false;
                             }
@@ -126,7 +142,7 @@ export default function BeritaSection() {
 
     const date = (value) => value ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value)) : 'Terbaru';
     const list = items;
-    const isPeraturanView = category === 'peraturan';
+    const isPeraturanView = isPeraturanMode || category === 'peraturan';
     const openArticle = (item) => {
         if (item.kategori === 'peraturan' && item.dokumen_preview_url) {
             setActivePdf(item);
@@ -140,71 +156,80 @@ export default function BeritaSection() {
             <Container>
                 <div className="mb-10 text-center">
                     <p className="mb-2 text-sm font-bold text-blue-700">Publikasi BMKG Palu</p>
-                    <h1 className="text-2xl font-black text-slate-950 sm:text-4xl">Berita & Kegiatan</h1>
+                    <h1 className="text-2xl font-black text-slate-950 sm:text-4xl">
+                        {isPeraturanMode ? 'Peraturan & Dokumen' : 'Berita & Kegiatan'}
+                    </h1>
                     <p className="mx-auto mt-3 max-w-2xl text-slate-500">
-                        Pusat informasi publik. Memuat artikel berita terkini, dokumentasi kegiatan operasional, materi edukasi meteorologi dan klimatologi, serta peraturan terkait.
+                        {isPeraturanMode
+                            ? 'Kumpulan peraturan resmi, pedoman operasional penerbangan, maritim, publik, serta dokumen perjanjian kerja sama (PKS) Stasiun Meteorologi Kelas I Mutiara SIS Al-Jufri Palu.'
+                            : 'Pusat informasi publik. Memuat artikel berita terkini, dokumentasi kegiatan operasional, serta materi edukasi meteorologi dan klimatologi.'}
                     </p>
                 </div>
 
-                <div className={`${category === 'peraturan' ? 'mb-4' : 'mb-8'} flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between`}>
-                    <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-x-auto md:gap-6">
-                        {categories.map((item) => {
-                            const isActive = category === item.value;
-                            const isPeraturan = item.value === 'peraturan';
+                {!isPeraturanMode && (
+                    <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between">
+                        <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-x-auto md:gap-6">
+                            {articleCategories.map((item) => {
+                                const isActive = category === item.value;
 
-                            return (
-                                <button
-                                    key={item.value}
-                                    type="button"
-                                    onClick={() => handleSelectCategory(item.value)}
-                                    aria-expanded={isPeraturan ? isActive : undefined}
-                                    className={`inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-bold transition-colors ${
-                                        isActive ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-400 hover:text-slate-600'
-                                    }`}
-                                >
-                                    <span>{item.label}</span>
-                                    {isPeraturan && (
-                                        <ChevronDown className={`size-4 transition-transform ${isActive ? 'rotate-180 text-blue-600' : ''}`} />
-                                    )}
-                                </button>
-                            );
-                        })}
+                                return (
+                                    <button
+                                        key={item.value}
+                                        type="button"
+                                        onClick={() => handleSelectCategory(item.value)}
+                                        className={`inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-bold transition-colors ${
+                                            isActive ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-400 hover:text-slate-600'
+                                        }`}
+                                    >
+                                        <span>{item.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm text-slate-400">
+                            <Search className="size-4" />
+                            <input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Cari artikel..."
+                                className="w-full min-w-0 text-base outline-none md:w-48"
+                            />
+                        </label>
                     </div>
-                    <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm text-slate-400">
-                        <Search className="size-4" />
-                        <input
-                            value={query}
-                            onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Cari artikel..."
-                            className="w-full min-w-0 text-base outline-none md:w-48"
-                        />
-                    </label>
-                </div>
+                )}
 
-                {category === 'peraturan' && (
-                    <div className="mb-8 flex flex-wrap items-center gap-2 rounded-2xl border border-blue-100 bg-white px-4 py-3 shadow-xs">
-                        <span className="mr-1 text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Sub Kategori Peraturan:
-                        </span>
-                        {subCategories.map((sub) => {
-                            const isSubActive = subCategory === sub.value;
+                {isPeraturanMode && (
+                    <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {subCategories.map((sub) => {
+                                const isSubActive = subCategory === sub.value;
 
-                            return (
-                                <button
-                                    key={sub.value}
-                                    type="button"
-                                    onClick={() => setSubCategory(sub.value)}
-                                    aria-pressed={isSubActive}
-                                    className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
-                                        isSubActive
-                                            ? 'bg-blue-600 text-white shadow-xs'
-                                            : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700'
-                                    }`}
-                                >
-                                    {sub.label}
-                                </button>
-                            );
-                        })}
+                                return (
+                                    <button
+                                        key={sub.value}
+                                        type="button"
+                                        onClick={() => setSubCategory(sub.value)}
+                                        aria-pressed={isSubActive}
+                                        className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                                            isSubActive
+                                                ? 'bg-blue-600 text-white shadow-xs'
+                                                : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+                                        }`}
+                                    >
+                                        {sub.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-400 focus-within:border-blue-400 focus-within:bg-white">
+                            <Search className="size-4" />
+                            <input
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Cari peraturan..."
+                                className="w-full min-w-0 bg-transparent text-sm text-slate-800 outline-none md:w-52"
+                            />
+                        </label>
                     </div>
                 )}
 
