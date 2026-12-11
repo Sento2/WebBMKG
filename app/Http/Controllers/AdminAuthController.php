@@ -34,8 +34,25 @@ class AdminAuthController extends Controller
             ], 403);
         }
 
-        $user->tokens()->where('name', 'admin-panel')->delete();
-        $token = $user->createToken('admin-panel', ['admin'])->plainTextToken;
+        // Bersihkan hanya token yang sudah kedaluwarsa, tanpa mengeluarkan sesi aktif di perangkat lain.
+        $user->tokens()
+            ->where('name', 'admin-panel')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<', now())
+            ->delete();
+
+        $activeIds = $user->tokens()
+            ->where('name', 'admin-panel')
+            ->latest('id')
+            ->skip(9)
+            ->take(100)
+            ->pluck('id');
+
+        if ($activeIds->isNotEmpty()) {
+            $user->tokens()->whereIn('id', $activeIds)->delete();
+        }
+
+        $token = $user->createToken('admin-panel', ['admin'], now()->addDays(30))->plainTextToken;
 
         return response()->json([
             'status' => 'success',
