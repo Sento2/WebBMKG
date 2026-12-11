@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, FileText, Globe2, LoaderCircle, MapPin, RefreshCw, Save, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, ExternalLink, FileText, Globe2, LoaderCircle, MapPin, RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import { FALLBACK_PROFIL, fetchAdminProfil, updateAdminProfil } from '../../services/api';
 
 const fieldClass = 'w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-100';
@@ -8,6 +8,8 @@ function emptyProfile() {
     return {
         ...FALLBACK_PROFIL,
         sosial_media: { ...(FALLBACK_PROFIL.sosial_media || {}) },
+        eskm_url: FALLBACK_PROFIL.eskm_url || 'https://eskm.bmkg.go.id/survey/437231/0/2/2026-12/2026/0',
+        eskm_periode: FALLBACK_PROFIL.eskm_periode || 'Semester II 2026',
         sejarah_singkat: '',
         foto_kantor: '',
         struktur_organisasi: '',
@@ -121,6 +123,43 @@ export default function AdminProfilPanel({ token }) {
                     <TextAreaField label="Fungsi stasiun" value={form.fungsi} onChange={(value) => updateField('fungsi', value)} required rows={7} hint="Gunakan baris baru untuk memisahkan setiap fungsi." />
                     <TextAreaField label="Sejarah singkat" value={form.sejarah_singkat} onChange={(value) => updateField('sejarah_singkat', value)} rows={5} />
                 </div>
+            </div>
+
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+                <PanelHeader
+                    icon={ClipboardCheck}
+                    title="Survei Kepuasan Masyarakat (e-SKM BMKG)"
+                    description="Tautan survei resmi dari BMKG Pusat yang diperbarui setiap 6 bulan. Perubahan di sini otomatis memperbarui tombol e-SKM di menu Layanan dan halaman PTSP."
+                />
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <Field
+                        label="Link Survei e-SKM BMKG"
+                        type="url"
+                        value={form.eskm_url}
+                        onChange={(value) => updateField('eskm_url', value)}
+                        placeholder="https://eskm.bmkg.go.id/survey/..."
+                        className="sm:col-span-2"
+                    />
+                    <Field
+                        label="Label Periode (Opsional)"
+                        value={form.eskm_periode}
+                        onChange={(value) => updateField('eskm_periode', value)}
+                        placeholder="Contoh: Semester II 2026"
+                    />
+                </div>
+                {form.eskm_url && (
+                    <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3.5 py-2.5 text-xs">
+                        <span className="truncate text-emerald-800">Link aktif: <strong>{form.eskm_url}</strong></span>
+                        <a
+                            href={form.eskm_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 font-bold text-emerald-700 hover:underline"
+                        >
+                            Uji link <ExternalLink className="size-3.5" />
+                        </a>
+                    </div>
+                )}
             </div>
 
             <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">

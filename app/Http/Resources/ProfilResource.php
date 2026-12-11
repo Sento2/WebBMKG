@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Profil;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,8 @@ class ProfilResource extends JsonResource
             'struktur_organisasi' => $this->struktur_organisasi,
             'jam_operasional' => $this->jam_operasional,
             'sosial_media' => $this->sosial_media,
+            'eskm_url' => $this->eskm_url ?: Profil::DEFAULT_ESKM_URL,
+            'eskm_periode' => $this->eskm_periode ?: 'Semester II 2026',
         ];
     }
 }

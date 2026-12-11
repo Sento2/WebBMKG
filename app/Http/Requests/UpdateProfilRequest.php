@@ -35,6 +35,8 @@ class UpdateProfilRequest extends FormRequest
             'sosial_media' => 'nullable|array',
             'sosial_media.instagram' => 'nullable|url',
             'sosial_media.tiktok' => 'nullable|url',
+            'eskm_url' => 'nullable|url|max:500',
+            'eskm_periode' => 'nullable|string|max:100',
         ];
     }
 }

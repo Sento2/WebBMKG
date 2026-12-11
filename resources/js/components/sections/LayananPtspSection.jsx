@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import Container from '../layout/Container';
-import { 
-    FileSpreadsheet, 
-    UploadCloud, 
-    Send, 
-    CheckCircle, 
-    AlertCircle, 
-    FileText, 
-    Sparkles, 
-    HelpCircle, 
+import {
+    FileSpreadsheet,
+    UploadCloud,
+    Send,
+    CheckCircle,
+    AlertCircle,
+    FileText,
+    Sparkles,
+    HelpCircle,
     GraduationCap,
     ShieldCheck,
     Sailboat,
@@ -16,12 +16,14 @@ import {
     BarChart3,
     MessageSquareText,
     ArrowRight,
-    User, 
-    Mail, 
-    Building2, 
-    ClipboardCheck, 
-    Copy 
+    User,
+    Mail,
+    Building2,
+    ClipboardCheck,
+    Copy,
+    ExternalLink
 } from 'lucide-react';
+import { useApp } from '../../context/AppContext';
 import { submitKritikMasukan, submitPtspForm } from '../../services/api';
 import { isGformMode, isKritikGformMode, kritikConfig, ptspConfig } from '../../config/ptsp';
 
@@ -99,6 +101,9 @@ function ServiceTabs({ serviceTab, setServiceTab }) {
 }
 
 export default function LayananPtspSection({ initialServiceTab = 'ptsp' }) {
+    const { profil } = useApp();
+    const eskmUrl = profil?.eskm_url || 'https://eskm.bmkg.go.id/survey/437231/0/2/2026-12/2026/0';
+    const eskmPeriode = profil?.eskm_periode || 'Semester II 2026';
     const [formData, setFormData] = useState({
         nama_lengkap: '',
         email_whatsapp: '',
@@ -228,12 +233,45 @@ export default function LayananPtspSection({ initialServiceTab = 'ptsp' }) {
                 <div className="mx-auto max-w-2xl text-center"><div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700"><Sparkles className="h-3.5 w-3.5" /> Pelayanan Terpadu Satu Pintu</div><h2 className="text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Layanan Data BMKG</h2><p className="mt-3 text-sm leading-relaxed text-slate-500">Pilih layanan yang sesuai dengan kebutuhan Anda. Ajukan permohonan data meteorologi, klimatologi, dan layanan khusus secara mudah dan transparan.</p></div>
                 <ServiceTabs serviceTab={serviceTab} setServiceTab={setServiceTab} />
 
-            <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{layananCards.map((service) => { const Icon = service.icon; const isSelected = selectedService === service.title; const serviceLink = isGformMode ? ptspConfig.serviceLinks.find((link) => link.title === service.title) : null; const cardClassName = 'group flex min-h-[285px] flex-col rounded-2xl border bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl ' + (isSelected ? 'border-blue-500 ring-4 ring-blue-100' : 'border-slate-200 hover:border-blue-200'); const actionLabel = isGformMode ? (serviceLink?.url ? 'Ajukan sekarang' : 'Formulir belum tersedia') : (isSelected ? 'Layanan dipilih' : 'Ajukan sekarang'); const actionClassName = 'mt-5 flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[10px] font-black uppercase tracking-[0.12em] transition ' + (isSelected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-blue-700 group-hover:border-blue-300 group-hover:bg-blue-50'); const cardContent = <><div className="flex flex-1 flex-col items-center text-center"><span className={'flex size-11 items-center justify-center rounded-xl border ' + toneClasses[service.tone]}><Icon className="size-5" /></span><h3 className="mt-4 text-base font-black text-slate-900">{service.title}</h3><p className="mt-2 max-w-[230px] text-xs leading-5 text-slate-500">{service.description}</p></div><div className="my-5 border-t border-slate-100" /><div className="text-center"><p className="text-2xl font-black tracking-tight text-slate-950">{service.price}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-blue-600">{service.unit}</p></div><span className={actionClassName}>{actionLabel} {serviceLink?.url || !isGformMode ? <ArrowRight className="size-3.5" /> : null}</span></>; if (isGformMode && serviceLink?.url) return <a key={service.title} href={serviceLink.url} target="_blank" rel="noopener noreferrer" className={cardClassName}>{cardContent}</a>; if (isGformMode) return <button key={service.title} type="button" disabled className={cardClassName + ' cursor-not-allowed opacity-80'}>{cardContent}</button>; return <button key={service.title} type="button" onClick={() => chooseService(service)} className={cardClassName}>{cardContent}</button>; })}</div>
+                <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">{layananCards.map((service) => { const Icon = service.icon; const isSelected = selectedService === service.title; const serviceLink = isGformMode ? ptspConfig.serviceLinks.find((link) => link.title === service.title) : null; const cardClassName = 'group flex min-h-[285px] flex-col rounded-2xl border bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl ' + (isSelected ? 'border-blue-500 ring-4 ring-blue-100' : 'border-slate-200 hover:border-blue-200'); const actionLabel = isGformMode ? (serviceLink?.url ? 'Ajukan sekarang' : 'Formulir belum tersedia') : (isSelected ? 'Layanan dipilih' : 'Ajukan sekarang'); const actionClassName = 'mt-5 flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[10px] font-black uppercase tracking-[0.12em] transition ' + (isSelected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-200 bg-slate-50 text-blue-700 group-hover:border-blue-300 group-hover:bg-blue-50'); const cardContent = <><div className="flex flex-1 flex-col items-center text-center"><span className={'flex size-11 items-center justify-center rounded-xl border ' + toneClasses[service.tone]}><Icon className="size-5" /></span><h3 className="mt-4 text-base font-black text-slate-900">{service.title}</h3><p className="mt-2 max-w-[230px] text-xs leading-5 text-slate-500">{service.description}</p></div><div className="my-5 border-t border-slate-100" /><div className="text-center"><p className="text-2xl font-black tracking-tight text-slate-950">{service.price}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-blue-600">{service.unit}</p></div><span className={actionClassName}>{actionLabel} {serviceLink?.url || !isGformMode ? <ArrowRight className="size-3.5" /> : null}</span></>; if (isGformMode && serviceLink?.url) return <a key={service.title} href={serviceLink.url} target="_blank" rel="noopener noreferrer" className={cardClassName}>{cardContent}</a>; if (isGformMode) return <button key={service.title} type="button" disabled className={cardClassName + ' cursor-not-allowed opacity-80'}>{cardContent}</button>; return <button key={service.title} type="button" onClick={() => chooseService(service)} className={cardClassName}>{cardContent}</button>; })}</div>
 
                 <PtspWorkflow />
 
+                <div className="mt-8 overflow-hidden rounded-3xl border border-emerald-200/80 bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 p-6 text-white shadow-lg shadow-emerald-900/10 sm:p-8">
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="max-w-2xl">
+                            <div className="inline-flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-50">
+                                    <ClipboardCheck className="size-3.5" />
+                                    Indeks Kepuasan Masyarakat
+                                </span>
+                                {eskmPeriode && (
+                                    <span className="rounded-full bg-emerald-950/25 px-2.5 py-1 text-[11px] font-semibold text-emerald-100">
+                                        {eskmPeriode}
+                                    </span>
+                                )}
+                            </div>
+                            <h3 className="mt-3 text-xl font-black tracking-tight sm:text-2xl">
+                                Survei Kepuasan Masyarakat (e-SKM BMKG)
+                            </h3>
+                            <p className="mt-2 text-xs leading-relaxed text-emerald-50/90 sm:text-sm">
+                                Sudah menggunakan layanan informasi atau data dari Stasiun Meteorologi Kelas I Mutiara SIS Al-Jufri Palu? Luangkan 2 menit untuk mengisi survei resmi e-SKM BMKG guna membantu peningkatan mutu pelayanan kami.
+                            </p>
+                        </div>
+                        <a
+                            href={eskmUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-emerald-700 shadow-md transition hover:bg-emerald-50"
+                        >
+                            <span>Isi Survei e-SKM</span>
+                            <ExternalLink className="size-4" />
+                        </a>
+                    </div>
+                </div>
+
                 <div className={`${isGformMode ? 'hidden' : 'grid'} grid-cols-1 gap-8 lg:grid-cols-12`}>
-                    
+
                     {/* Left Column: Panduan & Informasi Tarif Rp0 */}
                     <div className="lg:col-span-5 space-y-6">
                         {/* Box 1: Tarif Rp0 Mahasiswa */}
@@ -299,148 +337,148 @@ export default function LayananPtspSection({ initialServiceTab = 'ptsp' }) {
                                 <a href={ptspConfig.gformUrl} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-800"><Send className="h-4 w-4" /> Ajukan Permohonan</a>
                             </div>
                         ) : (
-                        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
-                            
-                            <h3 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
-                                <FileSpreadsheet className="w-5 h-5 text-blue-600" />
-                                <span>Formulir Permohonan Data PTSP</span>
-                            </h3>
-                            <p className="text-xs text-slate-500 mb-6">
-                                Pastikan data yang dimasukkan valid agar petugas kami dapat segera memproses permintaan Anda.
-                            </p>
+                            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
 
-                            {errorMsg && (
-                                <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-                                    <AlertCircle className="w-4 h-4 shrink-0" />
-                                    <span>{errorMsg}</span>
-                                </div>
-                            )}
+                                <h3 className="text-lg font-bold text-slate-900 mb-1 flex items-center gap-2">
+                                    <FileSpreadsheet className="w-5 h-5 text-blue-600" />
+                                    <span>Formulir Permohonan Data PTSP</span>
+                                </h3>
+                                <p className="text-xs text-slate-500 mb-6">
+                                    Pastikan data yang dimasukkan valid agar petugas kami dapat segera memproses permintaan Anda.
+                                </p>
 
-                            <form onSubmit={handleSubmit} className="space-y-4 text-xs sm:text-sm">
-                                
-                                {/* Nama Lengkap */}
-                                <div>
-                                    <label className="block font-semibold text-slate-700 mb-1.5">
-                                        Nama Lengkap Pemohon <span className="text-red-500">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                                        <input 
-                                            type="text"
-                                            name="nama_lengkap"
-                                            value={formData.nama_lengkap}
-                                            onChange={handleInputChange}
-                                            placeholder="Masukkan nama lengkap sesuai KTP/KTM"
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                            required
-                                        />
+                                {errorMsg && (
+                                    <div className="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                                        <AlertCircle className="w-4 h-4 shrink-0" />
+                                        <span>{errorMsg}</span>
                                     </div>
-                                </div>
+                                )}
 
-                                {/* Kontak Email & WhatsApp */}
-                                <div>
-                                    <label className="block font-semibold text-slate-700 mb-1.5">
-                                        Email & Nomor WhatsApp <span className="text-red-500">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                                        <input 
-                                            type="text"
-                                            name="email_whatsapp"
-                                            value={formData.email_whatsapp}
-                                            onChange={handleInputChange}
-                                            placeholder="Contoh: nama@gmail.com / 08123456789"
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                            required
-                                        />
-                                    </div>
-                                    <p className="text-[11px] text-slate-400 mt-1">
-                                        Data hasil analisis akan dikirimkan ke kontak ini.
-                                    </p>
-                                </div>
+                                <form onSubmit={handleSubmit} className="space-y-4 text-xs sm:text-sm">
 
-                                {/* Asal Instansi / Universitas */}
-                                <div>
-                                    <label className="block font-semibold text-slate-700 mb-1.5">
-                                        Asal Instansi / Universitas <span className="text-red-500">*</span>
-                                    </label>
-                                    <div className="relative">
-                                        <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                                        <input 
-                                            type="text"
-                                            name="asal_instansi_universitas"
-                                            value={formData.asal_instansi_universitas}
-                                            onChange={handleInputChange}
-                                            placeholder="Contoh: Universitas Tadulako, Pemkot Palu, Dinas ESDM Sulteng..."
-                                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                            required
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Keperluan Data */}
-                                <div>
-                                    <label className="block font-semibold text-slate-700 mb-1.5">
-                                        Rincian & Keperluan Data <span className="text-red-500">*</span>
-                                    </label>
-                                    <textarea 
-                                        name="keperluan_data"
-                                        rows={4}
-                                        value={formData.keperluan_data}
-                                        onChange={handleInputChange}
-                                        placeholder="Sebutkan jenis data yang dibutuhkan (contoh: Data Curah Hujan Harian Stasiun Mutiara Sis Al-Jufri tahun 2020-2025 untuk penelitian banjir Palu)"
-                                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
-                                        required
-                                    />
-                                </div>
-
-                                {/* Upload Berkas KTP / Surat */}
-                                <div>
-                                    <label className="block font-semibold text-slate-700 mb-1.5">
-                                        Lampiran Identitas / Surat Pengantar (PDF, JPG, PNG maks 5MB) <span className="text-red-500">*</span>
-                                    </label>
-                                    <div className="border-2 border-dasmhed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50 relative">
-                                        <input 
-                                            type="file"
-                                            accept=".pdf,.jpg,.jpeg,.png"
-                                            onChange={handleFileChange}
-                                            className="absolute inset-0 opacity-0 cursor-pointer"
-                                        />
-                                        <div className="flex flex-col items-center justify-center gap-1.5 text-slate-600">
-                                            <UploadCloud className="w-7 h-7 text-blue-600" />
-                                            <p className="text-xs font-semibold">
-                                                {selectedFile ? selectedFile.name : 'Klik untuk memilih file atau seret file ke sini'}
-                                            </p>
-                                            <span className="text-[10px] text-slate-400">
-                                                Surat Pengantar Kampus (untuk tarif Rp0) atau Scan KTP
-                                            </span>
+                                    {/* Nama Lengkap */}
+                                    <div>
+                                        <label className="block font-semibold text-slate-700 mb-1.5">
+                                            Nama Lengkap Pemohon <span className="text-red-500">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                type="text"
+                                                name="nama_lengkap"
+                                                value={formData.nama_lengkap}
+                                                onChange={handleInputChange}
+                                                placeholder="Masukkan nama lengkap sesuai KTP/KTM"
+                                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required
+                                            />
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Tombol Submit */}
-                                <div className="pt-3">
-                                    <button 
-                                        type="submit"
-                                        disabled={submitting}
-                                        className="w-full py-3 px-6 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
-                                    >
-                                        {submitting ? (
-                                            <>
-                                                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                                <span>Mengirim Permohonan...</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Send className="w-4 h-4" />
-                                                <span>Kirim Permohonan PTSP</span>
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
+                                    {/* Kontak Email & WhatsApp */}
+                                    <div>
+                                        <label className="block font-semibold text-slate-700 mb-1.5">
+                                            Email & Nomor WhatsApp <span className="text-red-500">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                type="text"
+                                                name="email_whatsapp"
+                                                value={formData.email_whatsapp}
+                                                onChange={handleInputChange}
+                                                placeholder="Contoh: nama@gmail.com / 08123456789"
+                                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required
+                                            />
+                                        </div>
+                                        <p className="text-[11px] text-slate-400 mt-1">
+                                            Data hasil analisis akan dikirimkan ke kontak ini.
+                                        </p>
+                                    </div>
 
-                            </form>
-                        </div>
+                                    {/* Asal Instansi / Universitas */}
+                                    <div>
+                                        <label className="block font-semibold text-slate-700 mb-1.5">
+                                            Asal Instansi / Universitas <span className="text-red-500">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                            <input
+                                                type="text"
+                                                name="asal_instansi_universitas"
+                                                value={formData.asal_instansi_universitas}
+                                                onChange={handleInputChange}
+                                                placeholder="Contoh: Universitas Tadulako, Pemkot Palu, Dinas ESDM Sulteng..."
+                                                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                                required
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Keperluan Data */}
+                                    <div>
+                                        <label className="block font-semibold text-slate-700 mb-1.5">
+                                            Rincian & Keperluan Data <span className="text-red-500">*</span>
+                                        </label>
+                                        <textarea
+                                            name="keperluan_data"
+                                            rows={4}
+                                            value={formData.keperluan_data}
+                                            onChange={handleInputChange}
+                                            placeholder="Sebutkan jenis data yang dibutuhkan (contoh: Data Curah Hujan Harian Stasiun Mutiara Sis Al-Jufri tahun 2020-2025 untuk penelitian banjir Palu)"
+                                            className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                            required
+                                        />
+                                    </div>
+
+                                    {/* Upload Berkas KTP / Surat */}
+                                    <div>
+                                        <label className="block font-semibold text-slate-700 mb-1.5">
+                                            Lampiran Identitas / Surat Pengantar (PDF, JPG, PNG maks 5MB) <span className="text-red-500">*</span>
+                                        </label>
+                                        <div className="border-2 border-dasmhed border-slate-300 hover:border-blue-500 rounded-xl p-4 text-center cursor-pointer transition bg-slate-50/50 relative">
+                                            <input
+                                                type="file"
+                                                accept=".pdf,.jpg,.jpeg,.png"
+                                                onChange={handleFileChange}
+                                                className="absolute inset-0 opacity-0 cursor-pointer"
+                                            />
+                                            <div className="flex flex-col items-center justify-center gap-1.5 text-slate-600">
+                                                <UploadCloud className="w-7 h-7 text-blue-600" />
+                                                <p className="text-xs font-semibold">
+                                                    {selectedFile ? selectedFile.name : 'Klik untuk memilih file atau seret file ke sini'}
+                                                </p>
+                                                <span className="text-[10px] text-slate-400">
+                                                    Surat Pengantar Kampus (untuk tarif Rp0) atau Scan KTP
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Tombol Submit */}
+                                    <div className="pt-3">
+                                        <button
+                                            type="submit"
+                                            disabled={submitting}
+                                            className="w-full py-3 px-6 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                                        >
+                                            {submitting ? (
+                                                <>
+                                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                                                    <span>Mengirim Permohonan...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Send className="w-4 h-4" />
+                                                    <span>Kirim Permohonan PTSP</span>
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+
+                                </form>
+                            </div>
                         )}
                     </div>
 

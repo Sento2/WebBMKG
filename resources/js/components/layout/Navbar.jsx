@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { AlertTriangle, Building2, ChevronDown, CloudRain, Menu, Network, Plane, Radio, Ship, X } from 'lucide-react';
+import { AlertTriangle, Building2, ChevronDown, ClipboardCheck, CloudRain, ExternalLink, FileSpreadsheet, Menu, Network, Plane, Radio, Ship, X } from 'lucide-react';
 import Container from './Container';
 
 const profileItems = [
@@ -42,9 +42,9 @@ function TimeBar() {
                         <span className="px-2 text-slate-400">/</span>
                         {utcTimeFormatter.format(now).replaceAll('.', ':')} UTC
                     </time>
-                    </div>
-                </Container>
-            </div>
+                </div>
+            </Container>
+        </div>
     );
 }
 
@@ -53,11 +53,14 @@ export default function Navbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
     const [cuacaDropdownOpen, setCuacaDropdownOpen] = useState(false);
+    const [layananDropdownOpen, setLayananDropdownOpen] = useState(false);
     const mobileButton = useRef(null);
     const profileCloseTimer = useRef(null);
     const dropdownCloseTimer = useRef(null);
+    const layananCloseTimer = useRef(null);
     const pendingProfileFocus = useRef(null);
     const pendingWeatherFocus = useRef(null);
+    const eskmUrl = profil?.eskm_url || 'https://eskm.bmkg.go.id/survey/437231/0/2/2026-12/2026/0';
     const stationName = profil?.nama_lengkap || 'Stasiun Meteorologi Kelas I Mutiara Sis Al-Jufri Palu';
     const stationParts = stationName.match(/^(Stasiun Meteorologi Kelas \S+)\s+(.+)$/);
     const isProfileActive = profileItems.some(({ tab }) => tab === activeTab);
@@ -66,6 +69,7 @@ export default function Navbar() {
     useEffect(() => () => {
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(layananCloseTimer.current);
     }, []);
 
     useEffect(() => {
@@ -105,15 +109,28 @@ export default function Navbar() {
     const openProfileDropdown = () => {
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(layananCloseTimer.current);
         setCuacaDropdownOpen(false);
+        setLayananDropdownOpen(false);
         setProfileDropdownOpen(true);
     };
 
     const openWeatherDropdown = () => {
         window.clearTimeout(dropdownCloseTimer.current);
         window.clearTimeout(profileCloseTimer.current);
+        window.clearTimeout(layananCloseTimer.current);
         setProfileDropdownOpen(false);
+        setLayananDropdownOpen(false);
         setCuacaDropdownOpen(true);
+    };
+
+    const openLayananDropdown = () => {
+        window.clearTimeout(layananCloseTimer.current);
+        window.clearTimeout(profileCloseTimer.current);
+        window.clearTimeout(dropdownCloseTimer.current);
+        setProfileDropdownOpen(false);
+        setCuacaDropdownOpen(false);
+        setLayananDropdownOpen(true);
     };
 
     useEffect(() => {
@@ -128,16 +145,16 @@ export default function Navbar() {
     const navigateTo = (tab) => {
         window.clearTimeout(profileCloseTimer.current);
         window.clearTimeout(dropdownCloseTimer.current);
+        window.clearTimeout(layananCloseTimer.current);
         setActiveTab(tab);
         setMobileMenuOpen(false);
         setProfileDropdownOpen(false);
         setCuacaDropdownOpen(false);
+        setLayananDropdownOpen(false);
     };
-    const navItemClass = (isActive, isMobile = false) => `flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 lg:gap-1.5 lg:rounded-lg lg:px-3 lg:py-2 lg:text-[13px] ${
-        isMobile ? 'w-full' : ''
-    } ${
-        isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50 hover:text-blue-700 lg:text-slate-600'
-    }`;
+    const navItemClass = (isActive, isMobile = false) => `flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 lg:gap-1.5 lg:rounded-lg lg:px-3 lg:py-2 lg:text-[13px] ${isMobile ? 'w-full' : ''
+        } ${isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50 hover:text-blue-700 lg:text-slate-600'
+        }`;
 
     const navigation = (isMobile) => (
         <>
@@ -218,17 +235,61 @@ export default function Navbar() {
                 </button>
                 <div id={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'} aria-hidden={!cuacaDropdownOpen} inert={!cuacaDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-64 pt-2'} ${cuacaDropdownOpen ? 'is-open' : ''}`}>
                     <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
-                    <div className={isMobile ? 'mt-1 space-y-1 border-l-2 border-blue-100 pl-3 ml-2' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
-                        {weatherItems.map(({ tab, label, icon: Icon }) => (
-                            <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab, isMobile)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
-                        ))}
-                    </div>
+                        <div className={isMobile ? 'mt-1 space-y-1 border-l-2 border-blue-100 pl-3 ml-2' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
+                            {weatherItems.map(({ tab, label, icon: Icon }) => (
+                                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab, isMobile)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
-            {[{ tab: 'berita', label: 'Publikasi' }, { tab: 'ptsp', label: 'Layanan' }].map(({ tab, label }) => (
-                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={navItemClass(activeTab === tab, isMobile)} aria-current={activeTab === tab ? 'page' : undefined}>{label}</button>
-            ))}
+            <button type="button" onClick={() => navigateTo('berita')} className={navItemClass(activeTab === 'berita', isMobile)} aria-current={activeTab === 'berita' ? 'page' : undefined}>Publikasi</button>
+            <div className="relative" onPointerEnter={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') openLayananDropdown();
+            }} onPointerLeave={(event) => {
+                if (!isMobile && event.pointerType !== 'touch') {
+                    window.clearTimeout(layananCloseTimer.current);
+                    layananCloseTimer.current = window.setTimeout(() => setLayananDropdownOpen(false), 200);
+                }
+            }} onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                    window.clearTimeout(layananCloseTimer.current);
+                    setLayananDropdownOpen(false);
+                }
+            }} onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    setLayananDropdownOpen(false);
+                    event.currentTarget.querySelector('button').focus();
+                }
+            }}>
+                <button type="button" onClick={() => { window.clearTimeout(layananCloseTimer.current); setProfileDropdownOpen(false); setCuacaDropdownOpen(false); setLayananDropdownOpen(!layananDropdownOpen); }} className={`${navItemClass(activeTab === 'ptsp' || layananDropdownOpen, isMobile)} ${isMobile ? 'justify-between' : ''}`} aria-expanded={layananDropdownOpen} aria-controls={isMobile ? 'mobile-layanan-navigation' : 'layanan-navigation'}>
+                    Layanan<ChevronDown className={`size-4 transition-transform lg:size-3.5 ${layananDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <div id={isMobile ? 'mobile-layanan-navigation' : 'layanan-navigation'} aria-hidden={!layananDropdownOpen} inert={!layananDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-64 pt-2'} ${layananDropdownOpen ? 'is-open' : ''}`}>
+                    <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
+                        <div className={isMobile ? 'mt-1 space-y-1 border-l-2 border-blue-100 pl-3 ml-2' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
+                            <button type="button" onClick={() => navigateTo('ptsp')} className={`${navItemClass(activeTab === 'ptsp', isMobile)} w-full text-left`} aria-current={activeTab === 'ptsp' ? 'page' : undefined}>
+                                <FileSpreadsheet className="size-4 shrink-0 text-blue-600" />
+                                Pelayanan Data (PTSP)
+                            </button>
+                            <a
+                                href={eskmUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => { setMobileMenuOpen(false); setLayananDropdownOpen(false); }}
+                                className={`${navItemClass(false, isMobile)} w-full justify-between text-left`}
+                            >
+                                <span className="flex items-center gap-2 lg:gap-1.5">
+                                    <ClipboardCheck className="size-4 shrink-0 text-emerald-600" />
+                                    Survei Kepuasan (e-SKM)
+                                </span>
+                                <ExternalLink className="size-3.5 shrink-0 text-slate-400" />
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </>
     );
     const contactLink = (isMobile = false) => (
