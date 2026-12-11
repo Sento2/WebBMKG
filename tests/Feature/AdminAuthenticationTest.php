@@ -35,3 +35,24 @@ it('rejects a non-admin user from the admin login', function () {
         'password' => 'secret-password',
     ])->assertUnauthorized();
 });
+
+it('allows the same admin account to stay logged in on multiple devices simultaneously', function () {
+    User::factory()->create([
+        'email' => 'multi@example.com',
+        'password' => 'secret-password',
+        'is_admin' => true,
+    ]);
+
+    $firstToken = $this->postJson('/api/admin/login', [
+        'email' => 'multi@example.com',
+        'password' => 'secret-password',
+    ])->assertOk()->json('token');
+
+    $secondToken = $this->postJson('/api/admin/login', [
+        'email' => 'multi@example.com',
+        'password' => 'secret-password',
+    ])->assertOk()->json('token');
+
+    $this->withToken($firstToken)->getJson('/api/admin/me')->assertOk();
+    $this->withToken($secondToken)->getJson('/api/admin/me')->assertOk();
+});

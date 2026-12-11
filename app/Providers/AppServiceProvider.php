@@ -33,7 +33,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('admin-login', function (Request $request) {
-            return Limit::perMinute(5)->by($request->ip().'|'.$request->input('email'));
+            return Limit::perMinute(15)
+                ->by($request->ip().'|'.$request->input('email'))
+                ->response(function () {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Terlalu banyak percobaan login. Tunggu 1 menit lalu coba lagi.',
+                    ], 429);
+                });
         });
 
         RateLimiter::for('admin-upload', function (Request $request) {
