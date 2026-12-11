@@ -199,8 +199,8 @@ export default function BeritaSection({ mode = 'artikel' }) {
                 )}
 
                 {isPeraturanMode && (
-                    <div className="mb-8 flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs md:flex-row md:items-center md:justify-between">
-                        <div className="flex flex-wrap items-center gap-2">
+                    <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-center md:justify-between">
+                        <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-x-auto md:gap-6">
                             {subCategories.map((sub) => {
                                 const isSubActive = subCategory === sub.value;
 
@@ -210,24 +210,24 @@ export default function BeritaSection({ mode = 'artikel' }) {
                                         type="button"
                                         onClick={() => setSubCategory(sub.value)}
                                         aria-pressed={isSubActive}
-                                        className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                                        className={`inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-bold transition-colors ${
                                             isSubActive
-                                                ? 'bg-blue-600 text-white shadow-xs'
-                                                : 'bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+                                                ? 'border-blue-600 text-blue-700'
+                                                : 'border-transparent text-slate-400 hover:text-slate-600'
                                         }`}
                                     >
-                                        {sub.label}
+                                        <span>{sub.value === 'semua' ? 'Semua' : sub.label}</span>
                                     </button>
                                 );
                             })}
                         </div>
-                        <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-400 focus-within:border-blue-400 focus-within:bg-white">
+                        <label className="flex min-h-11 shrink-0 items-center gap-2 rounded-xl border bg-white px-3 py-2 text-sm text-slate-400">
                             <Search className="size-4" />
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder="Cari peraturan..."
-                                className="w-full min-w-0 bg-transparent text-sm text-slate-800 outline-none md:w-52"
+                                className="w-full min-w-0 text-base outline-none md:w-48"
                             />
                         </label>
                     </div>
