@@ -794,18 +794,31 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                     </div>
                 </div>
 
+                <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs lg:hidden">
+                    <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Lokasi aktif</p>
+                        <p className="truncate text-sm font-black text-slate-900">{selectedRegionId ? selectedRegion.desa : 'Kota Palu & Sekitarnya'}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setSidebarOpen(true)}
+                        className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-blue-700"
+                    >
+                        <Search className="size-3.5" />
+                        <span>Pilih Lokasi ({visibleRegions.length})</span>
+                    </button>
+                </div>
+
                 <div className="weather-map-shell relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xl">
                     {loading && forecastData.length === 0 && <MapLoadingOverlay />}
-                    <div className="weather-mobile-map-header pointer-events-none absolute inset-x-3 top-3 z-[24] flex items-center justify-between lg:hidden">
-                        <div className="rounded-xl bg-white/95 px-3 py-2 shadow-sm"><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Peta sebaran cuaca</p><p className="text-sm font-black text-slate-900">{selectedRegionId ? selectedRegion.desa : 'Pilih lokasi'}</p><span className="mt-0.5 block text-[10px] text-slate-500">Gunakan dua jari untuk menggeser</span></div>
-                    </div>
                     
                     {/* Kontainer DOM Leaflet Map */}
-                    <div ref={mapElementRef} className="weather-map-element h-[480px] w-full bg-slate-100 sm:h-[620px]" />
+                    <div ref={mapElementRef} className="weather-map-element h-[420px] w-full bg-slate-100 sm:h-[520px] lg:h-[620px]" />
 
                     {sidebarOpen && <button type="button" className="mobile-drawer-backdrop lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup daftar lokasi" />}
                     {sidebarOpen && <div className="weather-location-drawer absolute left-4 top-4 z-[30] flex max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-[320px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white/95 shadow-xl backdrop-blur-md">
                         <div className="border-b border-slate-100 p-3">
+                            <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-slate-200 lg:hidden" aria-hidden="true" />
                             <div className="mb-2 flex items-center justify-between lg:hidden"><span className="text-sm font-black text-slate-900">Daftar lokasi ({visibleRegions.length})</span><button type="button" onClick={() => setSidebarOpen(false)} className="mobile-drawer-close rounded-full text-slate-500 hover:bg-slate-100" aria-label="Tutup daftar lokasi"><X className="size-5" /></button></div>
                             <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
                                 <Search className="size-4 shrink-0 text-slate-400" />
@@ -867,8 +880,8 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                             {visibleRegions.length === 0 && <p className="p-4 text-center text-xs text-slate-400">Lokasi tidak ditemukan.</p>}
                         </div>
                     </div>}
-                    <button type="button" onClick={() => setSidebarOpen((open) => !open)} className={`absolute top-4 z-[40] rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-lg transition hover:text-blue-600 ${sidebarOpen ? 'left-[304px]' : 'left-4'}`} aria-label={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'} title={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'}>
-                        {sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}<span className="mobile-drawer-label">{sidebarOpen ? 'Tutup daftar lokasi' : `Daftar lokasi (${visibleRegions.length})`}</span>
+                    <button type="button" onClick={() => setSidebarOpen((open) => !open)} className={`absolute top-4 z-[40] hidden rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-lg transition hover:text-blue-600 lg:inline-flex ${sidebarOpen ? 'left-[304px]' : 'left-4'}`} aria-label={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'} title={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'}>
+                        {sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
                     </button>
 
                     {/* Tag Lokasi Terpilih (Kiri Atas) */}

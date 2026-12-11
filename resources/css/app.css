@@ -902,14 +902,16 @@ html {
     }
 
     .marine-map-canvas > .marine-map-element {
-        height: 60dvh !important;
-        min-height: 360px !important;
-        max-height: 680px !important;
+        height: 54dvh !important;
+        min-height: 340px !important;
+        max-height: 520px !important;
     }
 
-    .marine-map-canvas > .absolute.bottom-4.left-4 {
+    .marine-map-canvas > .marine-wave-legend {
         bottom: auto !important;
-        top: calc(60dvh - 8.5rem) !important;
+        top: calc(54dvh - 10.75rem) !important;
+        left: 0.75rem !important;
+        padding: 0.625rem 0.75rem !important;
     }
 
     .weather-location-drawer,
@@ -918,25 +920,26 @@ html {
     .cuaca-penerbangan-section aside {
         position: fixed !important;
         inset: auto 0 0 !important;
-        z-index: 45 !important;
+        z-index: 1050 !important;
         width: 100% !important;
         max-width: none !important;
-        max-height: 70dvh !important;
+        max-height: 76dvh !important;
         height: auto !important;
-        border-radius: 1rem 1rem 0 0 !important;
+        border-radius: 1.5rem 1.5rem 0 0 !important;
         border-right: 0 !important;
         border-bottom: 0 !important;
-        box-shadow: 0 -12px 30px -18px rgba(15, 23, 42, 0.55) !important;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-shadow: 0 -20px 45px -12px rgba(15, 23, 42, 0.35) !important;
     }
 
     .weather-location-drawer {
-        z-index: 90 !important;
+        z-index: 1050 !important;
     }
 
     .marine-location-drawer,
     .aviation-location-drawer,
     .cuaca-penerbangan-section aside {
-        z-index: 90 !important;
+        z-index: 1050 !important;
     }
 
     .weather-location-drawer > div:last-child {
@@ -1014,8 +1017,9 @@ html {
     .mobile-drawer-backdrop {
         position: fixed;
         inset: 0;
-        z-index: 85;
-        background: rgba(15, 23, 42, 0.28);
+        z-index: 1040;
+        background: rgba(15, 23, 42, 0.45);
+        backdrop-filter: blur(2px);
     }
 
     .leaflet-control-zoom a,

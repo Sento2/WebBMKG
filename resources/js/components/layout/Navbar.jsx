@@ -133,13 +133,15 @@ export default function Navbar() {
         setProfileDropdownOpen(false);
         setCuacaDropdownOpen(false);
     };
-    const navItemClass = (isActive) => `flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 ${
-        isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-blue-700'
+    const navItemClass = (isActive, isMobile = false) => `flex min-h-11 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 lg:min-h-0 lg:gap-1.5 lg:rounded-lg lg:px-3 lg:py-2 lg:text-[13px] ${
+        isMobile ? 'w-full' : ''
+    } ${
+        isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50 hover:text-blue-700 lg:text-slate-600'
     }`;
 
     const navigation = (isMobile) => (
         <>
-            <button type="button" onClick={() => navigateTo('beranda')} className={navItemClass(activeTab === 'beranda')} aria-current={activeTab === 'beranda' ? 'page' : undefined}>Beranda</button>
+            <button type="button" onClick={() => navigateTo('beranda')} className={navItemClass(activeTab === 'beranda', isMobile)} aria-current={activeTab === 'beranda' ? 'page' : undefined}>Beranda</button>
             <div className="relative" onPointerEnter={(event) => {
                 if (!isMobile && event.pointerType !== 'touch') openProfileDropdown();
             }} onPointerLeave={(event) => {
@@ -169,14 +171,14 @@ export default function Navbar() {
                     event.currentTarget.querySelector('button').focus();
                 }
             }}>
-                <button type="button" onClick={() => { window.clearTimeout(profileCloseTimer.current); setCuacaDropdownOpen(false); setProfileDropdownOpen(!profileDropdownOpen); }} className={`${navItemClass(isProfileActive || profileDropdownOpen)} ${isMobile ? 'w-full justify-between' : ''}`} aria-expanded={profileDropdownOpen} aria-controls={isMobile ? 'mobile-profile-navigation' : 'profile-navigation'}>
-                    Profil<ChevronDown className={`size-3.5 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+                <button type="button" onClick={() => { window.clearTimeout(profileCloseTimer.current); setCuacaDropdownOpen(false); setProfileDropdownOpen(!profileDropdownOpen); }} className={`${navItemClass(isProfileActive || profileDropdownOpen, isMobile)} ${isMobile ? 'justify-between' : ''}`} aria-expanded={profileDropdownOpen} aria-controls={isMobile ? 'mobile-profile-navigation' : 'profile-navigation'}>
+                    Profil<ChevronDown className={`size-4 transition-transform lg:size-3.5 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
                 <div id={isMobile ? 'mobile-profile-navigation' : 'profile-navigation'} aria-hidden={!profileDropdownOpen} inert={!profileDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-60 pt-2'} ${profileDropdownOpen ? 'is-open' : ''}`}>
                     <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
-                        <div className={isMobile ? 'mt-1 space-y-1 border-l border-blue-100 pl-3' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
+                        <div className={isMobile ? 'mt-1 space-y-1 border-l-2 border-blue-100 pl-3 ml-2' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
                             {profileItems.map(({ tab, label, icon: Icon }) => (
-                                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
+                                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab, isMobile)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
                             ))}
                         </div>
                     </div>
@@ -211,26 +213,34 @@ export default function Navbar() {
                     event.currentTarget.querySelector('button').focus();
                 }
             }}>
-                <button type="button" onClick={() => { window.clearTimeout(dropdownCloseTimer.current); setCuacaDropdownOpen(!cuacaDropdownOpen); }} className={`${navItemClass(isWeatherActive || cuacaDropdownOpen)} ${isMobile ? 'w-full justify-between' : ''}`} aria-expanded={cuacaDropdownOpen} aria-controls={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'}>
-                    Cuaca<ChevronDown className={`size-3.5 transition-transform ${cuacaDropdownOpen ? 'rotate-180' : ''}`} />
+                <button type="button" onClick={() => { window.clearTimeout(dropdownCloseTimer.current); setProfileDropdownOpen(false); setCuacaDropdownOpen(!cuacaDropdownOpen); }} className={`${navItemClass(isWeatherActive || cuacaDropdownOpen, isMobile)} ${isMobile ? 'justify-between' : ''}`} aria-expanded={cuacaDropdownOpen} aria-controls={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'}>
+                    Cuaca<ChevronDown className={`size-4 transition-transform lg:size-3.5 ${cuacaDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
                 <div id={isMobile ? 'mobile-weather-navigation' : 'weather-navigation'} aria-hidden={!cuacaDropdownOpen} inert={!cuacaDropdownOpen} className={`weather-dropdown ${isMobile ? 'weather-dropdown-mobile' : 'weather-dropdown-desktop absolute left-0 top-full z-50 w-64 pt-2'} ${cuacaDropdownOpen ? 'is-open' : ''}`}>
                     <div className={isMobile ? 'min-h-0 overflow-hidden' : ''}>
-                    <div className={isMobile ? 'mt-1 space-y-1 border-l border-blue-100 pl-3' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
+                    <div className={isMobile ? 'mt-1 space-y-1 border-l-2 border-blue-100 pl-3 ml-2' : 'space-y-1 rounded-2xl border border-blue-100 bg-white p-2 shadow-xl shadow-blue-950/10'}>
                         {weatherItems.map(({ tab, label, icon: Icon }) => (
-                            <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
+                            <button key={tab} type="button" onClick={() => navigateTo(tab)} className={`${navItemClass(activeTab === tab, isMobile)} w-full text-left`} aria-current={activeTab === tab ? 'page' : undefined}><Icon className="size-4 shrink-0 text-blue-600" />{label}</button>
                         ))}
                     </div>
                     </div>
                 </div>
             </div>
             {[{ tab: 'berita', label: 'Publikasi' }, { tab: 'ptsp', label: 'Layanan' }].map(({ tab, label }) => (
-                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={navItemClass(activeTab === tab)} aria-current={activeTab === tab ? 'page' : undefined}>{label}</button>
+                <button key={tab} type="button" onClick={() => navigateTo(tab)} className={navItemClass(activeTab === tab, isMobile)} aria-current={activeTab === tab ? 'page' : undefined}>{label}</button>
             ))}
         </>
     );
-    const contactLink = (
-        <a href="#kontak" onClick={() => { setMobileMenuOpen(false); setProfileDropdownOpen(false); setCuacaDropdownOpen(false); }} className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">Kontak Kami</a>
+    const contactLink = (isMobile = false) => (
+        <a
+            href="#kontak"
+            onClick={() => { setMobileMenuOpen(false); setProfileDropdownOpen(false); setCuacaDropdownOpen(false); }}
+            className={isMobile
+                ? 'flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700'
+                : 'inline-flex items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-[13px] font-medium text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'}
+        >
+            Kontak Kami
+        </a>
     );
 
     return (
@@ -250,15 +260,23 @@ export default function Navbar() {
                     </span>
                 </button>
                 <nav aria-label="Navigasi utama" className="hidden items-center gap-1 lg:flex">{navigation(false)}</nav>
-                <div className="hidden justify-self-end lg:block">{contactLink}</div>
-                <button ref={mobileButton} type="button" onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setCuacaDropdownOpen(false); }} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 lg:hidden" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation">
+                <div className="hidden justify-self-end lg:block">{contactLink(false)}</div>
+                <button ref={mobileButton} type="button" onClick={() => { setMobileMenuOpen(!mobileMenuOpen); setCuacaDropdownOpen(false); }} className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl p-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-blue-600 lg:hidden" aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation">
                     {mobileMenuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
                 </button>
             </Container>
             {mobileMenuOpen && (
-                <nav id="mobile-navigation" aria-label="Navigasi seluler" className="max-h-[calc(100dvh-8rem)] space-y-1 overflow-y-auto border-t border-slate-100 bg-white px-4 py-3 shadow-lg lg:hidden">
-                    {navigation(true)}<div className="border-t border-slate-100 pt-3">{contactLink}</div>
-                </nav>
+                <>
+                    <div
+                        className="fixed inset-0 top-[96px] z-[998] bg-slate-950/35 backdrop-blur-[1px] lg:hidden"
+                        onClick={() => setMobileMenuOpen(false)}
+                        aria-hidden="true"
+                    />
+                    <nav id="mobile-navigation" aria-label="Navigasi seluler" className="relative z-[999] max-h-[calc(100dvh-6.5rem)] space-y-1.5 overflow-y-auto border-t border-slate-100 bg-white px-4 pb-5 pt-3 shadow-2xl lg:hidden">
+                        {navigation(true)}
+                        <div className="mt-3 border-t border-slate-100 pt-3">{contactLink(true)}</div>
+                    </nav>
+                </>
             )}
         </header>
     );

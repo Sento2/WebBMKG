@@ -200,7 +200,7 @@ export default function CuacaMaritimSection() {
 
             const map = window.L.map(mapElementRef.current, { zoomControl: false }).setView([-0.72, 119.78], 9);
             window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-            window.L.control.zoom({ position: 'topleft' }).addTo(map);
+            window.L.control.zoom({ position: 'topright' }).addTo(map);
             mapRef.current = map;
             const mapElement = mapElementRef.current;
             const updateTwoFingerPan = (event) => {
@@ -327,6 +327,9 @@ export default function CuacaMaritimSection() {
         setSelectedLocationId(code);
         setSelectedIndex(0);
         setDetailOpen(true);
+        if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            setSidebarOpen(false);
+        }
         const location = locations.find((item) => item.code === code);
         focusMapLocation(location);
     };
@@ -384,6 +387,7 @@ export default function CuacaMaritimSection() {
                     {sidebarOpen && <button type="button" className="mobile-drawer-backdrop lg:hidden" onClick={() => setSidebarOpen(false)} aria-label="Tutup daftar lokasi" />}
                     {sidebarOpen && <aside className="marine-location-drawer map-sidebar border-b border-slate-200 bg-white lg:border-b-0 lg:border-r">
                         <div className="border-b border-slate-100 p-4">
+                            <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-slate-200 lg:hidden" aria-hidden="true" />
                             <div className="mb-2 flex items-center justify-between lg:hidden"><span className="text-sm font-black text-slate-900">Daftar lokasi ({visibleLocations.length})</span><button type="button" onClick={() => setSidebarOpen(false)} className="mobile-drawer-close rounded-full text-slate-500 hover:bg-slate-100" aria-label="Tutup daftar lokasi"><X className="size-5" /></button></div>
                             <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"><Search className="size-4 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lokasi atau kode" className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400" />{query && <button type="button" onClick={() => setQuery('')} aria-label="Hapus pencarian"><X className="size-4 text-slate-400" /></button>}</label>
                             <div className="mt-3 grid grid-cols-3 gap-2">{[
@@ -403,11 +407,11 @@ export default function CuacaMaritimSection() {
                         })}{visibleLocations.length === 0 && <p className="p-4 text-center text-sm text-slate-400">Lokasi tidak ditemukan.</p>}</div>
                         <div className="m-3 rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="flex items-center gap-2 text-sm font-bold text-slate-700"><Info className="size-4 text-cyan-600" />Petunjuk</div><p className="mt-2 text-xs leading-5 text-slate-500">Klik lokasi hasil pencarian atau polygon/marker pada peta untuk memperbesar peta, memilih lokasi, dan membuka detail prakiraan.</p></div>
                     </aside>}
-                    <button type="button" onClick={() => setSidebarOpen((open) => !open)} className={`absolute top-4 z-[40] rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-lg transition hover:text-cyan-600 ${sidebarOpen ? 'left-[304px]' : 'left-4'}`} aria-label={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'} title={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'}>{sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}<span className="mobile-drawer-label">{sidebarOpen ? 'Tutup daftar lokasi' : `Daftar lokasi (${visibleLocations.length})`}</span></button>
+                    <button type="button" onClick={() => setSidebarOpen((open) => !open)} className={`absolute top-4 z-[40] hidden rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-lg transition hover:text-cyan-600 lg:inline-flex ${sidebarOpen ? 'left-[304px]' : 'left-4'}`} aria-label={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'} title={sidebarOpen ? 'Tutup daftar lokasi' : 'Buka daftar lokasi'}>{sidebarOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}</button>
                     <div className="marine-map-canvas relative min-h-[650px] self-stretch bg-sky-100">
                         <div ref={mapElementRef} className="marine-map-element h-full min-h-[650px] w-full" aria-label="Peta cuaca maritim Sulawesi Tengah" />
-                        <div className="absolute left-4 top-4 z-[20] rounded-xl bg-white/95 px-3 py-2 shadow-md"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Wilayah pemantauan</p><p className="text-sm font-bold text-slate-800">Sulawesi Tengah</p><span className="mt-0.5 block text-[10px] text-slate-500 lg:hidden">Gunakan dua jari untuk menggeser</span></div>
-                        <div className="absolute bottom-4 left-4 z-[20] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl"><p className="mb-2 text-[10px] font-black uppercase tracking-wider text-slate-500">Legenda gelombang</p><div className="space-y-1.5 text-[10px] text-slate-600">{WAVE_LEGEND.map((item) => <p key={item.label}><span className="mr-2 inline-block size-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</p>)}<p className="border-t border-slate-100 pt-1.5 font-bold text-amber-800"><span className="mr-2 inline-block size-2.5 rounded-sm bg-amber-400 ring-1 ring-amber-700" />Lokasi dipilih</p></div></div>
+                        <div className="absolute left-4 top-4 z-[20] hidden rounded-xl bg-white/95 px-3 py-2 shadow-md lg:block"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Wilayah pemantauan</p><p className="text-sm font-bold text-slate-800">Sulawesi Tengah</p></div>
+                        <div className="marine-wave-legend absolute bottom-4 left-4 z-[20] rounded-2xl border border-white/70 bg-white/95 p-3 shadow-xl sm:p-4"><p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500">Legenda gelombang</p><div className="space-y-1 text-[10px] text-slate-600">{WAVE_LEGEND.map((item) => <p key={item.label}><span className="mr-2 inline-block size-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</p>)}<p className="border-t border-slate-100 pt-1 font-bold text-amber-800"><span className="mr-2 inline-block size-2.5 rounded-sm bg-amber-400 ring-1 ring-amber-700" />Lokasi dipilih</p></div></div>
                         {detailOpen && selectedLocation && selected && <div className="marine-detail-card absolute bottom-4 right-4 z-[20] w-[calc(100%-2rem)] max-w-[430px] rounded-2xl border border-white/70 bg-white/95 p-4 shadow-xl backdrop-blur-md sm:p-5" aria-live="polite">
                             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                                 <div className="min-w-0"><div className="flex items-center gap-2"><span className={`rounded-lg px-2 py-1 text-[10px] font-black text-white ${selectedLocation.type === 'pelabuhan' ? 'bg-indigo-600' : 'bg-cyan-600'}`}>{selectedLocation.type === 'pelabuhan' ? 'PORT' : 'AREA'}</span><h3 className="truncate text-sm font-black text-slate-900">{selectedLocation.name}</h3></div><p className="mt-2 text-[11px] text-slate-500"><Calendar className="mr-1 inline size-3" />{formatMarineDate(selected.time)} · <span className="font-bold text-emerald-600">BMKG RESMI</span></p></div>
