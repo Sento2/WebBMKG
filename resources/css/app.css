@@ -1129,3 +1129,23 @@ html {
     animation: bmkg-shimmer 1.5s ease-in-out infinite;
     border-radius: 0.5rem;
 }
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .bi-print-root > div {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+    }
+}

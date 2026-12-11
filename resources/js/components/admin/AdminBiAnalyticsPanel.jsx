@@ -497,10 +497,42 @@ export default function AdminBiAnalyticsPanel({ token }) {
     const maxServiceReq = Math.max(1, ...byService.map((item) => item.requests || 0));
     const maxServicePnbp = Math.max(1, ...byService.map((item) => item.realized_pnbp || 0));
 
+    const activeFilterLabel = [
+        filters.year ? `Tahun ${filters.year}` : 'Semua Tahun',
+        filters.service ? (catalog.find((item) => item.key === filters.service)?.label || filters.service) : 'Semua Layanan',
+        filters.status ? `Status: ${filters.status}` : null,
+    ].filter(Boolean).join(' · ');
+
+    const printedAtLabel = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar',
+    }).format(new Date());
+
     return (
-        <section className="space-y-6">
+        <section className="bi-print-root space-y-6 print:space-y-4">
+            {/* Official BMKG Kop Laporan (hanya muncul saat Cetak / Simpan PDF) */}
+            <div className="hidden items-center justify-between gap-4 border-b-2 border-slate-900 pb-3 print:flex">
+                <div className="flex items-center gap-3">
+                    <img src="/images/logo-bmkg-optimized.png" alt="Logo BMKG" className="h-12 w-10 object-contain" />
+                    <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600">
+                            Badan Meteorologi, Klimatologi, dan Geofisika
+                        </p>
+                        <p className="text-sm font-black uppercase text-slate-950">
+                            Stasiun Meteorologi Kelas I Mutiara SIS Al-Jufri Palu
+                        </p>
+                        <p className="text-[11px] font-semibold text-blue-700">
+                            Laporan Analitik & Performa Layanan Data (PTSP)
+                        </p>
+                    </div>
+                </div>
+                <div className="text-right text-[10px] text-slate-500">
+                    <p className="font-bold text-slate-800">{activeFilterLabel}</p>
+                    <p className="mt-0.5">Dicetak: {printedAtLabel} WITA</p>
+                </div>
+            </div>
+
             {/* Header & ETL Controls */}
-            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm xl:flex-row xl:items-center">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm xl:flex-row xl:items-center print:hidden">
                 <div>
                     <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">Kecerdasan Bisnis (BI) · PTSP BMKG Palu</p>
                     <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">Analitik & Performa Layanan Data</h2>
@@ -633,8 +665,8 @@ export default function AdminBiAnalyticsPanel({ token }) {
             </div>
 
             {/* 4 Executive KPI Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 print:grid-cols-4 print:gap-2.5 print:break-inside-avoid">
+                <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm print:rounded-xl print:p-3 print:shadow-none">
                     <div className="flex items-center justify-between">
                         <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Wallet className="size-5" /></span>
                         <GrowthBadge value={kpis.yoy?.pnbp_growth_pct} previousYear={kpis.yoy?.previous_year} />

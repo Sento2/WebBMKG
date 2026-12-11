@@ -293,8 +293,8 @@ export default function AdminPage() {
     const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'A';
 
     return (
-        <main className="admin-shell min-h-screen bg-[#f5f7fb] text-slate-900">
-            <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-[#0b1730] text-white shadow-2xl transition-transform lg:translate-x-0 ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
+        <main className="admin-shell min-h-screen bg-[#f5f7fb] text-slate-900 print:min-h-0 print:bg-white">
+            <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-white/10 bg-[#0b1730] text-white shadow-2xl transition-transform lg:translate-x-0 print:hidden ${menu ? 'translate-x-0' : '-translate-x-full'}`}>
                 <div className="flex h-24 items-center gap-3 border-b border-white/10 px-6"><div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-400 to-blue-700 shadow-lg shadow-blue-950/40"><CloudSun className="size-6" /></div><div><p className="font-black tracking-tight">BMKG Admin</p><p className="text-xs text-blue-200/60">Portal Manajemen</p></div><button onClick={() => setMenu(false)} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-white/10 lg:hidden"><X className="size-5" /></button></div>
                 <div className="px-6 pb-3 pt-7 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Menu utama</div>
                 <nav className="space-y-1 overflow-y-auto px-3">
@@ -317,8 +317,8 @@ export default function AdminPage() {
                     <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 transition hover:bg-red-500/10 hover:text-red-300"><LogOut className="size-[18px]" />Keluar</button>
                 </div>
             </aside>
-            <div className="lg:pl-72">
-                <header className="sticky top-0 z-30 flex h-24 items-center justify-between border-b border-slate-200/80 bg-white/85 px-5 backdrop-blur-xl sm:px-8">
+            <div className="lg:pl-72 print:pl-0">
+                <header className="sticky top-0 z-30 flex h-24 items-center justify-between border-b border-slate-200/80 bg-white/85 px-5 backdrop-blur-xl sm:px-8 print:hidden">
                     <div className="flex items-center gap-4">
                         <button onClick={() => setMenu(true)} className="rounded-xl p-2.5 hover:bg-slate-100 lg:hidden"><Menu className="size-5" /></button>
                         <div>
