@@ -73,6 +73,10 @@ return [
         ],
     ],
 
+    'seo' => [
+        'google_site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    ],
+
     'google_drive' => [
         'credentials' => env('GOOGLE_DRIVE_CREDENTIALS', env('GOOGLE_SHEETS_CREDENTIALS')),
         'peraturan_folder_id' => env('GOOGLE_DRIVE_PERATURAN_FOLDER_ID'),
