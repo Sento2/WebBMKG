@@ -227,16 +227,44 @@ class PrakiraanCuacaService
         $regions = $this->getPaluRegions();
         Cache::forever(self::PALU_REGIONS_CACHE_KEY, $regions);
         $success = 0;
+        $failedRegions = [];
 
-        foreach ($regions as $region) {
+        foreach ($regions as $index => $region) {
+            if ($index > 0) {
+                usleep(350_000);
+            }
+
             try {
-                Cache::forever(
-                    self::PALU_FORECAST_CACHE_PREFIX.$region['adm4'],
-                    $this->getPublicForecast($region['adm4'])
-                );
-                $success++;
+                $payload = $this->getPublicForecast($region['adm4']);
+                if (is_array($payload) && ! empty(data_get($payload, 'data.0.cuaca'))) {
+                    Cache::forever(self::PALU_FORECAST_CACHE_PREFIX.$region['adm4'], $payload);
+                    $success++;
+                } else {
+                    $failedRegions[] = $region;
+                }
             } catch (RuntimeException $exception) {
                 report($exception);
+                $failedRegions[] = $region;
+            }
+        }
+
+        // Coba ulang sekali lagi untuk kelurahan yang sempat terkena limit/timeout BMKG.
+        if ($failedRegions !== []) {
+            sleep(2);
+            foreach ($failedRegions as $index => $region) {
+                if ($index > 0) {
+                    usleep(500_000);
+                }
+
+                try {
+                    $payload = $this->getPublicForecast($region['adm4']);
+                    if (is_array($payload) && ! empty(data_get($payload, 'data.0.cuaca'))) {
+                        Cache::forever(self::PALU_FORECAST_CACHE_PREFIX.$region['adm4'], $payload);
+                        $success++;
+                    }
+                } catch (RuntimeException $exception) {
+                    report($exception);
+                }
             }
         }
 

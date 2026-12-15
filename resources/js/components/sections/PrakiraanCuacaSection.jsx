@@ -198,6 +198,10 @@ const REGIONS_DATA = [
 const DEFAULT_CENTER = [-0.8917, 119.8707];
 const DEFAULT_ZOOM = 10;
 
+function isValidSultengCoords(lat, lon) {
+    return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -4 && lat <= 2 && lon >= 118 && lon <= 125;
+}
+
 function cleanRegionName(name) {
     return String(name || '').replace(/\s*\(Bandara Mutiara\)/i, '').trim();
 }
@@ -345,7 +349,7 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                             || REGIONS_DATA.find((item) => item.kecamatan.toLowerCase() === String(region.kecamatan || '').toLowerCase());
                         const lat = Number(loc?.lat);
                         const lon = Number(loc?.lon);
-                        const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lon) && !(lat === 0 && lon === 0);
+                        const hasValidCoords = isValidSultengCoords(lat, lon);
 
                         return {
                             ...region,
@@ -582,9 +586,11 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                 regions.forEach((region) => {
                     if (selectedRegionId && region.id === selectedRegion.id) return;
                     const location = bmkgLocations[region.adm4];
-                    const latitude = Number(location?.lat || region.lat);
-                    const longitude = Number(location?.lon || region.lon);
-                    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || (latitude === 0 && longitude === 0)) return;
+                    const rawLat = Number(location?.lat);
+                    const rawLon = Number(location?.lon);
+                    const latitude = isValidSultengCoords(rawLat, rawLon) ? rawLat : Number(region.lat);
+                    const longitude = isValidSultengCoords(rawLat, rawLon) ? rawLon : Number(region.lon);
+                    if (!isValidSultengCoords(latitude, longitude)) return;
                     const key = `${Math.round(latitude / gridSize)}:${Math.round(longitude / gridSize)}`;
                     const cluster = clusters.get(key) || { regions: [], latitude: 0, longitude: 0 };
                     cluster.regions.push(region);
@@ -687,9 +693,11 @@ export default function PrakiraanCuacaSection({ showWeatherGuide = true }) {
                     iconAnchor: iconAnchor
                 });
 
-                const markerLat = Number(location?.lat || region.lat);
-                const markerLon = Number(location?.lon || region.lon);
-                if (!Number.isFinite(markerLat) || !Number.isFinite(markerLon) || (markerLat === 0 && markerLon === 0)) return;
+                const rawMarkerLat = Number(location?.lat);
+                const rawMarkerLon = Number(location?.lon);
+                const markerLat = isValidSultengCoords(rawMarkerLat, rawMarkerLon) ? rawMarkerLat : Number(region.lat);
+                const markerLon = isValidSultengCoords(rawMarkerLat, rawMarkerLon) ? rawMarkerLon : Number(region.lon);
+                if (!isValidSultengCoords(markerLat, markerLon)) return;
 
                 const marker = window.L.marker([markerLat, markerLon], { icon: customIcon });
 
