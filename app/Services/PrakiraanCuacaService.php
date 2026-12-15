@@ -74,6 +74,10 @@ class PrakiraanCuacaService
             }
         }
 
+        if ($forecasts === []) {
+            return null;
+        }
+
         return [
             'regions' => $regions,
             'forecasts' => $forecasts,
